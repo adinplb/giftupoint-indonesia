@@ -1,0 +1,100 @@
+# GiftuPoint - Cloud Build Configuration
+# Automated CI/CD pipeline for GCP deployment with Meta WhatsApp
+# Trigger: Push to main branch or manual
+
+steps:
+  # Step 1: Build backend Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-backend'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/giftupoint-backend:$COMMIT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/giftupoint-backend:latest'
+      - './backend'
+    timeout: 600s
+
+  # Step 2: Push backend image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-backend'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/giftupoint-backend:$COMMIT_SHA'
+    waitFor: ['build-backend']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-backend-latest'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/giftupoint-backend:latest'
+    waitFor: ['build-backend']
+
+  # Step 3: Deploy backend to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-backend'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'giftupoint-backend'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/giftupoint-backend:$COMMIT_SHA'
+      - '--region'
+      - 'asia-southeast2'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--memory'
+      - '512Mi'
+      - '--cpu'
+      - '1'
+      - '--min-instances'
+      - '0'
+      - '--max-instances'
+      - '10'
+      - '--timeout'
+      - '60s'
+      - '--set-env-vars'
+      - 'APP_NAME=GiftuPoint,ENVIRONMENT=production,DEBUG=False,GCP_PROJECT_ID=$PROJECT_ID,GCP_REGION=asia-southeast2,USE_FIRESTORE=True,WHATSAPP_PHONE_NUMBER=6285123342224,STORAGE_BUCKET_NAME=giftupoint-images,API_V1_PREFIX=/api/v1,ACCESS_TOKEN_EXPIRE_MINUTES=1440,REFRESH_TOKEN_EXPIRE_DAYS=30,META_GRAPH_API_VERSION=v21.0'
+      - '--set-secrets'
+      - 'SECRET_KEY=SECRET_KEY:latest,META_ACCESS_TOKEN=META_ACCESS_TOKEN:latest,META_PHONE_NUMBER_ID=META_PHONE_NUMBER_ID:latest,META_VERIFY_TOKEN=META_VERIFY_TOKEN:latest'
+      - '--service-account'
+      - 'giftupoint-backend@$PROJECT_ID.iam.gserviceaccount.com'
+    waitFor: ['push-backend']
+    timeout: 600s
+
+  # Step 4: Verify deployment
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'verify-deployment'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$(gcloud run services describe giftupoint-backend --region=asia-southeast2 --format="value(status.url)")
+        echo "✅ Service deployed at: $SERVICE_URL"
+        echo "Testing health endpoint..."
+        curl -f "$SERVICE_URL/health" || exit 1
+        echo "✅ Deployment successful!"
+        echo "📱 GiftuPoint WhatsApp: +6285123342224"
+        echo "🔗 API Docs: $SERVICE_URL/docs"
+    waitFor: ['deploy-backend']
+
+# Images to store in Container Registry
+images:
+  - 'gcr.io/$PROJECT_ID/giftupoint-backend:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/giftupoint-backend:latest'
+
+# Build options
+options:
+  machineType: 'N1_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY
+  logStreamingOption: STREAM_ON
+
+# Timeout for entire build
+timeout: 1200s
+
+# Substitutions (can be overridden at build time)
+substitutions:
+  _REGION: 'asia-southeast2'
+  _SERVICE_NAME: 'giftupoint-backend'

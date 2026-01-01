@@ -1,0 +1,28 @@
+services:
+  backend:
+    build: ./backend
+    container_name: giftupoint-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_NAME=GiftuPoint
+      - ENVIRONMENT=development
+      - DEBUG=True
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - GCP_PROJECT_ID=${GCP_PROJECT_ID:-giftupoint-test}
+      - GCP_REGION=${GCP_REGION:-asia-southeast2}
+      - WHATSAPP_PHONE_NUMBER=${WHATSAPP_PHONE_NUMBER:-6285123342224}
+      - META_ACCESS_TOKEN=${META_ACCESS_TOKEN:-}
+      - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID:-}
+      - META_BUSINESS_ACCOUNT_ID=${META_BUSINESS_ACCOUNT_ID:-}
+      - META_VERIFY_TOKEN=${META_VERIFY_TOKEN:-}
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: giftupoint-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

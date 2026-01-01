@@ -1,0 +1,299 @@
+from fastapi import APIRouter, HTTPException, status, Depends, Query
+from typing import List, Optional
+from ..models.schemas import TransactionCreate, TransactionCreateManual, TransactionResponse
+from ..core.security import get_current_user, require_role
+from ..services.database import db
+from ..services.whatsapp import whatsapp_service
+
+router = APIRouter(prefix="/transactions", tags=["Transactions"])
+
+
+@router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
+async def create_transaction(
+    transaction_data: TransactionCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Create a new transaction with auto-calculated points
+    Cashier inputs: customer, store, transaction_amount
+    System automatically calculates points based on owner's rules
+    """
+
+    # Verify customer exists and is active
+    customer = db.get("customers", transaction_data.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    # Check if customer is active
+    if not customer.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Customer account is deactivated. Cannot create transaction."
+        )
+
+    # Verify store exists
+    store = db.get("stores", transaction_data.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check access permissions
+    owner_id = store["owner_id"]
+    if current_user["role"] == "owner":
+        if owner_id != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    else:
+        user = db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != transaction_data.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+
+    # Calculate points based on transaction amount, rules, and customer tier
+    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x)
+    points_earned, applied_rule_id = db.calculate_points_from_transaction(
+        transaction_amount=transaction_data.transaction_amount,
+        store_id=transaction_data.store_id,
+        owner_id=owner_id,
+        customer_total_points=customer.get("total_points", 0)
+    )
+
+    # Create transaction
+    transaction_dict = {
+        "customer_id": transaction_data.customer_id,
+        "store_id": transaction_data.store_id,
+        "transaction_amount": transaction_data.transaction_amount,
+        "points_earned": points_earned,
+        "transaction_type": "earn",
+        "description": transaction_data.description or f"Purchase: Rp {transaction_data.transaction_amount:,}",
+        "applied_rule_id": applied_rule_id,
+        "created_by": current_user["user_id"]
+    }
+
+    transaction_id = db.create_transaction(transaction_dict)
+    created_transaction = db.get("transactions", transaction_id)
+    created_transaction["customer_name"] = customer["full_name"]
+
+    # Calculate and create 2% transaction fee
+    fee_amount = db.calculate_transaction_fee(transaction_data.transaction_amount)
+    db.create_transaction_fee(
+        transaction_id=transaction_id,
+        transaction_amount=transaction_data.transaction_amount,
+        owner_id=owner_id,
+        store_id=transaction_data.store_id
+    )
+    created_transaction["fee_amount"] = fee_amount
+
+    # Get updated customer
+    updated_customer = db.get("customers", transaction_data.customer_id)
+
+    # Send WhatsApp notification for earned points
+    if points_earned > 0:
+        try:
+            await whatsapp_service.send_points_notification(
+                customer_whatsapp=customer["whatsapp_number"],
+                customer_name=customer["full_name"],
+                points_earned=points_earned,
+                total_points=updated_customer["total_points"],
+                store_name=store["name"]
+            )
+        except Exception as e:
+            # Log error but don't fail transaction creation
+            print(f"Failed to send points notification: {str(e)}")
+
+    return TransactionResponse(**created_transaction)
+
+
+@router.post("/manual", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
+async def create_manual_transaction(
+    transaction_data: TransactionCreateManual,
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """
+    Create a manual transaction (Owner only)
+    For manual adjustments, no auto-calculation
+    """
+
+    # Verify customer exists
+    customer = db.get("customers", transaction_data.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    # Verify store exists
+    store = db.get("stores", transaction_data.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check access permissions
+    if store["owner_id"] != current_user["user_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    # Create transaction
+    transaction_dict = {
+        "customer_id": transaction_data.customer_id,
+        "store_id": transaction_data.store_id,
+        "transaction_amount": 0,  # Manual adjustments have no transaction amount
+        "points_earned": transaction_data.points_earned,
+        "transaction_type": transaction_data.transaction_type,
+        "description": transaction_data.description or "Manual adjustment by owner",
+        "applied_rule_id": None,
+        "created_by": current_user["user_id"]
+    }
+
+    transaction_id = db.create_transaction(transaction_dict)
+    created_transaction = db.get("transactions", transaction_id)
+    created_transaction["customer_name"] = customer["full_name"]
+
+    # Get updated customer to get latest total_points
+    updated_customer = db.get("customers", transaction_data.customer_id)
+
+    # Send WhatsApp notification for earned points
+    if transaction_data.transaction_type == "earn" and transaction_data.points_earned > 0:
+        try:
+            await whatsapp_service.send_points_notification(
+                customer_whatsapp=customer["whatsapp_number"],
+                customer_name=customer["full_name"],
+                points_earned=transaction_data.points_earned,
+                total_points=updated_customer["total_points"],
+                store_name=store["name"]
+            )
+        except Exception as e:
+            # Log error but don't fail transaction creation
+            print(f"Failed to send points notification: {str(e)}")
+
+    return TransactionResponse(**created_transaction)
+
+
+@router.get("", response_model=List[TransactionResponse])
+async def get_transactions(
+    customer_id: Optional[str] = Query(None),
+    store_id: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get transactions with optional filters"""
+
+    filters = []
+
+    # Apply filters
+    if customer_id:
+        filters.append(("customer_id", "==", customer_id))
+
+    if store_id:
+        # Verify store access
+        store = db.get("stores", store_id)
+        if not store:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found"
+            )
+
+        # Check access
+        if current_user["role"] == "owner":
+            if store["owner_id"] != current_user["user_id"]:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied"
+                )
+        else:
+            user = db.get("users", current_user["user_id"])
+            if not user or user.get("store_id") != store_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied"
+                )
+
+        filters.append(("store_id", "==", store_id))
+    else:
+        # If no store_id filter, restrict based on role
+        if current_user["role"] == "cashier":
+            user = db.get("users", current_user["user_id"])
+            if user and user.get("store_id"):
+                filters.append(("store_id", "==", user["store_id"]))
+
+    transactions = db.query(
+        "transactions",
+        filters=filters if filters else None,
+        order_by="-created_at",
+        limit=limit
+    )
+
+    return [TransactionResponse(**transaction) for transaction in transactions]
+
+
+@router.get("/{transaction_id}", response_model=TransactionResponse)
+async def get_transaction(
+    transaction_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get transaction by ID"""
+
+    transaction = db.get("transactions", transaction_id)
+    if not transaction:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Transaction not found"
+        )
+
+    # Verify access
+    store = db.get("stores", transaction["store_id"])
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    if current_user["role"] == "owner":
+        if store["owner_id"] != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    else:
+        user = db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != transaction["store_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+
+    return TransactionResponse(**transaction)
+
+
+@router.get("/customer/{customer_id}/history", response_model=List[TransactionResponse])
+async def get_customer_transaction_history(
+    customer_id: str,
+    store_id: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get transaction history for a specific customer"""
+
+    customer = db.get("customers", customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    transactions = db.get_customer_transactions(customer_id, store_id, limit)
+
+    return [TransactionResponse(**transaction) for transaction in transactions]

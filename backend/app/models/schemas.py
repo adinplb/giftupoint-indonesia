@@ -1,0 +1,710 @@
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional, List, Any
+from datetime import datetime
+from enum import Enum
+
+
+class UserRole(str, Enum):
+    OWNER = "owner"
+    CASHIER = "cashier"
+    ADMIN = "admin"  # Admin GiftuPoint (Founder, Co-Founder, Others)
+
+
+class TransactionType(str, Enum):
+    EARN = "earn"  # Customer earns points
+    REDEEM = "redeem"  # Customer redeems points
+    EXPIRE = "expire"  # Points expired
+    ADJUST = "adjust"  # Manual adjustment by owner
+
+
+# ============= USER SCHEMAS =============
+
+class UserBase(BaseModel):
+    email: EmailStr
+    full_name: str
+    role: UserRole
+    phone_number: Optional[str] = None
+    is_active: bool = True
+
+
+class UserCreate(UserBase):
+    password: str
+    owner_id: Optional[str] = None  # For cashiers, this is the owner they belong to
+    store_id: Optional[str] = None  # For cashiers, this is the store they're assigned to
+
+
+class UserUpdate(BaseModel):
+    full_name: Optional[str] = None
+    phone_number: Optional[str] = None
+    is_active: Optional[bool] = None
+    store_id: Optional[str] = None  # Allow updating store assignment
+
+
+class UserResponse(UserBase):
+    id: str
+    owner_id: Optional[str] = None
+    store_id: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+# ============= STORE SCHEMAS =============
+
+class StoreBase(BaseModel):
+    name: str
+    address: str
+    phone_number: str
+    is_active: bool = True
+
+
+class StoreCreate(StoreBase):
+    pass
+
+
+class StoreUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    phone_number: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class StoreResponse(StoreBase):
+    id: str
+    owner_id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= CUSTOMER SCHEMAS =============
+
+class CustomerTier(str, Enum):
+    BRONZE = "bronze"  # 0-999 points
+    SILVER = "silver"  # 1000-4999 points
+    GOLD = "gold"      # 5000+ points
+
+
+class CustomerSegment(str, Enum):
+    NEW = "new"  # Registered < 30 days
+    ACTIVE = "active"  # Last visit < 30 days
+    INACTIVE = "inactive"  # Last visit > 30 days
+    LOYAL = "loyal"  # > 5 visits
+
+
+class MerchantMembership(BaseModel):
+    """
+    Multi-Card Feature: Customer membership in a specific merchant
+    One customer can have multiple memberships (one per merchant)
+    """
+    merchant_id: str  # owner_id
+    merchant_name: str  # Business name
+    store_id: str  # Primary store ID
+    store_name: str  # Store name
+    points: int = 0  # Points with this merchant
+    tier: CustomerTier = CustomerTier.BRONZE
+    transactions_count: int = 0
+    total_spent: int = 0
+    joined_date: datetime
+    last_visit: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class CustomerBase(BaseModel):
+    whatsapp_number: str = Field(..., description="Customer WhatsApp number with country code")
+    full_name: str
+    email: Optional[EmailStr] = None
+    is_active: bool = True
+
+
+class CustomerCreate(CustomerBase):
+    store_id: str  # First store where customer registered
+
+
+class CustomerUpdate(BaseModel):
+    full_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    is_active: Optional[bool] = None
+
+
+class CustomerResponse(CustomerBase):
+    id: str
+    total_points: int = 0  # Total points across all stores
+    tier: CustomerTier = CustomerTier.BRONZE  # Auto-calculated based on points
+    total_visits: int = 0  # Total number of transactions
+    total_spent: int = 0  # Total amount spent (IDR)
+    last_visit: Optional[datetime] = None  # Last transaction date
+    segment: CustomerSegment = CustomerSegment.NEW  # Auto-calculated
+    total_cards: int = 0  # Number of merchant cards (memberships)
+    memberships: List[MerchantMembership] = []  # Multi-card feature: All merchant cards
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class CustomerCardsResponse(BaseModel):
+    """
+    Multi-Card Feature: View all customer's loyalty cards
+    Used for WhatsApp carousel display
+    """
+    whatsapp_number: str
+    customer_name: str
+    total_cards: int
+    memberships: List[MerchantMembership]
+
+
+class CustomerPointsPerStore(BaseModel):
+    customer_id: str
+    store_id: str
+    store_name: str
+    points: int
+
+
+# ============= POINT RULES SCHEMAS =============
+
+class PointRuleType(str, Enum):
+    FIXED = "fixed"  # Fixed points per transaction (e.g., 10 points per transaction)
+    PERCENTAGE = "percentage"  # Percentage of amount (e.g., 1% of transaction)
+    TIERED = "tiered"  # Minimum amount threshold (e.g., spend 30k = 30 points)
+
+
+class PointRuleBase(BaseModel):
+    name: str
+    rule_type: PointRuleType
+    min_transaction_amount: int = Field(0, description="Minimum transaction amount in IDR")
+    points_awarded: int = Field(..., gt=0, description="Points awarded when rule applies")
+    is_active: bool = True
+    priority: int = Field(1, description="Rule priority (higher number = higher priority)")
+    valid_from: Optional[datetime] = None  # Start date of rule validity
+    valid_until: Optional[datetime] = None  # End date of rule validity
+
+
+class PointRuleCreate(PointRuleBase):
+    store_id: Optional[str] = None  # None means global rule for all stores
+
+
+class PointRuleUpdate(BaseModel):
+    name: Optional[str] = None
+    rule_type: Optional[PointRuleType] = None
+    min_transaction_amount: Optional[int] = None
+    points_awarded: Optional[int] = None
+    is_active: Optional[bool] = None
+    priority: Optional[int] = None
+    valid_from: Optional[datetime] = None
+    valid_until: Optional[datetime] = None
+
+
+class PointRuleResponse(PointRuleBase):
+    id: str
+    store_id: Optional[str] = None
+    owner_id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= TRANSACTION SCHEMAS =============
+
+class TransactionBase(BaseModel):
+    transaction_amount: int = Field(..., gt=0, description="Transaction amount in IDR")
+    points_earned: int = Field(..., description="Points earned from this transaction")
+    transaction_type: TransactionType
+    description: Optional[str] = None
+    reference_id: Optional[str] = None  # Reference to order, redemption, etc.
+    applied_rule_id: Optional[str] = None  # Which rule was applied
+
+
+class TransactionCreate(BaseModel):
+    customer_id: str
+    store_id: str
+    transaction_amount: int = Field(..., gt=0, description="Transaction amount in IDR")
+    description: Optional[str] = None
+
+
+class TransactionCreateManual(BaseModel):
+    """For owner manual adjustments only"""
+    customer_id: str
+    store_id: str
+    points_earned: int
+    transaction_type: TransactionType
+    description: Optional[str] = None
+
+
+class TransactionResponse(TransactionBase):
+    id: str
+    customer_id: str
+    customer_name: Optional[str] = None
+    store_id: str
+    created_by: str  # User ID who created the transaction
+    fee_amount: Optional[int] = None  # 2% fee calculated (only for "earn" transactions)
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= REWARD SCHEMAS =============
+
+class RewardBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    points_required: int = Field(..., gt=0)
+    image_url: Optional[str] = None
+    is_active: bool = True
+    stock: Optional[int] = None  # None means unlimited
+    valid_from: Optional[datetime] = None  # Reward validity start date
+    valid_until: Optional[datetime] = None  # Reward expiry date
+
+
+class RewardCreate(RewardBase):
+    store_id: Optional[str] = None  # None means available for all stores
+
+
+class RewardUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    points_required: Optional[int] = None
+    image_url: Optional[str] = None
+    is_active: Optional[bool] = None
+    stock: Optional[int] = None
+    valid_from: Optional[datetime] = None
+    valid_until: Optional[datetime] = None
+
+
+class RewardResponse(RewardBase):
+    id: str
+    store_id: Optional[str] = None  # None means global reward
+    owner_id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= REDEMPTION SCHEMAS =============
+
+class RedemptionStatus(str, Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    COMPLETED = "completed"
+
+
+class RedemptionCreate(BaseModel):
+    customer_id: str
+    reward_id: str
+    store_id: str
+
+
+class RedemptionUpdate(BaseModel):
+    status: RedemptionStatus
+    notes: Optional[str] = None
+
+
+class RedemptionResponse(BaseModel):
+    id: str
+    customer_id: str
+    customer_name: str
+    reward_id: str
+    reward_name: str
+    points_used: int
+    store_id: str
+    status: RedemptionStatus
+    redemption_code: str  # Unique code for redemption (6-digit alphanumeric)
+    qr_code_data_url: Optional[str] = None  # Base64 encoded QR code image for easy display
+    notes: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    redeemed_by: Optional[str] = None  # Cashier who scanned/validated the code
+    redeemed_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RedemptionValidate(BaseModel):
+    redemption_code: str = Field(..., description="6-digit redemption code to validate")
+    store_id: str
+
+
+# ============= BROADCAST SCHEMAS =============
+
+class BroadcastCreate(BaseModel):
+    title: Optional[str] = None  # Title for the broadcast (used in WhatsApp "Pesan & Penawaran")
+    message: str
+    target_store_ids: Optional[List[str]] = None  # None means all stores
+    customer_ids: Optional[List[str]] = None  # None means all customers
+    image_url: Optional[str] = None
+
+
+class BroadcastResponse(BaseModel):
+    id: str
+    title: Optional[str] = None  # Title for the broadcast
+    message: str
+    owner_id: Optional[str] = None  # Critical for webhook filtering by merchant
+    target_store_ids: Optional[List[str]] = None
+    sent_count: int = 0
+    failed_count: int = 0
+    status: str  # pending, sending, sent, failed
+    created_by: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= PAGINATION =============
+
+class PaginationParams(BaseModel):
+    page: int = Field(1, ge=1)
+    page_size: int = Field(20, ge=1, le=100)
+
+
+class PaginatedResponse(BaseModel):
+    items: List[Any]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
+
+
+# ============= SMART REWARD CONVERTER SCHEMAS =============
+
+class BusinessContext(str, Enum):
+    EXCESS_STOCK = "excess_stock"  # Stok bahan baku menumpuk
+    SLOW_WEEKDAY = "slow_weekday"  # Sepi di hari kerja
+    NEW_MENU = "new_menu"  # Promo menu baru
+    CUSTOMER_RETENTION = "customer_retention"  # Retensi pelanggan menurun
+    SEASONAL_PROMO = "seasonal_promo"  # Promo musiman
+
+
+class SmartConverterRequest(BaseModel):
+    context: BusinessContext
+    target_store_id: Optional[str] = None  # Specific store or all stores
+    custom_notes: Optional[str] = None  # Additional context from owner
+
+
+class SmartConverterResponse(BaseModel):
+    context: BusinessContext
+    generated_rules: List[dict]  # Point rules created
+    generated_rewards: List[dict]  # Rewards created
+    strategy_explanation: str  # AI explanation of the strategy
+    estimated_impact: str  # Expected business impact
+
+
+# ============= PERSONALIZED NOTIFICATION SCHEMAS =============
+
+class AIMessageGenerateRequest(BaseModel):
+    customer_id: str
+    context: str = Field(
+        "general",
+        description="Message context: general, birthday, milestone, promotion, thank_you"
+    )
+    additional_info: Optional[str] = None  # Extra context for AI
+
+
+class AIMessageGenerateResponse(BaseModel):
+    message: str
+    customer_name: str
+    customer_tier: str
+    ai_generated: bool
+
+
+class NotificationCreate(BaseModel):
+    customer_id: str
+    message: Optional[str] = None  # If None, AI generates
+    use_ai_generation: bool = True  # Use AI to generate based on customer history
+    image_url: Optional[str] = None
+
+
+class NotificationResponse(BaseModel):
+    id: str
+    customer_id: str
+    customer_name: str
+    message: str
+    ai_generated: bool
+    sent_at: datetime
+    status: str  # sent, failed
+
+    class Config:
+        from_attributes = True
+
+
+# ============= SUPPORT TICKET SCHEMAS =============
+
+class TicketStatus(str, Enum):
+    NEW = "new"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class TicketPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
+class TicketCreate(BaseModel):
+    subject: str
+    message: str
+    priority: TicketPriority = TicketPriority.MEDIUM
+    attachments: Optional[List[str]] = None  # URLs to uploaded files
+
+
+class TicketResponse(BaseModel):
+    id: str
+    ticket_number: str  # e.g., TKT-001234
+    subject: str
+    message: str
+    status: TicketStatus
+    priority: TicketPriority
+    created_by: str
+    owner_id: str
+    assigned_to: Optional[str] = None  # Support admin ID
+    attachments: Optional[List[str]] = None
+    created_at: datetime
+    updated_at: datetime
+    resolved_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class TicketMessageCreate(BaseModel):
+    ticket_id: str
+    message: str
+    attachments: Optional[List[str]] = None
+
+
+class TicketMessageResponse(BaseModel):
+    id: str
+    ticket_id: str
+    message: str
+    sender_id: str
+    sender_name: str
+    sender_role: str  # owner, admin
+    attachments: Optional[List[str]] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ============= ANALYTICS SCHEMAS =============
+
+class SentimentCategory(str, Enum):
+    SERVICE = "service"  # Pelayanan
+    PRODUCT = "product"  # Produk
+    AMBIANCE = "ambiance"  # Tempat
+    PRICE = "price"  # Harga
+    GENERAL = "general"  # Umum
+
+
+class SentimentType(str, Enum):
+    POSITIVE = "positive"
+    NEUTRAL = "neutral"
+    NEGATIVE = "negative"
+
+
+class ReviewCreate(BaseModel):
+    customer_id: str
+    store_id: str
+    rating: int = Field(..., ge=1, le=5)
+    review_text: Optional[str] = None
+    order_id: Optional[str] = None
+
+
+class ReviewResponse(BaseModel):
+    id: str
+    customer_id: str
+    customer_name: str
+    store_id: str
+    rating: int
+    review_text: Optional[str] = None
+    sentiment_category: SentimentCategory = SentimentCategory.GENERAL
+    sentiment_type: SentimentType = SentimentType.NEUTRAL
+    ai_analysis: Optional[str] = None  # AI-generated insights
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class SentimentAnalysisResponse(BaseModel):
+    total_reviews: int
+    sentiment_breakdown: dict  # { "service": {"positive": 10, "neutral": 5, "negative": 2}, ... }
+    overall_sentiment: dict  # { "positive": 50, "neutral": 30, "negative": 20 }
+    top_keywords: List[str]  # Most mentioned words
+
+
+class BehaviorAnalysisResponse(BaseModel):
+    busiest_days: dict  # { "Monday": 45, "Tuesday": 30, ... }
+    busiest_hours: dict  # { "08:00": 20, "12:00": 50, ... }
+    peak_day: str
+    peak_hour: str
+    average_transaction_value: int
+
+
+# ============= AI CHATBOT SCHEMAS =============
+
+class ChatbotQuery(BaseModel):
+    query: str  # User's question
+    context: Optional[str] = None  # Additional context
+
+
+class ChatbotResponse(BaseModel):
+    answer: str  # AI's answer
+    data_summary: Optional[dict] = None  # Structured data if applicable
+    chart_data: Optional[dict] = None  # Data for visualization
+    file_attachments: Optional[List[str]] = None  # Generated reports (CSV/PDF)
+
+
+# ============= CUSTOMER SEGMENTATION SCHEMAS =============
+
+class CustomerSegmentResponse(BaseModel):
+    segment: CustomerSegment
+    count: int
+    customers: List[CustomerResponse]
+
+
+class CampaignCreate(BaseModel):
+    name: str
+    target_segment: CustomerSegment  # NEW, ACTIVE, INACTIVE, LOYAL
+    message_template: str
+    target_store_ids: Optional[List[str]] = None
+    scheduled_at: Optional[datetime] = None  # Schedule for later
+
+
+class CampaignResponse(BaseModel):
+    id: str
+    name: str
+    target_segment: CustomerSegment
+    message_template: str
+    target_count: int
+    sent_count: int
+    status: str  # scheduled, sending, completed
+    created_by: str
+    created_at: datetime
+    sent_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ============= NEW REGISTRATION FLOW SCHEMAS =============
+
+class OwnerRegistration(BaseModel):
+    """Owner registration - no login required, instant access"""
+    full_name: str = Field(..., min_length=2, description="Owner's full name")
+    coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name")
+    whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
+    email: EmailStr = Field(..., description="Active email address")
+
+
+class OwnerRegistrationResponse(BaseModel):
+    """Response after successful owner registration"""
+    user_id: str
+    store_id: str
+    access_code: str  # Unique code for cashiers to use
+    access_token: str  # Instant login token
+    token_type: str = "bearer"
+
+
+class CashierRegistration(BaseModel):
+    """Cashier registration - requires owner's access code"""
+    full_name: str = Field(..., min_length=2, description="Cashier's full name")
+    coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name (must match owner's)")
+    access_code: str = Field(..., min_length=6, max_length=10, description="Access code from owner")
+
+
+class CashierRegistrationResponse(BaseModel):
+    """Response after successful cashier registration"""
+    user_id: str
+    store_id: str
+    owner_id: str
+    access_token: str
+    token_type: str = "bearer"
+
+
+class AdminLogin(BaseModel):
+    """Admin GiftuPoint login - Founder/Co-Founder/Others"""
+    email: EmailStr = Field(..., description="Admin email (must be @nexaops.com or whitelisted)")
+    access_code: str = Field(..., description="Admin access code")
+
+
+class AdminLoginResponse(BaseModel):
+    """Response after successful admin login"""
+    user_id: str
+    role: UserRole
+    full_name: str
+    access_token: str
+    token_type: str = "bearer"
+
+
+# ============= STORE UPDATE WITH ACCESS CODE =============
+
+class StoreWithAccessCode(StoreResponse):
+    """Store response with access code for owner"""
+    access_code: str
+
+
+# ============= TRANSACTION FEE SCHEMAS =============
+
+class TransactionFee(BaseModel):
+    """2% fee calculation for each transaction"""
+    transaction_id: str
+    transaction_amount: int
+    fee_percentage: float = 2.0  # 2% fee
+    fee_amount: int  # Calculated: transaction_amount * 0.02
+    owner_id: str
+    store_id: str
+    created_at: datetime
+
+
+class MonthlyInvoice(BaseModel):
+    """Monthly invoice for owner showing all fees"""
+    id: str
+    owner_id: str
+    owner_name: str
+    store_ids: List[str]
+    month: int  # 1-12
+    year: int
+    total_transactions: int
+    total_transaction_amount: int  # Total IDR processed
+    total_fee_amount: int  # Total 2% fee
+    invoice_status: str  # pending, paid, overdue
+    due_date: datetime
+    paid_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class MonthlyInvoiceResponse(BaseModel):
+    """Monthly invoice with detailed breakdown"""
+    invoice: MonthlyInvoice
+    transactions_breakdown: List[TransactionFee]  # All transactions for this month

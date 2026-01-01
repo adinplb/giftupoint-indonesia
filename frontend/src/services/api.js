@@ -1,0 +1,107 @@
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor to add token
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor to handle errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth API
+export const authAPI = {
+  login: (credentials) => api.post('/auth/login', credentials),
+  register: (userData) => api.post('/auth/register', userData),
+  getMe: () => api.get('/auth/me'),
+  refresh: () => api.post('/auth/refresh'),
+};
+
+// Registration API (no login required)
+export const registrationAPI = {
+  registerOwner: (data) => api.post('/registration/owner', data),
+  registerCashier: (data) => api.post('/registration/cashier', data),
+  loginAdmin: (data) => api.post('/registration/admin', data),
+};
+
+// Stores API
+export const storesAPI = {
+  getAll: () => api.get('/stores'),
+  getOne: (id) => api.get(`/stores/${id}`),
+  create: (data) => api.post('/stores', data),
+  update: (id, data) => api.put(`/stores/${id}`, data),
+  delete: (id) => api.delete(`/stores/${id}`),
+};
+
+// Customers API
+export const customersAPI = {
+  getAll: (params) => api.get('/customers', { params }),
+  getOne: (id) => api.get(`/customers/${id}`),
+  create: (data) => api.post('/customers', data),
+  update: (id, data) => api.put(`/customers/${id}`, data),
+  searchByWhatsApp: (whatsappNumber) => api.get(`/customers/search/by-whatsapp?whatsapp_number=${whatsappNumber}`),
+  getPointsBreakdown: (id) => api.get(`/customers/${id}/points-breakdown`),
+};
+
+// Transactions API
+export const transactionsAPI = {
+  getAll: (params) => api.get('/transactions', { params }),
+  getOne: (id) => api.get(`/transactions/${id}`),
+  create: (data) => api.post('/transactions', data),
+  createManual: (data) => api.post('/transactions/manual', data),
+  getCustomerHistory: (customerId, params) => api.get(`/transactions/customer/${customerId}/history`, { params }),
+};
+
+// Rewards API
+export const rewardsAPI = {
+  getAll: (params) => api.get('/rewards', { params }),
+  getOne: (id) => api.get(`/rewards/${id}`),
+  create: (data) => api.post('/rewards', data),
+  update: (id, data) => api.put(`/rewards/${id}`, data),
+  delete: (id) => api.delete(`/rewards/${id}`),
+};
+
+// Redemptions API
+export const redemptionsAPI = {
+  getAll: (params) => api.get('/rewards/redemptions', { params }),
+  getOne: (id) => api.get(`/rewards/redemptions/${id}`),
+  create: (data) => api.post('/rewards/redemptions', data),
+  updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
+};
+
+// Broadcasts API
+export const broadcastsAPI = {
+  getAll: (params) => api.get('/broadcasts', { params }),
+  getOne: (id) => api.get(`/broadcasts/${id}`),
+  create: (data) => api.post('/broadcasts', data),
+  sendTest: (data) => api.post('/broadcasts/test', data),
+};
+
+export default api;

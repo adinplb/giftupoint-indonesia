@@ -1,0 +1,438 @@
+from fastapi import APIRouter, HTTPException, status, Depends, Query
+from typing import List, Optional
+from ..models.schemas import (
+    RewardCreate,
+    RewardUpdate,
+    RewardResponse,
+    RedemptionCreate,
+    RedemptionUpdate,
+    RedemptionResponse,
+    RedemptionValidate,
+    RedemptionStatus
+)
+from ..core.security import get_current_user, require_role
+from ..services.database import db
+from ..services.whatsapp import whatsapp_service
+from ..utils.qrcode_generator import generate_qr_code_base64
+from datetime import datetime
+
+router = APIRouter(prefix="/rewards", tags=["Rewards & Redemptions"])
+
+
+# ============= REWARDS =============
+
+@router.post("", response_model=RewardResponse, status_code=status.HTTP_201_CREATED)
+async def create_reward(
+    reward_data: RewardCreate,
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """Create a new reward (Owner only)"""
+
+    # If store_id is provided, verify it belongs to the owner
+    if reward_data.store_id:
+        store = db.get("stores", reward_data.store_id)
+        if not store:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Store not found"
+            )
+        if store["owner_id"] != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+
+    # Create reward
+    reward_dict = reward_data.model_dump()
+    reward_dict["owner_id"] = current_user["user_id"]
+
+    reward_id = db.create("rewards", reward_dict)
+    created_reward = db.get("rewards", reward_id)
+
+    return RewardResponse(**created_reward)
+
+
+@router.get("", response_model=List[RewardResponse])
+async def get_rewards(
+    store_id: Optional[str] = Query(None),
+    is_active: Optional[bool] = Query(None),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get rewards available for a store"""
+
+    filters = [("owner_id", "==", current_user["user_id"])]
+
+    if is_active is not None:
+        filters.append(("is_active", "==", is_active))
+
+    if store_id:
+        # Get store-specific + global rewards
+        rewards = db.get_rewards_for_store(store_id, current_user["user_id"])
+    else:
+        # Get all rewards for owner
+        rewards = db.query("rewards", filters=filters)
+
+    return [RewardResponse(**reward) for reward in rewards]
+
+
+@router.get("/{reward_id}", response_model=RewardResponse)
+async def get_reward(
+    reward_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get reward by ID"""
+
+    reward = db.get("rewards", reward_id)
+    if not reward:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Reward not found"
+        )
+
+    # Verify access
+    if reward["owner_id"] != current_user["user_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    return RewardResponse(**reward)
+
+
+@router.put("/{reward_id}", response_model=RewardResponse)
+async def update_reward(
+    reward_id: str,
+    reward_data: RewardUpdate,
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """Update reward (Owner only)"""
+
+    reward = db.get("rewards", reward_id)
+    if not reward:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Reward not found"
+        )
+
+    # Verify access
+    if reward["owner_id"] != current_user["user_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    # Update reward
+    update_dict = reward_data.model_dump(exclude_unset=True)
+    db.update("rewards", reward_id, update_dict)
+
+    updated_reward = db.get("rewards", reward_id)
+    return RewardResponse(**updated_reward)
+
+
+@router.delete("/{reward_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_reward(
+    reward_id: str,
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """Delete/deactivate reward (Owner only)"""
+
+    reward = db.get("rewards", reward_id)
+    if not reward:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Reward not found"
+        )
+
+    # Verify access
+    if reward["owner_id"] != current_user["user_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    # Soft delete by setting is_active to False
+    db.update("rewards", reward_id, {"is_active": False})
+
+    return None
+
+
+# ============= REDEMPTIONS =============
+
+@router.post("/redemptions", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
+async def create_redemption(
+    redemption_data: RedemptionCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Create a new redemption request"""
+
+    # Verify customer exists and is active
+    customer = db.get("customers", redemption_data.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    # Check if customer is active
+    if not customer.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Customer account is deactivated. Cannot redeem rewards."
+        )
+
+    # Verify reward exists and is active
+    reward = db.get("rewards", redemption_data.reward_id)
+    if not reward:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Reward not found"
+        )
+
+    if not reward.get("is_active", False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reward is not active"
+        )
+
+    # Check stock
+    if reward.get("stock") is not None and reward["stock"] <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reward is out of stock"
+        )
+
+    # Verify store access
+    store = db.get("stores", redemption_data.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check access
+    if current_user["role"] == "owner":
+        if store["owner_id"] != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    else:
+        user = db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != redemption_data.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+
+    # Check if customer has enough points
+    points_required = reward["points_required"]
+    if customer.get("total_points", 0) < points_required:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Insufficient points. Required: {points_required}, Available: {customer.get('total_points', 0)}"
+        )
+
+    # Create redemption
+    redemption_dict = {
+        "customer_id": redemption_data.customer_id,
+        "customer_name": customer["full_name"],
+        "reward_id": redemption_data.reward_id,
+        "reward_name": reward["name"],
+        "points_used": points_required,
+        "store_id": redemption_data.store_id,
+        "status": RedemptionStatus.APPROVED,  # Auto-approve
+        "created_by": current_user["user_id"],
+        "approved_by": current_user["user_id"],
+        "approved_at": datetime.utcnow()
+    }
+
+    redemption_id = db.create_redemption(redemption_dict)
+
+    if not redemption_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Failed to create redemption. Insufficient points."
+        )
+
+    # Update reward stock if applicable
+    if reward.get("stock") is not None:
+        db.update("rewards", redemption_data.reward_id, {"stock": reward["stock"] - 1})
+
+    created_redemption = db.get("redemptions", redemption_id)
+
+    # Get updated customer points
+    updated_customer = db.get("customers", redemption_data.customer_id)
+
+    # Generate QR code for the redemption code
+    created_redemption["qr_code_data_url"] = generate_qr_code_base64(
+        created_redemption["redemption_code"]
+    )
+
+    # Send WhatsApp notification with redemption code
+    try:
+        await whatsapp_service.send_redemption_notification(
+            customer_whatsapp=customer["whatsapp_number"],
+            customer_name=customer["full_name"],
+            reward_name=reward["name"],
+            points_used=points_required,
+            remaining_points=updated_customer["total_points"],
+            store_name=store["name"],
+            redemption_code=created_redemption["redemption_code"]
+        )
+    except Exception as e:
+        # Log error but don't fail redemption
+        print(f"Failed to send redemption notification: {str(e)}")
+
+    return RedemptionResponse(**created_redemption)
+
+
+@router.get("/redemptions", response_model=List[RedemptionResponse])
+async def get_redemptions(
+    store_id: Optional[str] = Query(None),
+    status: Optional[RedemptionStatus] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get redemptions with optional filters"""
+
+    filters = []
+
+    if status:
+        filters.append(("status", "==", status))
+
+    if store_id:
+        filters.append(("store_id", "==", store_id))
+    elif current_user["role"] == "cashier":
+        # Cashier can only see their store's redemptions
+        user = db.get("users", current_user["user_id"])
+        if user and user.get("store_id"):
+            filters.append(("store_id", "==", user["store_id"]))
+
+    redemptions = db.query(
+        "redemptions",
+        filters=filters if filters else None,
+        order_by="-created_at",
+        limit=limit
+    )
+
+    # Add QR codes to all redemptions
+    for redemption in redemptions:
+        redemption["qr_code_data_url"] = generate_qr_code_base64(
+            redemption["redemption_code"]
+        )
+
+    return [RedemptionResponse(**redemption) for redemption in redemptions]
+
+
+@router.get("/redemptions/{redemption_id}", response_model=RedemptionResponse)
+async def get_redemption(
+    redemption_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get redemption by ID"""
+
+    redemption = db.get("redemptions", redemption_id)
+    if not redemption:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Redemption not found"
+        )
+
+    # Add QR code
+    redemption["qr_code_data_url"] = generate_qr_code_base64(
+        redemption["redemption_code"]
+    )
+
+    return RedemptionResponse(**redemption)
+
+
+@router.put("/redemptions/{redemption_id}", response_model=RedemptionResponse)
+async def update_redemption_status(
+    redemption_id: str,
+    redemption_data: RedemptionUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Update redemption status"""
+
+    redemption = db.get("redemptions", redemption_id)
+    if not redemption:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Redemption not found"
+        )
+
+    # Update redemption
+    update_dict = redemption_data.model_dump(exclude_unset=True)
+    if redemption_data.status in [RedemptionStatus.APPROVED, RedemptionStatus.COMPLETED]:
+        update_dict["approved_by"] = current_user["user_id"]
+        update_dict["approved_at"] = datetime.utcnow()
+
+    db.update("redemptions", redemption_id, update_dict)
+
+    updated_redemption = db.get("redemptions", redemption_id)
+
+    # Add QR code
+    updated_redemption["qr_code_data_url"] = generate_qr_code_base64(
+        updated_redemption["redemption_code"]
+    )
+
+    return RedemptionResponse(**updated_redemption)
+
+
+@router.post("/redemptions/validate", response_model=RedemptionResponse)
+async def validate_and_complete_redemption(
+    validation_data: RedemptionValidate,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Validate redemption code and complete redemption (Cashier scans code)
+    This is how cashiers validate customer redemptions
+    """
+
+    # Verify store access
+    store = db.get("stores", validation_data.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check access
+    if current_user["role"] == "owner":
+        if store["owner_id"] != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    else:
+        user = db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != validation_data.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied to this store"
+            )
+
+    # Validate redemption code
+    redemption = db.validate_redemption_code(
+        redemption_code=validation_data.redemption_code,
+        store_id=validation_data.store_id
+    )
+
+    if not redemption:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Invalid redemption code or already used"
+        )
+
+    # Complete the redemption
+    db.complete_redemption(redemption["id"], current_user["user_id"])
+
+    # Get updated redemption
+    completed_redemption = db.get("redemptions", redemption["id"])
+
+    # Add QR code
+    completed_redemption["qr_code_data_url"] = generate_qr_code_base64(
+        completed_redemption["redemption_code"]
+    )
+
+    return RedemptionResponse(**completed_redemption)

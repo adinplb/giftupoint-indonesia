@@ -1,0 +1,259 @@
+from fastapi import APIRouter, HTTPException, status
+from ..models.schemas import (
+    OwnerRegistration, OwnerRegistrationResponse,
+    CashierRegistration, CashierRegistrationResponse,
+    AdminLogin, AdminLoginResponse, UserRole
+)
+from ..core.security import create_access_token, get_password_hash, verify_password
+from ..services.database import db
+from datetime import datetime
+import random
+import string
+
+router = APIRouter(prefix="/registration", tags=["Registration"])
+
+# Admin whitelist - emails allowed to access Admin GiftuPoint
+ADMIN_WHITELIST = [
+    "founder@nexaops.com",
+    "cofounder@nexaops.com",
+    # Add more admin emails here
+]
+
+# Admin access code (in production, store this in environment variables or database)
+ADMIN_ACCESS_CODE = "GIFTU2025"
+
+
+def generate_access_code(length: int = 8) -> str:
+    """Generate a unique access code for store/owner"""
+    while True:
+        # Generate alphanumeric code (uppercase letters and digits)
+        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+
+        # Check if code already exists in stores
+        existing = db.query("stores", filters=[("access_code", "==", code)], limit=1)
+        if not existing:
+            return code
+
+
+def generate_default_password() -> str:
+    """Generate a random default password"""
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=12))
+
+
+@router.post("/owner", response_model=OwnerRegistrationResponse, status_code=status.HTTP_201_CREATED)
+async def register_owner(data: OwnerRegistration):
+    """
+    Register a new coffee shop owner
+    - No login required before registration
+    - Instant access to dashboard
+    - Generates unique access code for cashiers
+    """
+
+    # Check if email already exists
+    existing_user = db.get_user_by_email(data.email)
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email sudah terdaftar. Gunakan email lain."
+        )
+
+    # Check if coffee shop name already exists for this owner
+    existing_store = db.query("stores", filters=[("name", "==", data.coffee_shop_name)], limit=1)
+    if existing_store:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Coffee shop '{data.coffee_shop_name}' sudah terdaftar. Gunakan nama lain."
+        )
+
+    # Generate unique access code for this store
+    access_code = generate_access_code()
+
+    # Use WhatsApp number as default password (easier to remember)
+    default_password = data.whatsapp_number  # User can login with their WhatsApp number
+    hashed_password = get_password_hash(default_password)
+
+    # Create owner user
+    user_data = {
+        "email": data.email,
+        "full_name": data.full_name,
+        "phone_number": data.whatsapp_number,
+        "role": "owner",
+        "is_active": True,
+        "hashed_password": hashed_password,
+        "owner_id": None  # Owner has no owner_id
+    }
+
+    user_id = db.create("users", user_data)
+
+    # Create coffee shop store with access code
+    store_data = {
+        "name": data.coffee_shop_name,
+        "address": "-",  # Can be updated later by owner
+        "phone_number": data.whatsapp_number,
+        "owner_id": user_id,
+        "is_active": True,
+        "access_code": access_code  # Unique code for cashiers
+    }
+
+    store_id = db.create("stores", store_data)
+
+    # Create default point rule (1% of transaction amount)
+    default_rule = {
+        "name": "Point Default (1% dari transaksi)",
+        "rule_type": "percentage",
+        "min_transaction_amount": 0,
+        "points_awarded": 1,  # 1% of transaction
+        "is_active": True,
+        "priority": 1,
+        "store_id": store_id,
+        "owner_id": user_id
+    }
+    db.create("point_rules", default_rule)
+
+    # Generate access token for instant login
+    access_token = create_access_token(user_id)
+
+    return OwnerRegistrationResponse(
+        user_id=user_id,
+        store_id=store_id,
+        access_code=access_code,
+        access_token=access_token,
+        token_type="bearer"
+    )
+
+
+@router.post("/cashier", response_model=CashierRegistrationResponse, status_code=status.HTTP_201_CREATED)
+async def register_cashier(data: CashierRegistration):
+    """
+    Register a new cashier
+    - Requires access code from owner
+    - Coffee shop name must match
+    - Instant access to dashboard
+    """
+
+    # Find store by access code
+    stores = db.query("stores", filters=[("access_code", "==", data.access_code)], limit=1)
+
+    if not stores:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
+        )
+
+    store = stores[0]
+
+    # Verify coffee shop name matches
+    if store["name"].lower().strip() != data.coffee_shop_name.lower().strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Nama coffee shop tidak cocok. Nama yang terdaftar: '{store['name']}'"
+        )
+
+    # Get owner information
+    owner = db.get("users", store["owner_id"])
+    if not owner:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owner tidak ditemukan"
+        )
+
+    # Generate email for cashier (using their name + store)
+    # Format: firstname.storename@giftupoint.com
+    first_name = data.full_name.split()[0].lower()
+    store_name_slug = store["name"].lower().replace(" ", "")[:10]
+    cashier_email = f"{first_name}.{store_name_slug}@giftupoint.com"
+
+    # Check if cashier email already exists
+    existing_cashier = db.get_user_by_email(cashier_email)
+    if existing_cashier:
+        # Add random number to make it unique
+        random_num = random.randint(100, 999)
+        cashier_email = f"{first_name}.{store_name_slug}{random_num}@giftupoint.com"
+
+    # Generate default password
+    default_password = generate_default_password()
+    hashed_password = get_password_hash(default_password)
+
+    # Create cashier user
+    user_data = {
+        "email": cashier_email,
+        "full_name": data.full_name,
+        "phone_number": None,
+        "role": "cashier",
+        "is_active": True,
+        "hashed_password": hashed_password,
+        "owner_id": store["owner_id"],
+        "store_id": store["id"]
+    }
+
+    user_id = db.create("users", user_data)
+
+    # Generate access token for instant login
+    access_token = create_access_token(user_id)
+
+    return CashierRegistrationResponse(
+        user_id=user_id,
+        store_id=store["id"],
+        owner_id=store["owner_id"],
+        access_token=access_token,
+        token_type="bearer"
+    )
+
+
+@router.post("/admin", response_model=AdminLoginResponse)
+async def admin_login(data: AdminLogin):
+    """
+    Admin GiftuPoint login
+    - Founder, Co-Founder, or whitelisted staff only
+    - Requires admin access code
+    - Full access to all system features
+    """
+
+    # Verify email is in admin whitelist
+    if data.email not in ADMIN_WHITELIST:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email tidak terdaftar sebagai Admin GiftuPoint"
+        )
+
+    # Verify admin access code
+    if data.access_code != ADMIN_ACCESS_CODE:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Kode akses admin salah"
+        )
+
+    # Check if admin user already exists
+    admin_user = db.get_user_by_email(data.email)
+
+    if not admin_user:
+        # Create admin user on first login
+        user_data = {
+            "email": data.email,
+            "full_name": "Admin GiftuPoint",
+            "phone_number": None,
+            "role": "admin",
+            "is_active": True,
+            "hashed_password": get_password_hash(data.access_code),
+            "owner_id": None
+        }
+        user_id = db.create("users", user_data)
+        admin_user = db.get("users", user_id)
+
+    # Verify role is admin
+    if admin_user.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User bukan Admin GiftuPoint"
+        )
+
+    # Generate access token
+    access_token = create_access_token(admin_user["id"])
+
+    return AdminLoginResponse(
+        user_id=admin_user["id"],
+        role=UserRole.ADMIN,
+        full_name=admin_user["full_name"],
+        access_token=access_token,
+        token_type="bearer"
+    )
