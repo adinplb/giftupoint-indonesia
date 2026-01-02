@@ -4,6 +4,7 @@
 **WhatsApp**: +6285123342224
 **Provider**: Twilio WhatsApp Business API (Migrated from Meta)
 **Architecture**: Multi-Tenant SaaS
+**Deployment**: Docker Swarm on Ubuntu Server 24
 **Region**: Indonesia (Jakarta)
 
 ---
@@ -14,12 +15,12 @@
 
 1. **Read Architecture** → [ARCHITECTURE.md](./ARCHITECTURE.md) - Understand how it works
 2. **Setup Twilio** → [TWILIO.md](./TWILIO.md) - WhatsApp integration (15 min)
-3. **Deploy to GCP** → [GCP.md](./GCP.md) - Cloud infrastructure (20 min)
+3. **Deploy to Server** → [DEPLOYMENT.md](./DEPLOYMENT.md) - Docker Swarm deployment (20 min)
 
 **📚 Complete Documentation:**
 - 🏗️ **[ARCHITECTURE.md](./ARCHITECTURE.md)** - System design, data flow, potential hurdles
 - 📱 **[TWILIO.md](./TWILIO.md)** - WhatsApp setup, cost analysis, troubleshooting
-- ☁️ **[GCP.md](./GCP.md)** - Cloud deployment, monitoring, optimization
+- 🐳 **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Docker Swarm deployment on Ubuntu Server 24
 
 ---
 
@@ -87,21 +88,20 @@ GiftuPoint is a **multi-tenant WhatsApp-based loyalty platform** for Indonesian 
 ```yaml
 Backend:
   - FastAPI (Python)
-  - Firestore (NoSQL database)
-  - Cloud Storage (images)
-  - Cloud Run (serverless)
+  - MongoDB (NoSQL database)
+  - Local Storage (images)
+  - Docker Swarm (orchestration)
 
 WhatsApp:
-  - Meta Business API
-  - Official BSP
+  - Twilio Business API
   - Template messages
   - Interactive messages
 
 Infrastructure:
-  - GCP (Google Cloud Platform)
-  - Docker
-  - Cloud Build (CI/CD)
-  - Secret Manager
+  - Ubuntu Server 24.04 LTS
+  - Docker Swarm
+  - Traefik (reverse proxy + SSL)
+  - MongoDB (self-hosted)
 
 Multi-Tenant Isolation:
   - owner_id in all collections
@@ -118,18 +118,16 @@ Multi-Tenant Isolation:
 ```yaml
 Transactions: 857/month
 
-GCP:
-  Cloud Run:     Rp 0 (FREE)
-  Firestore:     Rp 0 (FREE)
-  Cloud Storage: Rp 0 (FREE)
-  Total GCP:     Rp 0/month
+VPS (4GB/2CPU):
+  DigitalOcean:    ~$24/month
+  OR IDCloudHost:  ~Rp 300,000/month
 
-WhatsApp (Meta):
+WhatsApp (Twilio):
   UTILITY messages (receipts): 857 × Rp 367 = Rp 314,519/month
 
 ═══════════════════════════════════
-TOTAL: Rp 314,519/month (~$20 USD)
-Per merchant: Rp 31,452/month
+TOTAL: ~$44/month (~Rp 700,000)
+Per merchant: ~Rp 70,000/month
 Per transaction: Rp 367
 ═══════════════════════════════════
 ```
@@ -142,8 +140,8 @@ Cost per transaction stays FLAT as you scale:
 - 4,285 txn:  Rp 367/txn (same!)
 - 17,140 txn: Rp 367/txn (same!)
 
-WhatsApp is 99% of total cost.
-GCP cost is negligible (<1%).
+WhatsApp is 90% of total cost.
+VPS cost is fixed regardless of transactions.
 ```
 
 ---
@@ -175,23 +173,44 @@ GCP cost is negligible (<1%).
 ## 🚀 QUICK DEPLOY
 
 ```bash
-# 1. Setup Meta WhatsApp (get credentials)
-#    See: META_WHATSAPP_SETUP_AND_DEPLOY.md
+# 1. Setup Twilio WhatsApp (get credentials)
+#    See: TWILIO.md
 
-# 2. Setup GCP
-gcloud projects create giftupoint-prod
-gcloud services enable run.googleapis.com firestore.googleapis.com
-gcloud firestore databases create --location=asia-southeast2
+# 2. Clone and configure
+git clone https://github.com/yourusername/giftupoint-indonesia.git
+cd giftupoint-indonesia
 
-# Store secrets
-echo -n "YOUR_META_TOKEN" | gcloud secrets create META_ACCESS_TOKEN --data-file=-
-echo -n "YOUR_PHONE_ID" | gcloud secrets create META_PHONE_NUMBER_ID --data-file=-
+# 3. Create .env file
+cp .env.example .env
+# Edit .env with your credentials
 
-# 3. Deploy
-gcloud builds submit --config=cloudbuild.yaml
+# 4. Initialize Docker Swarm
+docker swarm init
+docker network create --driver=overlay --attachable traefik-public
 
-# 4. Done! Get your URL
-gcloud run services describe giftupoint-backend --region=asia-southeast2 --format="value(status.url)"
+# 5. Deploy stack
+docker stack deploy -c docker-stack.yml giftupoint
+
+# 6. Done! Check services
+docker service ls
+```
+
+---
+
+## 🐳 LOCAL DEVELOPMENT
+
+```bash
+# Start all services (MongoDB + Backend + Frontend)
+docker compose up -d
+
+# View logs
+docker compose logs -f backend
+
+# Access:
+# - Frontend: http://localhost
+# - Backend API: http://localhost:8000
+# - API Docs: http://localhost:8000/docs
+# - MongoDB Admin: http://localhost:8081
 ```
 
 ---
@@ -264,10 +283,9 @@ Anda mendapatkan 10 poin dari Coffee Shop A!
 - [x] AI content generation
 
 ### **✅ Infrastructure:**
-- [x] GCP Cloud Run (serverless, auto-scaling)
-- [x] Firestore (NoSQL, real-time)
-- [x] Cloud Build (CI/CD)
-- [x] Secret Manager
+- [x] Docker Swarm (container orchestration)
+- [x] MongoDB (NoSQL, self-hosted)
+- [x] Traefik (reverse proxy, auto SSL)
 - [x] JWT authentication
 - [x] Multi-region ready
 
@@ -287,10 +305,10 @@ Authentication:
   ✅ Token expiration
 
 Infrastructure:
-  ✅ HTTPS only (Cloud Run)
-  ✅ Secrets in Secret Manager
-  ✅ Service account minimal permissions
-  ✅ Firestore security rules
+  ✅ HTTPS only (Traefik + Let's Encrypt)
+  ✅ Secrets in environment variables
+  ✅ Docker network isolation
+  ✅ MongoDB authentication
 ```
 
 ---
@@ -328,10 +346,11 @@ POST /api/v1/broadcasts         - Send promotional campaign
 
 ### **Deployment Fails:**
 ```
-✅ Check secrets exist in Secret Manager
-✅ Verify service account permissions
-✅ Ensure Firestore database created
-✅ Check Docker builds successfully
+✅ Check Docker services are running
+✅ Verify environment variables set correctly
+✅ Ensure MongoDB is accessible
+✅ Check Traefik logs for SSL issues
+✅ Verify DNS records point to server
 ```
 
 ---
@@ -339,14 +358,15 @@ POST /api/v1/broadcasts         - Send promotional campaign
 ## 📈 SCALING
 
 ```yaml
-10 merchants → Rp 315K/month (GCP Free Tier)
-50 merchants → Rp 1.5M/month
-200 merchants → Rp 6.3M/month
+10 merchants → ~Rp 700K/month (VPS + Twilio)
+50 merchants → ~Rp 2M/month
+200 merchants → ~Rp 7M/month
 
 Action items when scaling:
-→ Request higher Meta tier limits
-→ Optimize GCP usage
-→ Consider caching (Redis)
+→ Request higher Twilio tier limits
+→ Scale Docker Swarm replicas
+→ Consider adding worker nodes
+→ Add Redis for caching
 → Multi-region deployment
 ```
 
@@ -354,15 +374,15 @@ Action items when scaling:
 
 ## 🎉 GET STARTED!
 
-1. **Read**: [META_WHATSAPP_SETUP_AND_DEPLOY.md](./META_WHATSAPP_SETUP_AND_DEPLOY.md)
-2. **Setup Meta**: Get credentials from Meta Developer Dashboard
-3. **Setup GCP**: Enable APIs, create Firestore, store secrets
-4. **Deploy**: `gcloud builds submit`
+1. **Read**: [DEPLOYMENT.md](./DEPLOYMENT.md)
+2. **Setup Twilio**: Get credentials from Twilio Console
+3. **Setup Server**: Ubuntu 24 VPS with Docker
+4. **Deploy**: `docker stack deploy -c docker-stack.yml giftupoint`
 5. **Test**: Send test transaction, verify WhatsApp received
 6. **Scale**: Onboard merchants! 🚀
 
 **WhatsApp**: +6285123342224
-**Monthly Cost**: From Rp 315K
+**Monthly Cost**: From ~Rp 700K
 **Ready**: ✅
 
 ---
