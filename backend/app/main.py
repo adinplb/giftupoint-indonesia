@@ -6,16 +6,19 @@ from .api import auth, stores, customers, transactions, rewards, broadcasts, poi
 # Create FastAPI app
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Multi-tenant loyalty point system for coffee shops with WhatsApp integration",
-    version="2.0.0",  # Updated to 2.0.0 with new features
+    description="Multi-tenant loyalty point system for SMBs with WhatsApp integration",
+    version="2.0.0",
     docs_url="/docs",
     redoc_url="/redoc"
 )
 
+# Parse allowed origins from settings
+allowed_origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",")]
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins in development
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -40,16 +43,17 @@ async def root():
     """Root endpoint"""
     return {
         "message": "Welcome to GiftuPoint API",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "docs": "/docs"
     }
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
+    """Health check endpoint for Docker/Kubernetes"""
     return {
         "status": "healthy",
+        "service": "giftupoint-api",
         "environment": settings.ENVIRONMENT
     }
 

@@ -55,28 +55,28 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">
-          Welcome back, {user?.full_name}!
+      <div className="mb-6 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+          Selamat datang, {user?.full_name?.split(' ')[0]}! 👋
         </h1>
-        <p className="text-gray-600 mt-2">
-          Here's what's happening with your coffee shops today.
+        <p className="text-gray-600 mt-1 sm:mt-2 text-sm sm:text-base">
+          Ini ringkasan bisnis Anda hari ini.
         </p>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-6 sm:mb-8">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
-            <div key={stat.name} className="bg-white rounded-lg shadow p-6">
+            <div key={stat.name} className="bg-white rounded-xl shadow-sm p-4 sm:p-6 border border-gray-100 hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-600">{stat.name}</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-2">{stat.value}</p>
+                  <p className="text-xs sm:text-sm font-medium text-gray-500">{stat.name}</p>
+                  <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">{stat.value}</p>
                 </div>
-                <div className={`${stat.color} p-3 rounded-lg`}>
-                  <Icon className="w-6 h-6 text-white" />
+                <div className={`${stat.color} p-2 sm:p-3 rounded-xl`}>
+                  <Icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
               </div>
             </div>
@@ -85,33 +85,36 @@ export default function Dashboard() {
       </div>
 
       {/* Recent Activity */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="p-6 border-b">
-          <h2 className="text-xl font-bold text-gray-900">Recent Transactions</h2>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+        <div className="p-4 sm:p-6 border-b">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900">Transaksi Terbaru</h2>
         </div>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {transactions && transactions.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {transactions.slice(0, 5).map((transaction) => (
-                <div key={transaction.id} className="flex items-center justify-between py-3 border-b last:border-b-0">
-                  <div>
-                    <p className="font-medium text-gray-900">
-                      {transaction.transaction_type === 'earn' ? '+' : '-'}{transaction.amount} points
+                <div key={transaction.id} className="flex items-center justify-between py-2 sm:py-3 border-b last:border-b-0">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 text-sm sm:text-base">
+                      {transaction.transaction_type === 'earn' ? '+' : '-'}{transaction.amount} poin
                     </p>
-                    <p className="text-sm text-gray-500">{transaction.description}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 truncate">{transaction.description}</p>
                   </div>
-                  <span className={`px-3 py-1 text-sm font-medium rounded-full ${
+                  <span className={`ml-2 px-2 sm:px-3 py-1 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap ${
                     transaction.transaction_type === 'earn'
                       ? 'bg-green-100 text-green-700'
                       : 'bg-red-100 text-red-700'
                   }`}>
-                    {transaction.transaction_type}
+                    {transaction.transaction_type === 'earn' ? 'Dapat' : 'Tukar'}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-8">No transactions yet</p>
+            <div className="text-center py-8 sm:py-12">
+              <Receipt className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-500">Belum ada transaksi</p>
+            </div>
           )}
         </div>
       </div>
