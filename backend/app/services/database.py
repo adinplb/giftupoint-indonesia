@@ -866,5 +866,9 @@ class FirestoreDB:
         return None
 
 
-# Singleton instance
-db = FirestoreDB()
+# Singleton instance - choose based on USE_FIRESTORE setting
+if settings.USE_FIRESTORE:
+    db = FirestoreDB()
+else:
+    from .mongodb import MongoDB
+    db = MongoDB()
