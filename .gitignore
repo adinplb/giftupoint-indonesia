@@ -10,6 +10,7 @@ service-account-key.json
 !package.json
 !package-lock.json
 !tsconfig.json
+!tsconfig.node.json
 
 # Python
 __pycache__/
