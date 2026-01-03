@@ -22,16 +22,10 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - API_V1_PREFIX=/api/v1
       
-      # Database - Choose ONE:
-      # Option 1: MongoDB (self-hosted)
+      # Database - MongoDB (self-hosted)
       - USE_FIRESTORE=False
-      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD}@mongodb:27017
       - MONGODB_DATABASE=giftupoint
-      
-      # Option 2: Firestore (if still using GCP Firestore remotely)
-      # - USE_FIRESTORE=True
-      # - GCP_PROJECT_ID=${GCP_PROJECT_ID}
-      # - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
       
       # WhatsApp - Twilio
       - WHATSAPP_PROVIDER=twilio
@@ -49,14 +43,12 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       
       # CORS
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://giftupoint.yourdomain.com}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://console.giftupoint.com}
       
       # JWT
       - ACCESS_TOKEN_EXPIRE_MINUTES=1440
       - REFRESH_TOKEN_EXPIRE_DAYS=30
     volumes:
-      # For GCP Firestore credentials (if using Firestore)
-      - ./secrets/service-account-key.json:/app/service-account-key.json:ro
       # For uploaded images (QR codes, etc.)
       - giftupoint-uploads:/app/uploads
     deploy:
@@ -83,7 +75,7 @@ services:
           memory: 256M
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.giftupoint-backend.rule=Host(`api.giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.giftupoint-backend.rule=Host(`api.giftupoint.com`)"
         - "traefik.http.routers.giftupoint-backend.entrypoints=websecure"
         - "traefik.http.routers.giftupoint-backend.tls.certresolver=letsencrypt"
         - "traefik.http.services.giftupoint-backend.loadbalancer.server.port=8000"
@@ -125,7 +117,7 @@ services:
           memory: 64M
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.giftupoint-frontend.rule=Host(`giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.giftupoint-frontend.rule=Host(`console.giftupoint.com`)"
         - "traefik.http.routers.giftupoint-frontend.entrypoints=websecure"
         - "traefik.http.routers.giftupoint-frontend.tls.certresolver=letsencrypt"
         - "traefik.http.services.giftupoint-frontend.loadbalancer.server.port=80"
@@ -180,10 +172,11 @@ services:
     image: traefik:v3.0
     command:
       - "--api.dashboard=true"
-      - "--providers.docker=true"
-      - "--providers.docker.swarmMode=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--providers.docker.network=traefik-public"
+      # Traefik v3: Use swarm provider instead of docker with swarmMode
+      - "--providers.swarm=true"
+      - "--providers.swarm.exposedbydefault=false"
+      - "--providers.swarm.network=traefik-public"
+      - "--providers.swarm.endpoint=unix:///var/run/docker.sock"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
@@ -214,7 +207,7 @@ services:
           - node.role == manager
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.giftupoint.com`)"
         - "traefik.http.routers.traefik-dashboard.entrypoints=websecure"
         - "traefik.http.routers.traefik-dashboard.tls.certresolver=letsencrypt"
         - "traefik.http.routers.traefik-dashboard.service=api@internal"

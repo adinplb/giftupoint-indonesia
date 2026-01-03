@@ -35,11 +35,13 @@ build-backend:
 
 build-frontend:
   stage: build
+  variables:
+    VITE_API_URL: "https://api.giftupoint.com/api/v1"
   before_script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - echo "Building frontend image..."
-    - docker build -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
+    - docker build --build-arg VITE_API_URL=$VITE_API_URL -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
     - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/frontend:latest
     - echo "✅ Frontend image pushed successfully"
@@ -58,9 +60,18 @@ build-frontend:
 
 deploy-production:
   stage: deploy
+  variables:
+    PROJECT_DIR: "/home/gitlab-runner/giftupoint-indonesia"
   script:
     - echo "Deploying to production..."
-    - cd ~/giftupoint-indonesia
+    - |
+      if [ ! -d "$PROJECT_DIR" ]; then
+        echo "Cloning repository..."
+        git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
+      fi
+    - cd $PROJECT_DIR
+    - git fetch origin master
+    - git checkout master
     - git pull origin master
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker pull $CI_REGISTRY_IMAGE/backend:latest
