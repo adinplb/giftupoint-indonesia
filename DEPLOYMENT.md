@@ -77,31 +77,13 @@
 
 ## Server Requirements
 
-### Minimum (Development/Testing)
-```yaml
-CPU: 2 cores
-RAM: 4 GB
-Storage: 40 GB SSD
-OS: Ubuntu Server 24.04 LTS
-```
-
-### Recommended (Production)
 ```yaml
 CPU: 4 cores
 RAM: 8 GB
-Storage: 100 GB SSD
+Storage: 60 GB SSD
 OS: Ubuntu Server 24.04 LTS
 Network: 1 Gbps
 ```
-
-### Recommended VPS Providers (Indonesia)
-| Provider | Spec | Monthly Cost |
-|----------|------|--------------|
-| DigitalOcean | 4GB/2CPU | ~$24 |
-| Vultr | 4GB/2CPU | ~$24 |
-| Linode | 4GB/2CPU | ~$24 |
-| IDCloudHost | 4GB/2CPU | ~Rp 300,000 |
-| Biznet Gio | 4GB/2CPU | ~Rp 350,000 |
 
 ---
 
@@ -155,27 +137,6 @@ docker --version
 docker compose version
 ```
 
-### Step 5: Configure Firewall
-
-```bash
-# Allow SSH
-sudo ufw allow 22/tcp
-
-# Allow HTTP/HTTPS
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
-
-# Allow Docker Swarm (if multi-node)
-sudo ufw allow 2377/tcp  # Cluster management
-sudo ufw allow 7946/tcp  # Node communication
-sudo ufw allow 7946/udp
-sudo ufw allow 4789/udp  # Overlay network
-
-# Enable firewall
-sudo ufw enable
-sudo ufw status
-```
-
 ---
 
 ## Docker Swarm Setup
@@ -202,7 +163,7 @@ docker network create --driver=overlay --attachable traefik-public
 
 ```bash
 cd ~
-git clone https://github.com/yourusername/giftupoint-indonesia.git
+git clone https://github.com/giftu/giftupoint-indonesia.git
 cd giftupoint-indonesia
 ```
 

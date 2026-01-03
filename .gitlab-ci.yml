@@ -38,10 +38,10 @@ build-backend:
     - docker push $BACKEND_IMAGE:latest
     - echo "✅ Backend image pushed successfully"
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       changes:
         - backend/**/*
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       when: manual
       allow_failure: true
   tags:
@@ -61,10 +61,10 @@ build-frontend:
     - docker push $FRONTEND_IMAGE:latest
     - echo "✅ Frontend image pushed successfully"
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       changes:
         - frontend/**/*
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       when: manual
       allow_failure: true
   tags:
@@ -85,7 +85,7 @@ test-backend:
     - echo "Running backend tests..."
     - python -m pytest tests/ -v --tb=short || echo "No tests found, skipping..."
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       changes:
         - backend/**/*
     - if: $CI_MERGE_REQUEST_ID
@@ -104,7 +104,7 @@ test-frontend:
     - npm run lint || echo "No lint configured, skipping..."
     - npm run test || echo "No tests configured, skipping..."
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       changes:
         - frontend/**/*
     - if: $CI_MERGE_REQUEST_ID
@@ -134,7 +134,7 @@ deploy-production:
         cd ~/giftupoint-indonesia
         
         # Pull latest code
-        git pull origin main
+        git pull origin master
         
         # Login to GitLab registry
         docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD registry.gitlab.com
@@ -151,9 +151,9 @@ deploy-production:
       ENDSSH
   environment:
     name: production
-    url: https://giftupoint.yourdomain.com
+    url: https://api.giftupoint.com
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "master"
       when: manual
   tags:
     - docker
