@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from typing import List
 from ..models.schemas import StoreCreate, StoreUpdate, StoreResponse
 from ..core.security import get_current_user, require_role
-from ..services.database import db
+from ..services.mongodb import db
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 

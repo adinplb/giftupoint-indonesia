@@ -255,12 +255,9 @@ docker stack services giftupoint
 docker service ls
 ```
 
-### Step 3: Verify Services
+### Step 3: Verify Logs
 
 ```bash
-# Check all services are running
-docker service ls
-
 # Check backend logs
 docker service logs giftupoint_backend
 

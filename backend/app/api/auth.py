@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from ..models.schemas import UserCreate, UserLogin, Token, UserResponse
 from ..core.security import create_access_token, verify_password, get_password_hash, get_current_user
-from ..services.database import db
+from ..services.mongodb import db
 from datetime import datetime
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])

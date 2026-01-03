@@ -7,7 +7,7 @@ import string
 
 
 class MongoDB:
-    """MongoDB database service - replacement for Firestore"""
+    """MongoDB database service for GiftuPoint"""
 
     def __init__(self):
         """Initialize MongoDB client"""
@@ -577,16 +577,5 @@ class MongoDB:
 
 
 # Database instance - will be initialized based on settings
-db = None
-
-
-def get_db():
-    """Get database instance based on configuration"""
-    global db
-    if db is None:
-        if settings.USE_FIRESTORE:
-            from .database import FirestoreDB
-            db = FirestoreDB()
-        else:
-            db = MongoDB()
-    return db
+# Singleton database instance
+db = MongoDB()
