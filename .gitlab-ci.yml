@@ -20,9 +20,9 @@ build-backend:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - echo "Building backend image..."
-    - docker build -t $CI_REGISTRY/backend:$CI_COMMIT_SHA -t $CI_REGISTRY/backend:latest ./backend
-    - docker push $CI_REGISTRY/backend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY/backend:latest
+    - docker build -t $CI_REGISTRY/backend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:latest ./backend
+    - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
+    - docker push $CI_REGISTRY_IMAGE/backend:latest
     - echo "✅ Backend image pushed successfully"
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
@@ -40,9 +40,9 @@ build-frontend:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - echo "Building frontend image..."
-    - docker build -t $CI_REGISTRY/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY/frontend:latest ./frontend
-    - docker push $CI_REGISTRY/frontend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY/frontend:latest
+    - docker build -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
+    - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
+    - docker push $CI_REGISTRY_IMAGE/frontend:latest
     - echo "✅ Frontend image pushed successfully"
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
@@ -65,10 +65,10 @@ deploy-production:
     - cd ~/giftupoint-indonesia
     - git pull origin master
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker pull $CI_REGISTRY/backend:latest
-    - docker pull $CI_REGISTRY/frontend:latest
-    - docker service update --image $CI_REGISTRY/backend:latest giftupoint_backend || true
-    - docker service update --image $CI_REGISTRY/frontend:latest giftupoint_frontend || true
+    - docker pull $CI_REGISTRY_IMAGE/backend:latest
+    - docker pull $CI_REGISTRY_IMAGE/frontend:latest
+    - docker service update --image $CI_REGISTRY_IMAGE/backend:latest giftupoint_backend || true
+    - docker service update --image $CI_REGISTRY_IMAGE/frontend:latest giftupoint_frontend || true
     - echo "✅ Deployment completed!"
   environment:
     name: production
