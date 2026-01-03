@@ -18,11 +18,15 @@ class MongoDB:
             # Test connection
             self.client.admin.command('ping')
             
+            # Mask password in URL for logging
+            import re
+            masked_url = re.sub(r'://([^:]+):([^@]+)@', r'://\1:****@', settings.MONGODB_URL)
+            
             print("=" * 60)
             print("✅ MONGODB CONNECTED")
             print("=" * 60)
             print(f"Database: {settings.MONGODB_DATABASE}")
-            print(f"URL: {settings.MONGODB_URL}")
+            print(f"URL: {masked_url}")
             print("=" * 60)
             
             # Create indexes
