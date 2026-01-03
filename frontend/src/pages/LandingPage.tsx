@@ -8,34 +8,31 @@ const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white font-body">
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-giftu-purple via-accent-mint to-expressive-blue text-gray-900 py-12 sm:py-16 md:py-20 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-heading font-bold mb-4 sm:mb-6 animate-fade-in">
+      <section className="bg-gradient-to-br from-giftu-purple via-accent-mint to-expressive-blue text-gray-900 py-16 sm:py-20 md:py-28 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto text-center">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-heading font-extrabold mb-4 sm:mb-6 tracking-tight">
             GiftuPoint
           </h1>
-          <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-heading mb-3 sm:mb-4">
+          <p className="text-xl sm:text-2xl md:text-3xl font-heading font-medium mb-4 text-gray-800">
             Program Loyalitas Berbasis WhatsApp
           </p>
-          <p className="text-base sm:text-lg md:text-xl lg:text-2xl mb-8 sm:mb-12 text-gray-800 max-w-2xl mx-auto">
-            Personal. Simple. Automated. Human.
+          <p className="text-base sm:text-lg md:text-xl mb-10 sm:mb-14 text-gray-700 max-w-xl mx-auto font-body">
+            Personal • Simple • Automated • Human
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center px-4 sm:px-0">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4 sm:px-0">
             <button
               onClick={() => navigate('/get-started')}
-              className="w-full sm:w-auto bg-expressive-yellow hover:bg-expressive-yellow/90 text-gray-900 font-heading font-bold py-3 sm:py-4 px-8 sm:px-12 rounded-xl text-base sm:text-lg md:text-xl transition-all transform hover:scale-105 shadow-lg active:scale-95"
+              className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white font-semibold py-4 px-10 rounded-full text-lg transition-all transform hover:scale-105 shadow-xl active:scale-95"
             >
               Mulai Sekarang
             </button>
             <button
               onClick={() => navigate('/login')}
-              className="w-full sm:w-auto bg-white hover:bg-gray-100 text-gray-900 font-heading font-bold py-3 sm:py-4 px-8 sm:px-12 rounded-xl text-base sm:text-lg md:text-xl transition-all transform hover:scale-105 shadow-lg border-2 border-gray-900 active:scale-95"
+              className="w-full sm:w-auto bg-white/90 hover:bg-white text-gray-900 font-semibold py-4 px-10 rounded-full text-lg transition-all transform hover:scale-105 shadow-lg active:scale-95"
             >
-              Login
+              Login Dashboard
             </button>
           </div>
-          <p className="mt-6 sm:mt-8 text-sm sm:text-base text-gray-700">
-            © 2025 PT. NEXAOPS SOLUSI LOYALITAS DIGITAL
-          </p>
         </div>
       </section>
 
@@ -46,33 +43,31 @@ const LandingPage: React.FC = () => {
             Mengapa Loyalty Program Adalah Investasi Terbaik?
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 mb-8 sm:mb-12">
-            <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md border-l-4 border-expressive-green hover:shadow-lg transition-shadow">
-              <div className="text-4xl sm:text-5xl font-body font-bold text-expressive-green mb-3 sm:mb-4">90%</div>
-              <p className="text-gray-700 font-semibold mb-2 text-sm sm:text-base">Program loyalitas menghasilkan ROI Positif</p>
-              <p className="text-xs sm:text-sm text-gray-600">Rata-rata ROI: 4.8x dari investasi</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 md:gap-8 mb-10 sm:mb-14">
+            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-500 hover:shadow-xl transition-all hover:-translate-y-1">
+              <div className="text-5xl sm:text-6xl font-extrabold text-emerald-500 mb-3">90%</div>
+              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">ROI Positif</p>
+              <p className="text-sm text-gray-600">Program loyalitas rata-rata menghasilkan ROI 4.8x dari investasi</p>
             </div>
 
-            <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md border-l-4 border-expressive-yellow hover:shadow-lg transition-shadow">
-              <div className="text-4xl sm:text-5xl font-body font-bold text-expressive-yellow mb-3 sm:mb-4">5x</div>
-              <p className="text-gray-700 font-semibold text-sm sm:text-base">
-                Lebih mahal untuk mendapatkan customer baru dibanding mempertahankan yang sudah ada
-              </p>
+            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-amber-400 hover:shadow-xl transition-all hover:-translate-y-1">
+              <div className="text-5xl sm:text-6xl font-extrabold text-amber-500 mb-3">5x</div>
+              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">Lebih Mahal</p>
+              <p className="text-sm text-gray-600">Biaya mendapatkan customer baru vs mempertahankan yang sudah ada</p>
             </div>
 
-            <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md border-l-4 border-expressive-blue hover:shadow-lg transition-shadow">
-              <div className="text-4xl sm:text-5xl font-body font-bold text-expressive-blue mb-3 sm:mb-4">67%</div>
-              <p className="text-gray-700 font-semibold text-sm sm:text-base">
-                Lebih banyak yang dibelanjakan oleh returning customer daripada customer baru
-              </p>
+            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-blue-500 hover:shadow-xl transition-all hover:-translate-y-1">
+              <div className="text-5xl sm:text-6xl font-extrabold text-blue-500 mb-3">67%</div>
+              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">Lebih Banyak Belanja</p>
+              <p className="text-sm text-gray-600">Returning customer vs customer baru dalam pengeluaran</p>
             </div>
           </div>
 
-          <div className="bg-gray-900 text-white p-6 sm:p-8 rounded-xl text-center">
-            <p className="text-base sm:text-lg md:text-xl font-heading italic leading-relaxed">
+          <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-8 sm:p-10 rounded-2xl text-center shadow-xl">
+            <p className="text-lg sm:text-xl md:text-2xl font-heading italic leading-relaxed">
               "80% revenue masa depan akan datang dari 20% customer yang sudah ada."
             </p>
-            <p className="text-xs sm:text-sm mt-3 text-gray-400">— Gartner Research</p>
+            <p className="text-sm mt-4 text-gray-400 font-medium">— Gartner Research</p>
           </div>
         </div>
       </section>
@@ -445,16 +440,25 @@ const LandingPage: React.FC = () => {
 
           <button
             onClick={() => navigate('/get-started')}
-            className="w-full sm:w-auto bg-expressive-yellow hover:bg-expressive-yellow/90 text-gray-900 font-heading font-bold py-3 sm:py-4 px-8 sm:px-12 rounded-xl text-base sm:text-lg md:text-xl transition-all transform hover:scale-105 shadow-lg active:scale-95"
+            className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white font-semibold py-4 px-12 rounded-full text-lg transition-all transform hover:scale-105 shadow-xl active:scale-95"
           >
             Jadwalkan Demo Gratis
           </button>
-
-          <p className="mt-6 sm:mt-8 text-xs sm:text-sm font-body text-gray-700">
-            © 2025 PT. NEXAOPS SOLUSI LOYALITAS DIGITAL
-          </p>
         </div>
       </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-8 px-4">
+        <div className="max-w-6xl mx-auto text-center">
+          <p className="text-lg font-heading font-bold mb-2">GiftuPoint</p>
+          <p className="text-sm text-gray-400 mb-4">Program Loyalitas Berbasis WhatsApp</p>
+          <div className="border-t border-gray-800 pt-4">
+            <p className="text-xs text-gray-500">
+              © 2025 PT. NEXAOPS SOLUSI LOYALITAS DIGITAL. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
