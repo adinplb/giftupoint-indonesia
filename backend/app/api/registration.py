@@ -5,6 +5,7 @@ from ..models.schemas import (
     AdminLogin, AdminLoginResponse, UserRole
 )
 from ..core.security import create_access_token, get_password_hash, verify_password
+from ..core.config import settings
 from ..services.mongodb import db
 from datetime import datetime
 import random
@@ -12,15 +13,11 @@ import string
 
 router = APIRouter(prefix="/registration", tags=["Registration"])
 
-# Admin whitelist - emails allowed to access Admin GiftuPoint
-ADMIN_WHITELIST = [
-    "founder@nexaops.com",
-    "cofounder@nexaops.com",
-    # Add more admin emails here
-]
+# Admin whitelist - emails allowed to access Admin GiftuPoint (from env)
+ADMIN_WHITELIST = [e.strip() for e in settings.ADMIN_WHITELIST.split(",") if e.strip()]
 
-# Admin access code (in production, store this in environment variables or database)
-ADMIN_ACCESS_CODE = "GIFTU2025"
+# Admin access code (from env)
+ADMIN_ACCESS_CODE = settings.ADMIN_ACCESS_CODE
 
 
 def generate_access_code(length: int = 8) -> str:

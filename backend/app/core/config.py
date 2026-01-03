@@ -59,6 +59,14 @@ class Settings(BaseSettings):
     DEFAULT_PAGE_SIZE: int = 20
     MAX_PAGE_SIZE: int = 100
 
+    # Admin Configuration
+    ADMIN_WHITELIST: str = "founder@nexaops.com,cofounder@nexaops.com"
+    ADMIN_ACCESS_CODE: str = "GIFTU2025"
+
+    # Rate Limiting
+    RATE_LIMIT_LOGIN: str = "5/minute"
+    RATE_LIMIT_REGISTER: str = "3/minute"
+
     @property
     def allowed_origins_list(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]

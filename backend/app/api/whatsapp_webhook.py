@@ -45,14 +45,19 @@ async def receive_webhook(request: Request):
     This handles incoming messages, button clicks, list selections, etc.
     """
     try:
-        # Get the request body
+        # Get the raw body for signature verification
+        raw_body = await request.body()
+        
+        # Verify the request signature (security)
+        signature = request.headers.get("X-Hub-Signature-256", "")
+        if settings.META_VERIFY_TOKEN and signature:
+            if not verify_webhook_signature(raw_body, signature):
+                logger.warning("Invalid webhook signature")
+                raise HTTPException(status_code=403, detail="Invalid signature")
+        
+        # Parse JSON body
         body = await request.json()
         logger.info(f"Webhook received: {body}")
-
-        # Verify the request signature (security)
-        # signature = request.headers.get("X-Hub-Signature-256", "")
-        # if not verify_webhook_signature(await request.body(), signature):
-        #     raise HTTPException(status_code=403, detail="Invalid signature")
 
         # Process webhook entry
         if body.get("object") == "whatsapp_business_account":

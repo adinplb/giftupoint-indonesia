@@ -128,7 +128,11 @@ class MerchantMembership(BaseModel):
 
 
 class CustomerBase(BaseModel):
-    whatsapp_number: str = Field(..., description="Customer WhatsApp number with country code")
+    whatsapp_number: str = Field(
+        ..., 
+        pattern=r'^\+?[1-9]\d{9,14}$',
+        description="Customer WhatsApp number with country code (10-15 digits)"
+    )
     full_name: str
     email: Optional[EmailStr] = None
     is_active: bool = True
