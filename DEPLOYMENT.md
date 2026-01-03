@@ -287,7 +287,7 @@ A       traefik                 172.93.186.131
 ```
 
 **Giftu Domain:**
-- `console.giftupoint.com` → Frontend
+- `giftupoint.com` → Frontend
 - `api.giftupoint.com` → Backend API
 - `traefik.giftupoint.com` → Traefik Dashboard
 
@@ -331,7 +331,7 @@ Access at: `https://traefik.giftupoint.com`
 
 | Service | URL |
 |---------|-----|
-| Frontend | https://console.giftupoint.com |
+| Frontend | https://giftupoint.com |
 | API | https://api.giftupoint.com |
 | API Docs | https://api.giftupoint.com/docs |
 | Traefik Dashboard | https://traefik.giftupoint.com |

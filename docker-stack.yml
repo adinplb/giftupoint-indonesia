@@ -43,7 +43,7 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       
       # CORS
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://console.giftupoint.com}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://giftupoint.com}
       
       # JWT
       - ACCESS_TOKEN_EXPIRE_MINUTES=1440
@@ -117,7 +117,7 @@ services:
           memory: 64M
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.giftupoint-frontend.rule=Host(`console.giftupoint.com`)"
+        - "traefik.http.routers.giftupoint-frontend.rule=Host(`giftupoint.com`)"
         - "traefik.http.routers.giftupoint-frontend.entrypoints=websecure"
         - "traefik.http.routers.giftupoint-frontend.tls.certresolver=letsencrypt"
         - "traefik.http.services.giftupoint-frontend.loadbalancer.server.port=80"
