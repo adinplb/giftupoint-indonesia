@@ -3,6 +3,10 @@ FROM node:20-alpine as build
 
 WORKDIR /app
 
+# Build argument for API URL (set during docker build)
+ARG VITE_API_URL=https://api.giftupoint.yourdomain.com/api/v1
+ENV VITE_API_URL=$VITE_API_URL
+
 COPY package*.json ./
 RUN npm install
 
