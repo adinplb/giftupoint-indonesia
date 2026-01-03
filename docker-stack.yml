@@ -169,7 +169,7 @@ services:
   # TRAEFIK (Reverse Proxy & Load Balancer)
   # =============================================================================
   traefik:
-    image: traefik:v3.0
+    image: traefik:v3.2
     command:
       - "--api.dashboard=true"
       # Traefik v3: Use swarm provider instead of docker with swarmMode
