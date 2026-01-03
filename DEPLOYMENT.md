@@ -183,6 +183,7 @@ cp .env.twilio.example .env
 
 # Edit file
 vi .env 
+export $(cat .env | grep -v '^#' | xargs)
 
 # Secure the file
 chmod 600 .env
@@ -288,7 +289,7 @@ A       api                     172.93.186.131
 A       traefik                 172.93.186.131
 ```
 
-**Your domains:**
+**Giftu Domain:**
 - `console.giftupoint.com` → Frontend
 - `api.giftupoint.com` → Backend API
 - `traefik.giftupoint.com` → Traefik Dashboard
@@ -316,32 +317,11 @@ docker service inspect giftupoint_backend
 
 # View replicas
 docker service ps giftupoint_backend
-```
 
-### View Logs
-
-```bash
-# Real-time logs
+# Logs all services
 docker service logs -f giftupoint_backend
-
-# Last 100 lines
-docker service logs --tail 100 giftupoint_backend
-
-# All services
-docker service logs -f giftupoint_backend &
-docker service logs -f giftupoint_frontend &
-docker service logs -f giftupoint_mongodb &
-```
-
-### Resource Usage
-
-```bash
-# View container stats
-docker stats
-
-# Node resources
-docker node ls
-docker node inspect self
+docker service logs -f giftupoint_frontend
+docker service logs -f giftupoint_mongodb
 ```
 
 ### Traefik Dashboard
@@ -350,92 +330,7 @@ Access at: `https://traefik.giftupoint.com`
 
 ---
 
-## Backup & Recovery
-
-### MongoDB Backup
-
-```bash
-# Create backup directory
-mkdir -p ~/backups
-
-# Backup MongoDB
-docker exec $(docker ps -qf "name=giftupoint_mongodb") \
-  mongodump --archive=/tmp/backup.archive --gzip
-
-# Copy backup
-docker cp $(docker ps -qf "name=giftupoint_mongodb"):/tmp/backup.archive \
-  ~/backups/mongodb-$(date +%Y%m%d-%H%M%S).archive
-```
-
-### MongoDB Restore
-
-```bash
-# Copy backup to container
-docker cp ~/backups/mongodb-YYYYMMDD-HHMMSS.archive \
-  $(docker ps -qf "name=giftupoint_mongodb"):/tmp/backup.archive
-
-# Restore
-docker exec $(docker ps -qf "name=giftupoint_mongodb") \
-  mongorestore --archive=/tmp/backup.archive --gzip --drop
-```
-
-### Automated Backup Script
-
-```bash
-# Create backup script (as root or gitlab-runner)
-cat > /home/gitlab-runner/backup-mongodb.sh << 'EOF'
-#!/bin/bash
-BACKUP_DIR=/home/gitlab-runner/backups
-mkdir -p $BACKUP_DIR
-CONTAINER=$(docker ps -qf "name=giftupoint_mongodb")
-DATE=$(date +%Y%m%d-%H%M%S)
-
-docker exec $CONTAINER mongodump --archive=/tmp/backup.archive --gzip
-docker cp $CONTAINER:/tmp/backup.archive $BACKUP_DIR/mongodb-$DATE.archive
-
-# Keep only last 7 days
-find $BACKUP_DIR -name "mongodb-*.archive" -mtime +7 -delete
-
-echo "Backup completed: mongodb-$DATE.archive"
-EOF
-
-chmod +x /home/gitlab-runner/backup-mongodb.sh
-chown gitlab-runner:gitlab-runner /home/gitlab-runner/backup-mongodb.sh
-
-# Add to gitlab-runner's crontab (daily at 2 AM)
-sudo -u gitlab-runner crontab -l 2>/dev/null | { cat; echo "0 2 * * * /home/gitlab-runner/backup-mongodb.sh"; } | sudo -u gitlab-runner crontab -
-```
-
----
-
-## Troubleshooting
-
-### Common Commands
-
-```bash
-# Deploy/Update stack
-docker stack deploy -c docker-stack.yml giftupoint
-
-# Remove stack
-docker stack rm giftupoint
-
-# View services
-docker service ls
-
-# View logs
-docker service logs -f giftupoint_backend
-
-# Scale
-docker service scale giftupoint_backend=3
-
-# Update service with new image
-docker service update --image registry.gitlab.com/giftu/giftupoint-indonesia/backend:latest giftupoint_backend
-
-# Rolling restart
-docker service update --force giftupoint_backend
-```
-
-### Endpoints
+## Endpoints
 
 | Service | URL |
 |---------|-----|
