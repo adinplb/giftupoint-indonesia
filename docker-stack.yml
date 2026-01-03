@@ -1,0 +1,246 @@
+# GiftuPoint - Docker Swarm Stack Configuration
+# Deployment: Ubuntu Server 24 with Docker Swarm
+# Registry: registry.gitlab.com/giftu/giftupoint-indonesia
+# Usage: docker stack deploy -c docker-stack.yml giftupoint
+
+version: "3.8"
+
+services:
+  # =============================================================================
+  # BACKEND SERVICE (FastAPI)
+  # =============================================================================
+  backend:
+    image: ${BACKEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/backend}:${TAG:-latest}
+    networks:
+      - giftupoint-network
+      - traefik-public
+    environment:
+      # Application
+      - APP_NAME=GiftuPoint
+      - ENVIRONMENT=production
+      - DEBUG=False
+      - SECRET_KEY=${SECRET_KEY}
+      - API_V1_PREFIX=/api/v1
+      
+      # Database - Choose ONE:
+      # Option 1: MongoDB (self-hosted)
+      - USE_FIRESTORE=False
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DATABASE=giftupoint
+      
+      # Option 2: Firestore (if still using GCP Firestore remotely)
+      # - USE_FIRESTORE=True
+      # - GCP_PROJECT_ID=${GCP_PROJECT_ID}
+      # - GOOGLE_APPLICATION_CREDENTIALS=/app/service-account-key.json
+      
+      # WhatsApp - Twilio
+      - WHATSAPP_PROVIDER=twilio
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER}
+      
+      # Twilio Templates
+      - TWILIO_TEMPLATE_WELCOME_CAROUSEL=${TWILIO_TEMPLATE_WELCOME_CAROUSEL:-}
+      - TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION=${TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION:-}
+      - TWILIO_TEMPLATE_VOUCHER_DELIVERY=${TWILIO_TEMPLATE_VOUCHER_DELIVERY:-}
+      - TWILIO_TEMPLATE_PROMOTIONAL_OFFER=${TWILIO_TEMPLATE_PROMOTIONAL_OFFER:-}
+      
+      # AI (Optional)
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      
+      # CORS
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://giftupoint.yourdomain.com}
+      
+      # JWT
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+      - REFRESH_TOKEN_EXPIRE_DAYS=30
+    volumes:
+      # For GCP Firestore credentials (if using Firestore)
+      - ./secrets/service-account-key.json:/app/service-account-key.json:ro
+      # For uploaded images (QR codes, etc.)
+      - giftupoint-uploads:/app/uploads
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.giftupoint-backend.rule=Host(`api.giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.giftupoint-backend.entrypoints=websecure"
+        - "traefik.http.routers.giftupoint-backend.tls.certresolver=letsencrypt"
+        - "traefik.http.services.giftupoint-backend.loadbalancer.server.port=8000"
+        - "traefik.docker.network=traefik-public"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      - mongodb
+
+  # =============================================================================
+  # FRONTEND SERVICE (Nginx + React)
+  # =============================================================================
+  frontend:
+    image: ${FRONTEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/frontend}:${TAG:-latest}
+    networks:
+      - giftupoint-network
+      - traefik-public
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        order: start-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.giftupoint-frontend.rule=Host(`giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.giftupoint-frontend.entrypoints=websecure"
+        - "traefik.http.routers.giftupoint-frontend.tls.certresolver=letsencrypt"
+        - "traefik.http.services.giftupoint-frontend.loadbalancer.server.port=80"
+        - "traefik.docker.network=traefik-public"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # =============================================================================
+  # MONGODB (Self-hosted Database)
+  # =============================================================================
+  mongodb:
+    image: mongo:7.0
+    networks:
+      - giftupoint-network
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=giftupoint
+    volumes:
+      - mongodb-data:/data/db
+      - mongodb-config:/data/configdb
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # =============================================================================
+  # TRAEFIK (Reverse Proxy & Load Balancer)
+  # =============================================================================
+  traefik:
+    image: traefik:v3.0
+    command:
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--providers.docker.swarmMode=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=traefik-public"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--log.level=INFO"
+    ports:
+      - target: 80
+        published: 80
+        protocol: tcp
+        mode: host
+      - target: 443
+        published: 443
+        protocol: tcp
+        mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-certificates:/letsencrypt
+    networks:
+      - traefik-public
+    deploy:
+      mode: global
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.giftupoint.yourdomain.com`)"
+        - "traefik.http.routers.traefik-dashboard.entrypoints=websecure"
+        - "traefik.http.routers.traefik-dashboard.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.traefik-dashboard.service=api@internal"
+        - "traefik.http.routers.traefik-dashboard.middlewares=traefik-auth"
+        - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_DASHBOARD_CREDENTIALS}"
+        - "traefik.http.services.traefik-dashboard.loadbalancer.server.port=8080"
+
+# =============================================================================
+# NETWORKS
+# =============================================================================
+networks:
+  giftupoint-network:
+    driver: overlay
+    attachable: true
+  traefik-public:
+    external: true
+
+# =============================================================================
+# VOLUMES
+# =============================================================================
+volumes:
+  mongodb-data:
+    driver: local
+  mongodb-config:
+    driver: local
+  giftupoint-uploads:
+    driver: local
+  traefik-certificates:
+    driver: local

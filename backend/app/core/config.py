@@ -11,20 +11,23 @@ class Settings(BaseSettings):
     SECRET_KEY: str
     API_V1_PREFIX: str = "/api/v1"
 
-    # GCP
-    GCP_PROJECT_ID: str
+    # Database Selection
+    USE_FIRESTORE: bool = False  # Set to False for MongoDB (Docker Swarm)
+    
+    # MongoDB (Docker Swarm / Self-hosted)
+    MONGODB_URL: str = "mongodb://localhost:27017"
+    MONGODB_DATABASE: str = "giftupoint"
+    
+    # GCP Firestore (Legacy - only if USE_FIRESTORE=True)
+    GCP_PROJECT_ID: str | None = None
     GCP_REGION: str = "asia-southeast2"
     GOOGLE_APPLICATION_CREDENTIALS: str = "/app/service-account-key.json"
 
-    # Database
-    USE_FIRESTORE: bool = True
-    DATABASE_URL: str | None = None
-
     # WhatsApp - Twilio Business API
     # GiftuPoint WhatsApp: +6285123342224 (BRIDGE for multi-tenant)
-    TWILIO_ACCOUNT_SID: str  # From Twilio Console
-    TWILIO_AUTH_TOKEN: str  # From Twilio Console
-    TWILIO_WHATSAPP_NUMBER: str  # +6285123342224
+    TWILIO_ACCOUNT_SID: str | None = None  # From Twilio Console
+    TWILIO_AUTH_TOKEN: str | None = None  # From Twilio Console
+    TWILIO_WHATSAPP_NUMBER: str = "+6285123342224"  # Your Twilio WhatsApp number
     TWILIO_WEBHOOK_URL: str | None = None  # Your webhook URL
 
     # Twilio Template Content SIDs (from Twilio Content API)
@@ -44,8 +47,9 @@ class Settings(BaseSettings):
     # Provider selection (twilio or meta)
     WHATSAPP_PROVIDER: str = "twilio"  # Options: "twilio", "meta"
 
-    # Cloud Storage
+    # Cloud Storage (local storage for Docker Swarm)
     STORAGE_BUCKET_NAME: str = "giftupoint-images"
+    LOCAL_STORAGE_PATH: str = "/app/uploads"
 
     # AI Integration (OpenAI for notifications)
     OPENAI_API_KEY: str | None = None
