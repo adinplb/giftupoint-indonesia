@@ -169,7 +169,7 @@ services:
   # TRAEFIK (Reverse Proxy & Load Balancer)
   # =============================================================================
   traefik:
-    image: traefik:v3.2
+    image: traefik:latest
     environment:
       # Fix Docker API version compatibility with Ubuntu 24.04
       - DOCKER_API_VERSION=1.45
