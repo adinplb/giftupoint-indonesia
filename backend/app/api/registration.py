@@ -5,7 +5,7 @@ from ..models.schemas import (
     AdminLogin, AdminLoginResponse, UserRole
 )
 from ..core.security import create_access_token, get_password_hash, verify_password
-from ..services.database import db
+from ..services.mongodb import db
 from datetime import datetime
 import random
 import string

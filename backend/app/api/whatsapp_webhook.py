@@ -4,7 +4,7 @@ import hmac
 import hashlib
 import logging
 from ..core.config import settings
-from ..services.database import db
+from ..services.mongodb import db
 from ..services.whatsapp import whatsapp_service
 from ..services.whatsapp_meta import meta_service
 

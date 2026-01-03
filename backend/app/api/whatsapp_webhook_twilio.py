@@ -3,7 +3,7 @@ from typing import Dict, Any, Optional
 import logging
 from twilio.request_validator import RequestValidator
 from ..core.config import settings
-from ..services.database import db
+from ..services.mongodb import db
 from ..services.whatsapp_twilio import twilio_service
 
 logger = logging.getLogger(__name__)

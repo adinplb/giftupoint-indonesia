@@ -1,27 +1,17 @@
 # Services
-from ..core.config import settings
+from .mongodb import MongoDB
 
-# Database instance - initialized based on settings
+# Database instance - MongoDB
 _db_instance = None
 
 
 def get_db():
-    """
-    Get database instance based on configuration.
-    Uses MongoDB by default (Docker Swarm deployment).
-    Can use Firestore if USE_FIRESTORE=True (for GCP or remote Firestore).
-    """
+    """Get MongoDB database instance."""
     global _db_instance
     
     if _db_instance is None:
-        if settings.USE_FIRESTORE:
-            from .database import FirestoreDB
-            _db_instance = FirestoreDB()
-            print("📦 Using Firestore database")
-        else:
-            from .mongodb import MongoDB
-            _db_instance = MongoDB()
-            print("📦 Using MongoDB database")
+        _db_instance = MongoDB()
+        print("📦 Using MongoDB database")
     
     return _db_instance
 
