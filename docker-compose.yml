@@ -1,23 +1,52 @@
+# GiftuPoint - Local Development Docker Compose
+# Usage: docker compose up -d
+
 services:
+  # =============================================================================
+  # BACKEND (FastAPI)
+  # =============================================================================
   backend:
     build: ./backend
     container_name: giftupoint-backend
     ports:
       - "8000:8000"
     environment:
+      # Application
       - APP_NAME=GiftuPoint
       - ENVIRONMENT=development
       - DEBUG=True
       - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
-      - GCP_PROJECT_ID=${GCP_PROJECT_ID:-giftupoint-test}
-      - GCP_REGION=${GCP_REGION:-asia-southeast2}
-      - WHATSAPP_PHONE_NUMBER=${WHATSAPP_PHONE_NUMBER:-6285123342224}
-      - META_ACCESS_TOKEN=${META_ACCESS_TOKEN:-}
-      - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID:-}
-      - META_BUSINESS_ACCOUNT_ID=${META_BUSINESS_ACCOUNT_ID:-}
-      - META_VERIFY_TOKEN=${META_VERIFY_TOKEN:-}
+      - API_V1_PREFIX=/api/v1
+      
+      # Database - MongoDB (local development)
+      - USE_FIRESTORE=False
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DATABASE=giftupoint
+      
+      # WhatsApp - Twilio
+      - WHATSAPP_PROVIDER=twilio
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
+      - TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER:-+6285123342224}
+      
+      # CORS (allow local development)
+      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173,http://localhost:80
+      
+      # JWT
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+      - REFRESH_TOKEN_EXPIRE_DAYS=30
+    volumes:
+      - ./backend:/app
+      - ./uploads:/app/uploads
     restart: unless-stopped
+    depends_on:
+      - mongodb
+    networks:
+      - giftupoint-network
 
+  # =============================================================================
+  # FRONTEND (Nginx + React/Vite)
+  # =============================================================================
   frontend:
     build: ./frontend
     container_name: giftupoint-frontend
@@ -26,3 +55,46 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+    networks:
+      - giftupoint-network
+
+  # =============================================================================
+  # MONGODB (Local Database)
+  # =============================================================================
+  mongodb:
+    image: mongo:7.0
+    container_name: giftupoint-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=giftupoint
+    volumes:
+      - mongodb-data:/data/db
+    restart: unless-stopped
+    networks:
+      - giftupoint-network
+
+  # =============================================================================
+  # MONGO EXPRESS (Database Admin UI - Optional)
+  # =============================================================================
+  mongo-express:
+    image: mongo-express:1.0
+    container_name: giftupoint-mongo-express
+    ports:
+      - "8081:8081"
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongodb
+      - ME_CONFIG_BASICAUTH_USERNAME=admin
+      - ME_CONFIG_BASICAUTH_PASSWORD=admin123
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+    networks:
+      - giftupoint-network
+
+networks:
+  giftupoint-network:
+    driver: bridge
+
+volumes:
+  mongodb-data:
