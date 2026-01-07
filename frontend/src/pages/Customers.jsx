@@ -14,9 +14,13 @@ export default function Customers() {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
 
+  // Owners can view all customers, cashiers need store_id
   const { data: customers, isLoading } = useQuery({
-    queryKey: ['customers'],
-    queryFn: () => customersAPI.getAll().then(res => res.data),
+    queryKey: ['customers', user?.store_id],
+    queryFn: () => {
+      const params = user?.store_id ? { store_id: user.store_id } : {};
+      return customersAPI.getAll(params).then(res => res.data);
+    },
   });
 
   const sendPointsMutation = useMutation({
@@ -33,7 +37,7 @@ export default function Customers() {
       return await customersAPI.create(customerData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(['customers']);
+      queryClient.invalidateQueries(['customers', user?.store_id]);
       queryClient.invalidateQueries(['transactions']);
       setShowSendPoints(false);
       setPhoneNumber('');
@@ -43,7 +47,8 @@ export default function Customers() {
       alert('✅ Poin berhasil dikirim via WhatsApp!');
     },
     onError: (error) => {
-      alert('❌ Gagal mengirim poin: ' + error.message);
+      const errorMessage = error.response?.data?.detail || error.message;
+      alert('❌ Gagal mengirim poin: ' + errorMessage);
     }
   });
 
