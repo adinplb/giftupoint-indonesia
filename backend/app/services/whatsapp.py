@@ -141,6 +141,8 @@ class WhatsAppService:
         Multi-tenant: Store name is merchant-specific
         Template: transaction_confirmation (UTILITY)
         """
+        logger.info(f"📤 send_points_notification called: to={customer_whatsapp}, points={points_earned}, store={store_name}")
+        
         # Build the message
         message = f"""🎉 Selamat, {customer_name}!
 
@@ -155,10 +157,14 @@ _GiftuPoint - Your Loyalty Rewards_"""
         if self.provider == "twilio" and self.twilio_service:
             try:
                 # Try template first if available
-                if settings.TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION:
-                    return await self.twilio_service.send_template(
+                template_sid = settings.TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION
+                logger.info(f"📋 Transaction template SID: {template_sid or 'NOT CONFIGURED'}")
+                
+                if template_sid:
+                    logger.info(f"📤 Sending transaction template to {customer_whatsapp}")
+                    result = await self.twilio_service.send_template(
                         to=customer_whatsapp,
-                        content_sid=settings.TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION,
+                        content_sid=template_sid,
                         content_variables={
                             "1": customer_name,
                             "2": str(points_earned),
@@ -166,10 +172,17 @@ _GiftuPoint - Your Loyalty Rewards_"""
                             "4": str(total_points)
                         }
                     )
-                # Fallback to text
-                return await self.twilio_service.send_text(to=customer_whatsapp, message=message)
+                    logger.info(f"📬 Transaction template result: {result}")
+                    return result
+                else:
+                    # Fallback to text
+                    logger.info(f"📤 No template configured, sending text to {customer_whatsapp}")
+                    result = await self.twilio_service.send_text(to=customer_whatsapp, message=message)
+                    logger.info(f"📬 Text send result: {result}")
+                    return result
             except Exception as e:
                 logger.warning(f"Twilio template failed, falling back to text: {str(e)}")
+                return await self.send_message(customer_whatsapp, message)
                 return await self.send_message(customer_whatsapp, message)
         elif self.meta_service:
             try:
@@ -322,6 +335,8 @@ _GiftuPoint - Your Loyalty Rewards_"""
         
         Used when adding new customer via "Kirim Poin Pertama" feature
         """
+        logger.info(f"📤 send_welcome_with_points called: to={customer_whatsapp}, store={store_name}, points={points_earned}")
+        
         # Build the message
         message = f"""Selamat datang di {store_name}, {customer_name}! 🎉
 
@@ -337,10 +352,14 @@ _GiftuPoint - Your Loyalty Rewards_"""
 
         if self.provider == "twilio" and self.twilio_service:
             try:
-                if settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL:
-                    return await self.twilio_service.send_template(
+                template_sid = settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL
+                logger.info(f"📋 Template SID: {template_sid or 'NOT CONFIGURED'}")
+                
+                if template_sid:
+                    logger.info(f"📤 Sending template message to {customer_whatsapp}")
+                    result = await self.twilio_service.send_template(
                         to=customer_whatsapp,
-                        content_sid=settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL,
+                        content_sid=template_sid,
                         content_variables={
                             "1": store_name,
                             "2": customer_name,
@@ -349,9 +368,16 @@ _GiftuPoint - Your Loyalty Rewards_"""
                             "5": str(points_earned)
                         }
                     )
-                return await self.twilio_service.send_text(to=customer_whatsapp, message=message)
+                    logger.info(f"📬 Template send result: {result}")
+                    return result
+                else:
+                    logger.info(f"📤 No template configured, sending text message to {customer_whatsapp}")
+                    result = await self.twilio_service.send_text(to=customer_whatsapp, message=message)
+                    logger.info(f"📬 Text send result: {result}")
+                    return result
             except Exception as e:
                 logger.warning(f"Twilio welcome with points template failed, falling back to text: {str(e)}")
+                return await self.send_message(customer_whatsapp, message)
                 return await self.send_message(customer_whatsapp, message)
         elif self.meta_service:
             # Fallback to text for Meta

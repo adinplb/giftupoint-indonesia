@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Send, User, Phone, Award, Users, X, Store } from 'lucide-react';
-import { customersAPI, storesAPI } from '../services/api';
+import { customersAPI, storesAPI, transactionsAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 
 export default function Customers() {
@@ -46,7 +46,20 @@ export default function Customers() {
       // Get store name for description
       const storeName = stores?.find(s => s.id === storeId)?.name || user?.store_name || 'Coffee Shop';
 
-      // Create customer with initial points (single API call, single WhatsApp message)
+      // If we have a selected customer with ID, use manual transaction API
+      if (data.customer_id) {
+        // Existing customer - add points via manual transaction
+        const transactionData = {
+          customer_id: data.customer_id,
+          store_id: storeId,
+          points_earned: parseInt(data.points),
+          transaction_type: 'earn',
+          description: data.description || `Bonus poin dari ${storeName}`
+        };
+        return await transactionsAPI.createManual(transactionData);
+      }
+
+      // New customer - create customer with initial points (single API call, single WhatsApp message)
       const customerData = {
         whatsapp_number: data.phone_number,
         full_name: data.customer_name,
@@ -89,8 +102,20 @@ export default function Customers() {
   const handleSendPoints = (e) => {
     e.preventDefault();
 
-    if (!phoneNumber || !points) {
-      alert('Mohon isi nomor telepon dan jumlah poin');
+    if (!points) {
+      alert('Mohon isi jumlah poin');
+      return;
+    }
+
+    // For new customers, require phone number
+    if (!selectedCustomer && !phoneNumber) {
+      alert('Mohon isi nomor telepon');
+      return;
+    }
+
+    // For owners without store_id, require store selection
+    if (!user?.store_id && !selectedStoreId) {
+      alert('Mohon pilih toko terlebih dahulu');
       return;
     }
 
@@ -109,6 +134,7 @@ export default function Customers() {
     }
 
     sendPointsMutation.mutate({
+      customer_id: selectedCustomer?.id || null, // Pass customer_id if existing
       phone_number: formattedPhone,
       customer_name: customerName || 'Customer',
       points: points,
@@ -119,8 +145,8 @@ export default function Customers() {
 
   const handleSendToExisting = (customer) => {
     setSelectedCustomer(customer);
-    setPhoneNumber(customer.phone_number);
-    setCustomerName(customer.name);
+    setPhoneNumber(customer.whatsapp_number || customer.phone_number || '');
+    setCustomerName(customer.full_name || customer.name || '');
     setShowSendPoints(true);
   };
 
@@ -230,7 +256,7 @@ export default function Customers() {
                     </span>
                     <input
                       type="text"
-                      value={phoneNumber.startsWith('62') ? phoneNumber.substring(2) : phoneNumber.startsWith('0') ? phoneNumber.substring(1) : phoneNumber}
+                      value={(phoneNumber || '').startsWith('62') ? phoneNumber.substring(2) : (phoneNumber || '').startsWith('0') ? phoneNumber.substring(1) : (phoneNumber || '')}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="8123456789"
                       className="flex-1 px-3 py-2.5 border border-gray-300 rounded-r-xl focus:ring-2 focus:ring-primary-500 text-base"
@@ -342,8 +368,8 @@ export default function Customers() {
                       <User className="w-5 h-5 text-primary-600" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-gray-900 truncate text-sm sm:text-base">{customer.name}</p>
-                      <p className="text-xs sm:text-sm text-gray-500">+{customer.phone_number}</p>
+                      <p className="font-medium text-gray-900 truncate text-sm sm:text-base">{customer.full_name || customer.name || 'Pelanggan'}</p>
+                      <p className="text-xs sm:text-sm text-gray-500">+{customer.whatsapp_number || customer.phone_number || ''}</p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
