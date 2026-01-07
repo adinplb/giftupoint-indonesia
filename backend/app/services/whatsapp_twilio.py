@@ -17,6 +17,7 @@ from twilio.rest import Client
 from twilio.base.exceptions import TwilioRestException
 from typing import Optional, List, Dict, Any
 import logging
+import json
 from ..core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -109,7 +110,9 @@ class WhatsAppTwilioService:
         }
 
         if content_variables:
-            kwargs["content_variables"] = content_variables
+            # Twilio requires content_variables to be a JSON string
+            kwargs["content_variables"] = json.dumps(content_variables)
+            logger.info(f"📤 Sending template {content_sid} with variables: {content_variables}")
 
         return await self._send_message(to=to, **kwargs)
 

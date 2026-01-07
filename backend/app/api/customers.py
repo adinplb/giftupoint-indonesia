@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
+import logging
 from ..models.schemas import (
     CustomerCreate,
     CustomerUpdate,
@@ -11,6 +12,8 @@ from ..models.schemas import (
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.whatsapp import whatsapp_service
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -94,11 +97,14 @@ async def create_customer(
         tier_emoji = "🥈"
 
     # Send welcome message via WhatsApp
+    logger.info(f"🎯 Customer created: is_new={is_new_customer}, initial_points={initial_points}")
+    
     if is_new_customer:
         try:
             if initial_points > 0:
                 # Send welcome with points (combined message)
-                await whatsapp_service.send_welcome_with_points(
+                logger.info(f"📤 Sending welcome with points to {created_customer['whatsapp_number']}")
+                result = await whatsapp_service.send_welcome_with_points(
                     customer_whatsapp=created_customer["whatsapp_number"],
                     customer_name=created_customer["full_name"],
                     store_name=store["name"],
@@ -106,8 +112,10 @@ async def create_customer(
                     tier=tier,
                     tier_emoji=tier_emoji
                 )
+                logger.info(f"📬 WhatsApp result: {result}")
             else:
                 # Send regular welcome message
+                logger.info(f"📤 Sending regular welcome to {created_customer['whatsapp_number']}")
                 await whatsapp_service.send_welcome_message(
                     customer_whatsapp=created_customer["whatsapp_number"],
                     customer_name=created_customer["full_name"],
@@ -115,7 +123,7 @@ async def create_customer(
                 )
         except Exception as e:
             # Log error but don't fail customer creation
-            print(f"Failed to send welcome message: {str(e)}")
+            logger.error(f"❌ Failed to send welcome message: {str(e)}")
     else:
         # Existing customer - send notification about new card with points if any
         try:
