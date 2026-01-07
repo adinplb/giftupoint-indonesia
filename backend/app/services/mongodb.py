@@ -233,6 +233,95 @@ class MongoDB:
 
     # ============= CUSTOMER OPERATIONS =============
 
+    def create_or_add_membership(
+        self,
+        whatsapp_number: str,
+        full_name: str,
+        store_id: str,
+        owner_id: str,
+        email: Optional[str] = None
+    ) -> tuple:
+        """
+        Create a new customer OR add new membership to existing customer.
+        Multi-card feature: One customer can have loyalty cards from multiple merchants.
+        
+        Returns: (customer_id, is_new_customer)
+        """
+        # Check if customer already exists (by whatsapp number)
+        existing_customer = self.get_customer_by_whatsapp(whatsapp_number)
+        
+        if existing_customer:
+            # Customer exists - check if they already have membership at this store
+            memberships = existing_customer.get("memberships", [])
+            store_membership = None
+            
+            for membership in memberships:
+                if membership.get("store_id") == store_id:
+                    store_membership = membership
+                    break
+            
+            if store_membership:
+                # Already has membership at this store - just return
+                return existing_customer["id"], False
+            
+            # Add new membership for this store
+            new_membership = {
+                "store_id": store_id,
+                "owner_id": owner_id,
+                "points": 0,
+                "tier": "bronze",
+                "joined_at": datetime.utcnow(),
+                "total_visits": 0,
+                "total_spent": 0
+            }
+            memberships.append(new_membership)
+            
+            # Update customer with new membership
+            self.update("customers", existing_customer["id"], {
+                "memberships": memberships,
+                "total_cards": len(memberships)
+            })
+            
+            return existing_customer["id"], False
+        else:
+            # New customer - create with first membership
+            new_membership = {
+                "store_id": store_id,
+                "owner_id": owner_id,
+                "points": 0,
+                "tier": "bronze",
+                "joined_at": datetime.utcnow(),
+                "total_visits": 0,
+                "total_spent": 0
+            }
+            
+            customer_data = {
+                "whatsapp_number": whatsapp_number,
+                "full_name": full_name,
+                "email": email,
+                "is_active": True,
+                "total_points": 0,
+                "tier": "bronze",
+                "segment": "new",
+                "total_visits": 0,
+                "total_spent": 0,
+                "total_cards": 1,
+                "memberships": [new_membership],
+                "last_visit": None
+            }
+            
+            customer_id = self.create("customers", customer_data)
+            return customer_id, True
+
+    def get_customer_by_whatsapp(self, whatsapp_number: str) -> Optional[dict]:
+        """Get customer by WhatsApp number (globally, across all owners)"""
+        customers = self.query(
+            "customers",
+            filters=[("whatsapp_number", "==", whatsapp_number)],
+            limit=1
+        )
+        return customers[0] if customers else None
+
     def calculate_customer_tier(self, total_points: int) -> str:
         """
         Calculate customer tier based on total points
