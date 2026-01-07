@@ -163,10 +163,10 @@ class CustomerResponse(CustomerBase):
     total_spent: int = 0  # Total amount spent (IDR)
     last_visit: Optional[datetime] = None  # Last transaction date
     segment: CustomerSegment = CustomerSegment.NEW  # Auto-calculated
-    total_cards: int = 0  # Number of merchant cards (memberships)
+    total_cards: int = 1  # Number of merchant cards (memberships), default 1 for backward compatibility
     memberships: List[MerchantMembership] = []  # Multi-card feature: All merchant cards
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None  # Made optional for backward compatibility
+    updated_at: Optional[datetime] = None  # Made optional for backward compatibility
 
     class Config:
         from_attributes = True
@@ -238,7 +238,7 @@ class PointRuleResponse(PointRuleBase):
 # ============= TRANSACTION SCHEMAS =============
 
 class TransactionBase(BaseModel):
-    transaction_amount: int = Field(..., gt=0, description="Transaction amount in IDR")
+    transaction_amount: int = Field(..., ge=0, description="Transaction amount in IDR (0 for manual adjustments)")
     points_earned: int = Field(..., description="Points earned from this transaction")
     transaction_type: TransactionType
     description: Optional[str] = None

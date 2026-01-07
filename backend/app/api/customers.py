@@ -215,7 +215,31 @@ async def get_customers(
         for customer_id in list(all_customers)[offset:offset + limit]:
             customer = db.get("customers", customer_id)
             if customer:
+                # Ensure all required fields exist with defaults for backward compatibility
+                customer.setdefault("total_points", 0)
+                customer.setdefault("tier", "bronze")
+                customer.setdefault("total_visits", 0)
+                customer.setdefault("total_spent", 0)
+                customer.setdefault("last_visit", None)
+                customer.setdefault("segment", "new")
+                customer.setdefault("total_cards", len(customer.get("memberships", [])))
+                customer.setdefault("memberships", [])
+                customer.setdefault("created_at", None)
+                customer.setdefault("updated_at", None)
                 customers.append(customer)
+
+    # Ensure all customers have required fields
+    for customer in customers:
+        customer.setdefault("total_points", 0)
+        customer.setdefault("tier", "bronze")
+        customer.setdefault("total_visits", 0)
+        customer.setdefault("total_spent", 0)
+        customer.setdefault("last_visit", None)
+        customer.setdefault("segment", "new")
+        customer.setdefault("total_cards", len(customer.get("memberships", [])))
+        customer.setdefault("memberships", [])
+        customer.setdefault("created_at", None)
+        customer.setdefault("updated_at", None)
 
     return [CustomerResponse(**customer) for customer in customers]
 
