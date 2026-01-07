@@ -478,7 +478,32 @@ class MongoDB:
 
     # ============= TRANSACTION OPERATIONS =============
 
-    def create_transaction(
+    def create_transaction(self, transaction_data: dict) -> str:
+        """
+        Create a transaction from a dictionary and update customer points.
+        Accepts a dict with: customer_id, store_id, points_earned, transaction_type, etc.
+        """
+        customer_id = transaction_data.get("customer_id")
+        points_earned = transaction_data.get("points_earned", 0)
+        transaction_amount = transaction_data.get("transaction_amount", 0)
+        
+        # Create transaction
+        transaction_id = self.create("transactions", transaction_data)
+        
+        # Update customer points if earning
+        if customer_id and points_earned > 0 and transaction_data.get("transaction_type") == "earn":
+            customer = self.get("customers", customer_id)
+            if customer:
+                new_total_points = customer.get("total_points", 0) + points_earned
+                self.update("customers", customer_id, {"total_points": new_total_points})
+                
+                # Update customer statistics
+                if transaction_amount > 0:
+                    self.update_customer_statistics(customer_id, transaction_amount)
+        
+        return transaction_id
+
+    def create_transaction_legacy(
         self,
         owner_id: str,
         store_id: str,
