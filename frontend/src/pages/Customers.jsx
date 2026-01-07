@@ -21,26 +21,16 @@ export default function Customers() {
 
   const sendPointsMutation = useMutation({
     mutationFn: async (data) => {
-      // First, create or get customer
+      // Create customer with initial points (single API call, single WhatsApp message)
       const customerData = {
         whatsapp_number: data.phone_number,
         full_name: data.customer_name,
-        store_id: user?.store_id
-      };
-
-      const customerResponse = await customersAPI.create(customerData);
-      const customerId = customerResponse.data.id;
-
-      // Then create manual transaction (with WhatsApp notification)
-      const transactionData = {
-        customer_id: customerId,
         store_id: user?.store_id,
-        transaction_type: 'earn',
-        points_earned: parseInt(data.points),
-        description: data.description || `Bonus points from ${user?.store_name || 'Coffee Shop'}`
+        initial_points: parseInt(data.points),
+        points_description: data.description || `Welcome bonus from ${user?.store_name || 'Coffee Shop'}`
       };
 
-      return await transactionsAPI.createManual(transactionData);
+      return await customersAPI.create(customerData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['customers']);

@@ -304,6 +304,61 @@ _GiftuPoint - Your Loyalty Rewards_"""
         else:
             raise ValueError("No WhatsApp provider configured")
 
+    async def send_welcome_with_points(
+        self,
+        customer_whatsapp: str,
+        customer_name: str,
+        store_name: str,
+        points_earned: int,
+        tier: str = "BRONZE",
+        tier_emoji: str = "🥉"
+    ) -> Dict[str, any]:
+        """
+        Send welcome message with bonus points to new customer
+
+        Feature: Onboard new customers with welcome bonus points
+        Multi-tenant: Welcome message is personalized per merchant
+        Template: welcome_with_points (UTILITY)
+        
+        Used when adding new customer via "Kirim Poin Pertama" feature
+        """
+        # Build the message
+        message = f"""Selamat datang di {store_name}, {customer_name}! 🎉
+
+Anda sekarang adalah member *{tier}* {tier_emoji}.
+
+Sebagai hadiah selamat datang, *+{points_earned} Poin Reward* telah ditambahkan ke dompet {store_name} Anda.
+
+💎 Total Poin: *{points_earned}*
+
+Kumpulkan poin di setiap transaksi dan tukarkan dengan hadiah menarik!
+
+_GiftuPoint - Your Loyalty Rewards_"""
+
+        if self.provider == "twilio" and self.twilio_service:
+            try:
+                if settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL:
+                    return await self.twilio_service.send_template(
+                        to=customer_whatsapp,
+                        content_sid=settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL,
+                        content_variables={
+                            "1": store_name,
+                            "2": customer_name,
+                            "3": tier,
+                            "4": tier_emoji,
+                            "5": str(points_earned)
+                        }
+                    )
+                return await self.twilio_service.send_text(to=customer_whatsapp, message=message)
+            except Exception as e:
+                logger.warning(f"Twilio welcome with points template failed, falling back to text: {str(e)}")
+                return await self.send_message(customer_whatsapp, message)
+        elif self.meta_service:
+            # Fallback to text for Meta
+            return await self.send_message(customer_whatsapp, message)
+        else:
+            raise ValueError("No WhatsApp provider configured")
+
     async def send_promotional_message(
         self,
         customer_whatsapp: str,

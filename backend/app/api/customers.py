@@ -64,25 +64,76 @@ async def create_customer(
         email=customer_data.email
     )
 
-    # Get updated customer data
+    # If initial_points provided, create a welcome bonus transaction
+    initial_points = customer_data.initial_points or 0
+    if initial_points > 0:
+        transaction_dict = {
+            "customer_id": customer_id,
+            "store_id": customer_data.store_id,
+            "transaction_amount": 0,
+            "points_earned": initial_points,
+            "transaction_type": "earn",
+            "description": customer_data.points_description or f"Welcome bonus from {store['name']}",
+            "applied_rule_id": None,
+            "created_by": current_user["user_id"]
+        }
+        db.create_transaction(transaction_dict)
+
+    # Get updated customer data (with latest points)
     created_customer = db.get("customers", customer_id)
 
-    # Send welcome message via WhatsApp (only for new customers)
+    # Determine tier based on points
+    tier = "BRONZE"
+    tier_emoji = "🥉"
+    total_points = created_customer.get("total_points", initial_points)
+    if total_points >= 1000:
+        tier = "GOLD"
+        tier_emoji = "🥇"
+    elif total_points >= 500:
+        tier = "SILVER"
+        tier_emoji = "🥈"
+
+    # Send welcome message via WhatsApp
     if is_new_customer:
         try:
-            await whatsapp_service.send_welcome_message(
-                customer_whatsapp=created_customer["whatsapp_number"],
-                customer_name=created_customer["full_name"],
-                store_name=store["name"]
-            )
+            if initial_points > 0:
+                # Send welcome with points (combined message)
+                await whatsapp_service.send_welcome_with_points(
+                    customer_whatsapp=created_customer["whatsapp_number"],
+                    customer_name=created_customer["full_name"],
+                    store_name=store["name"],
+                    points_earned=initial_points,
+                    tier=tier,
+                    tier_emoji=tier_emoji
+                )
+            else:
+                # Send regular welcome message
+                await whatsapp_service.send_welcome_message(
+                    customer_whatsapp=created_customer["whatsapp_number"],
+                    customer_name=created_customer["full_name"],
+                    store_name=store["name"]
+                )
         except Exception as e:
             # Log error but don't fail customer creation
             print(f"Failed to send welcome message: {str(e)}")
     else:
-        # Existing customer - send notification about new card
+        # Existing customer - send notification about new card with points if any
         try:
             merchant_name = store["name"]
-            message = f"""🎉 Selamat!
+            if initial_points > 0:
+                message = f"""🎉 Selamat!
+
+Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
+
+Sebagai hadiah selamat datang, *+{initial_points} Poin Reward* telah ditambahkan ke dompet {merchant_name} Anda.
+
+💎 Total Poin: *{total_points}*
+
+Ketik *KARTU* untuk melihat semua kartu loyalitas Anda.
+
+_GiftuPoint - Your Loyalty Wallet_"""
+            else:
+                message = f"""🎉 Selamat!
 
 Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
 
