@@ -112,15 +112,20 @@ class MerchantMembership(BaseModel):
     Multi-Card Feature: Customer membership in a specific merchant
     One customer can have multiple memberships (one per merchant)
     """
-    merchant_id: str  # owner_id
-    merchant_name: str  # Business name
-    store_id: str  # Primary store ID
-    store_name: str  # Store name
+    store_id: str  # Store ID
+    owner_id: str  # Owner/Merchant ID
     points: int = 0  # Points with this merchant
     tier: CustomerTier = CustomerTier.BRONZE
-    transactions_count: int = 0
+    total_visits: int = 0
     total_spent: int = 0
-    joined_date: datetime
+    joined_at: Optional[datetime] = None
+
+    # Optional fields (populated when needed)
+    merchant_id: Optional[str] = None  # Alias for owner_id
+    merchant_name: Optional[str] = None  # Business name (populated from store/owner)
+    store_name: Optional[str] = None  # Store name (populated from store)
+    transactions_count: Optional[int] = 0
+    joined_date: Optional[datetime] = None  # Alias for joined_at
     last_visit: Optional[datetime] = None
 
     class Config:
