@@ -47,13 +47,27 @@ class WhatsAppTwilioService:
         if not to.startswith("whatsapp:"):
             # Remove + if present and add whatsapp: prefix
             clean_number = to.replace("+", "")
-            return f"whatsapp:+{clean_number}"
+            
+            # Validate phone number format (should be digits only after country code)
+            if not clean_number.isdigit():
+                logger.warning(f"⚠️ Phone number contains non-digits: {to}")
+                clean_number = ''.join(filter(str.isdigit, clean_number))
+            
+            # Must start with country code (not 0)
+            if clean_number.startswith("0"):
+                logger.warning(f"⚠️ Phone number starts with 0, should have country code: {to}")
+            
+            formatted = f"whatsapp:+{clean_number}"
+            logger.info(f"📱 Formatted phone: {to} → {formatted}")
+            return formatted
         return to
 
     async def _send_message(self, to: str, **kwargs) -> Dict[str, Any]:
         """Send message via Twilio API"""
         try:
             to_number = self._format_to_number(to)
+            
+            logger.info(f"📤 Twilio send: to={to_number}, from={self.from_number}, kwargs={kwargs}")
 
             message = self.client.messages.create(
                 from_=self.from_number,
@@ -69,11 +83,13 @@ class WhatsAppTwilioService:
                 "response": message
             }
         except TwilioRestException as e:
-            logger.error(f"❌ Twilio WhatsApp API error: {e.msg}")
+            logger.error(f"❌ Twilio WhatsApp API error: {e.msg} (Code: {e.code}, Status: {e.status})")
+            logger.error(f"❌ Error details: {e.details if hasattr(e, 'details') else 'No details'}")
             return {
                 "success": False,
                 "error": str(e.msg),
-                "error_code": e.code
+                "error_code": e.code,
+                "error_status": e.status
             }
         except Exception as e:
             logger.error(f"❌ WhatsApp API error: {str(e)}")
@@ -86,6 +102,8 @@ class WhatsAppTwilioService:
 
     async def send_text(self, to: str, message: str) -> Dict:
         """Send simple text message"""
+        logger.info(f"📝 Sending text message to {to}, length: {len(message)} chars")
+        logger.info(f"📝 Message preview: {message[:100]}...")
         return await self._send_message(to=to, body=message)
 
     # ==================== TEMPLATE MESSAGES ====================
