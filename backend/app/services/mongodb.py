@@ -344,6 +344,36 @@ class MongoDB:
         
         return customers
 
+    def get_customers_by_store(
+        self,
+        store_id: str,
+        limit: Optional[int] = None,
+        offset: Optional[int] = None
+    ) -> List[dict]:
+        """Get customers who have membership at a specific store"""
+        # Query customers where memberships array contains this store_id
+        customers = self.query(
+            "customers",
+            filters=[],
+            order_by="-created_at",
+            limit=limit,
+            offset=offset
+        )
+        
+        # Filter customers who have membership at this store
+        store_customers = []
+        for customer in customers:
+            memberships = customer.get("memberships", [])
+            for membership in memberships:
+                if membership.get("store_id") == store_id:
+                    # Add store-specific points to customer response
+                    customer_copy = customer.copy()
+                    customer_copy["store_points"] = membership.get("points", 0)
+                    store_customers.append(customer_copy)
+                    break
+        
+        return store_customers
+
     def get_customer_by_phone(self, owner_id: str, phone: str) -> Optional[dict]:
         """Get customer by phone number for a specific owner"""
         customers = self.query(
