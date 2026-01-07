@@ -66,8 +66,8 @@ class Token(BaseModel):
 
 class StoreBase(BaseModel):
     name: str
-    address: str
-    phone_number: str
+    address: Optional[str] = ""
+    phone_number: Optional[str] = ""
     is_active: bool = True
 
 
@@ -131,7 +131,7 @@ class CustomerBase(BaseModel):
     whatsapp_number: str = Field(
         ..., 
         pattern=r'^\+?[1-9]\d{9,14}$',
-        description="Customer WhatsApp number with country code (10-15 digits)"
+        description="Customer WhatsApp number with country code (10-15 digits), e.g., 6281234567890"
     )
     full_name: str
     email: Optional[EmailStr] = None

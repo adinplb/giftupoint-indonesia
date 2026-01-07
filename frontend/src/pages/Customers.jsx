@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Send, User, Phone, Award, Users, X } from 'lucide-react';
-import { customersAPI, transactionsAPI } from '../services/api';
+import { Send, User, Phone, Award, Users, X, Store } from 'lucide-react';
+import { customersAPI, storesAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 
 export default function Customers() {
@@ -11,8 +11,19 @@ export default function Customers() {
   const [customerName, setCustomerName] = useState('');
   const [points, setPoints] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedStoreId, setSelectedStoreId] = useState('');
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+
+  // Fetch stores for owners (to select which store to add customer to)
+  const { data: stores } = useQuery({
+    queryKey: ['stores'],
+    queryFn: () => storesAPI.getAll().then(res => res.data),
+    enabled: user?.role === 'owner', // Only fetch for owners
+  });
+
+  // Get effective store_id (from user or selected store)
+  const effectiveStoreId = user?.store_id || selectedStoreId || (stores && stores.length > 0 ? stores[0].id : null);
 
   // Owners can view all customers, cashiers need store_id
   const { data: customers, isLoading } = useQuery({
@@ -25,13 +36,23 @@ export default function Customers() {
 
   const sendPointsMutation = useMutation({
     mutationFn: async (data) => {
+      // Determine which store to use
+      const storeId = user?.store_id || data.store_id;
+      
+      if (!storeId) {
+        throw new Error('Silakan pilih toko terlebih dahulu');
+      }
+
+      // Get store name for description
+      const storeName = stores?.find(s => s.id === storeId)?.name || user?.store_name || 'Coffee Shop';
+
       // Create customer with initial points (single API call, single WhatsApp message)
       const customerData = {
         whatsapp_number: data.phone_number,
         full_name: data.customer_name,
-        store_id: user?.store_id,
+        store_id: storeId,
         initial_points: parseInt(data.points),
-        points_description: data.description || `Welcome bonus from ${user?.store_name || 'Coffee Shop'}`
+        points_description: data.description || `Welcome bonus from ${storeName}`
       };
 
       return await customersAPI.create(customerData);
@@ -44,10 +65,23 @@ export default function Customers() {
       setCustomerName('');
       setPoints('');
       setDescription('');
+      setSelectedStoreId('');
       alert('✅ Poin berhasil dikirim via WhatsApp!');
     },
     onError: (error) => {
-      const errorMessage = error.response?.data?.detail || error.message;
+      let errorMessage = 'Unknown error';
+      if (error.response?.data?.detail) {
+        const detail = error.response.data.detail;
+        if (typeof detail === 'string') {
+          errorMessage = detail;
+        } else if (Array.isArray(detail)) {
+          errorMessage = detail.map(d => d.msg || d.message || JSON.stringify(d)).join(', ');
+        } else {
+          errorMessage = JSON.stringify(detail);
+        }
+      } else {
+        errorMessage = error.message;
+      }
       alert('❌ Gagal mengirim poin: ' + errorMessage);
     }
   });
@@ -57,6 +91,12 @@ export default function Customers() {
 
     if (!phoneNumber || !points) {
       alert('Mohon isi nomor telepon dan jumlah poin');
+      return;
+    }
+
+    // For owners without store_id, require store selection
+    if (!user?.store_id && !selectedStoreId) {
+      alert('Mohon pilih toko terlebih dahulu');
       return;
     }
 
@@ -72,7 +112,8 @@ export default function Customers() {
       phone_number: formattedPhone,
       customer_name: customerName || 'Customer',
       points: points,
-      description: description
+      description: description,
+      store_id: selectedStoreId || user?.store_id
     });
   };
 
@@ -97,6 +138,7 @@ export default function Customers() {
             setCustomerName('');
             setPoints('');
             setDescription('');
+            setSelectedStoreId(stores && stores.length === 1 ? stores[0].id : '');
             setShowSendPoints(true);
           }}
           className="flex items-center justify-center px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors w-full sm:w-auto"
@@ -154,6 +196,29 @@ export default function Customers() {
 
             <form onSubmit={handleSendPoints}>
               <div className="space-y-4">
+                {/* Store selector for owners */}
+                {user?.role === 'owner' && stores && stores.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Toko *
+                    </label>
+                    <div className="relative">
+                      <Store className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
+                      <select
+                        value={selectedStoreId || (stores.length === 1 ? stores[0].id : '')}
+                        onChange={(e) => setSelectedStoreId(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 text-base appearance-none bg-white"
+                        required
+                      >
+                        {stores.length > 1 && <option value="">Pilih Toko</option>}
+                        {stores.map((store) => (
+                          <option key={store.id} value={store.id}>{store.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Nomor WhatsApp *
