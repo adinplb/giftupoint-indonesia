@@ -160,7 +160,8 @@ _GiftuPoint - Your Loyalty Rewards_"""
                 template_sid = settings.TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION
                 logger.info(f"📋 Transaction template SID: {template_sid or 'NOT CONFIGURED'}")
                 
-                if template_sid:
+                # Check if template is actually configured (not None or empty string)
+                if template_sid and template_sid.strip():
                     logger.info(f"📤 Sending transaction template to {customer_whatsapp}")
                     result = await self.twilio_service.send_template(
                         to=customer_whatsapp,
@@ -355,7 +356,8 @@ _GiftuPoint - Your Loyalty Rewards_"""
                 template_sid = settings.TWILIO_TEMPLATE_WELCOME_CAROUSEL
                 logger.info(f"📋 Template SID: {template_sid or 'NOT CONFIGURED'}")
                 
-                if template_sid:
+                # Check if template is actually configured (not None or empty string)
+                if template_sid and template_sid.strip():
                     logger.info(f"📤 Sending template message to {customer_whatsapp}")
                     result = await self.twilio_service.send_template(
                         to=customer_whatsapp,
