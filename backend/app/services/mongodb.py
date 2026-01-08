@@ -67,12 +67,26 @@ class MongoDB:
         random_part = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))
         return f"{prefix}{random_part}" if prefix else random_part
     
-    def _serialize_doc(self, doc: Dict) -> Dict:
-        """Convert MongoDB document to JSON-serializable format"""
+    def _serialize_doc(self, doc: Dict, collection: str = None) -> Dict:
+        """Convert MongoDB document to JSON-serializable format and add 'id' alias"""
         if doc is None:
             return None
         if '_id' in doc:
             doc['_id'] = str(doc['_id'])
+        
+        # Add 'id' alias for Pydantic schema compatibility
+        if collection:
+            id_field = self._get_id_field(collection)
+            if id_field in doc:
+                doc['id'] = doc[id_field]
+        else:
+            # Try to infer id field from common patterns
+            for field in ['user_id', 'store_id', 'customer_id', 'transaction_id', 
+                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id']:
+                if field in doc:
+                    doc['id'] = doc[field]
+                    break
+        
         return doc
     
     def _get_id_field(self, collection: str) -> str:
@@ -240,6 +254,7 @@ class MongoDB:
         
         result = await self.db.stores.insert_one(store_data)
         store_data['_id'] = str(result.inserted_id)
+        store_data['id'] = store_data['store_id']  # Add id alias
         return store_data
     
     async def get_store_by_id(self, store_id: str) -> Optional[Dict]:
@@ -289,6 +304,7 @@ class MongoDB:
         
         result = await self.db.customers.insert_one(customer_data)
         customer_data['_id'] = str(result.inserted_id)
+        customer_data['id'] = customer_data['customer_id']  # Add id alias
         return customer_data
     
     async def get_customer_by_id(self, customer_id: str) -> Optional[Dict]:
@@ -345,6 +361,7 @@ class MongoDB:
         
         result = await self.db.transactions.insert_one(transaction_data)
         transaction_data['_id'] = str(result.inserted_id)
+        transaction_data['id'] = transaction_data['transaction_id']  # Add id alias
         
         if 'customer_id' in transaction_data:
             await self.db.customers.update_one(
@@ -392,6 +409,7 @@ class MongoDB:
         
         result = await self.db.rewards.insert_one(reward_data)
         reward_data['_id'] = str(result.inserted_id)
+        reward_data['id'] = reward_data['reward_id']  # Add id alias
         return reward_data
     
     async def get_reward_by_id(self, reward_id: str) -> Optional[Dict]:
@@ -432,6 +450,7 @@ class MongoDB:
         
         result = await self.db.redemptions.insert_one(redemption_data)
         redemption_data['_id'] = str(result.inserted_id)
+        redemption_data['id'] = redemption_data['redemption_id']  # Add id alias
         
         if 'customer_id' in redemption_data and 'points_used' in redemption_data:
             await self.update_customer_points(
@@ -466,6 +485,7 @@ class MongoDB:
         
         result = await self.db.point_rules.insert_one(rule_data)
         rule_data['_id'] = str(result.inserted_id)
+        rule_data['id'] = rule_data['rule_id']  # Add id alias
         return rule_data
     
     async def get_point_rules_by_store(self, store_id: str) -> List[Dict]:
@@ -498,6 +518,7 @@ class MongoDB:
         
         result = await self.db.broadcasts.insert_one(broadcast_data)
         broadcast_data['_id'] = str(result.inserted_id)
+        broadcast_data['id'] = broadcast_data['broadcast_id']  # Add id alias
         return broadcast_data
     
     async def get_broadcasts_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
@@ -525,6 +546,7 @@ class MongoDB:
         
         result = await self.db.invoices.insert_one(invoice_data)
         invoice_data['_id'] = str(result.inserted_id)
+        invoice_data['id'] = invoice_data['invoice_id']  # Add id alias
         return invoice_data
     
     async def get_invoices_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
