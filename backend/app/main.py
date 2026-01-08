@@ -1,7 +1,20 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
 from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp
+from .services.mongodb import db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan context manager for MongoDB connection"""
+    # Startup: Connect to MongoDB
+    await db.connect()
+    yield
+    # Shutdown: Disconnect from MongoDB
+    await db.disconnect()
+
 
 # Create FastAPI app
 app = FastAPI(
@@ -9,7 +22,8 @@ app = FastAPI(
     description="Multi-tenant loyalty point system for coffee shops with WhatsApp integration",
     version="2.0.0",  # Updated to 2.0.0 with new features
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
 # Configure CORS
