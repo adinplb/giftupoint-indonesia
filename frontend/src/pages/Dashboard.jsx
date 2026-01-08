@@ -107,6 +107,7 @@ export default function Dashboard() {
           <RewardsView
             rewards={rewards}
             ownerId={user?.user_id}
+            stores={stores}
           />
         );
       default:

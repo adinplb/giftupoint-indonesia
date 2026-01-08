@@ -25,9 +25,14 @@ const getStatus = (startDate, endDate) => {
   return { text: 'Aktif', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
 };
 
-export default function RewardsView({ rewards = [], ownerId }) {
+export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const { user } = useAuthStore();
   const toast = useToast();
+  
+  // Get store_id from user (for cashiers) or from first store (for owners)
+  const storeId = user?.store_id || stores?.[0]?.id || stores?.[0]?.store_id;
+  const storeName = user?.store_name || stores?.[0]?.name || 'GiftuPoint';
+  
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
   const [rewardForm, setRewardForm] = useState({
     name: '',
@@ -90,15 +95,17 @@ export default function RewardsView({ rewards = [], ownerId }) {
     createMutation.mutate(data);
 
     // Trigger WhatsApp broadcast to all customers about new reward
-    try {
-      await whatsappAPI.broadcastRewards({
-        store_id: user?.store_id,
-        business_name: user?.store_name || 'GiftuPoint',
-      });
-      console.log('✅ WhatsApp broadcast sent to all customers about new reward');
-    } catch (error) {
-      console.error('❌ Failed to send WhatsApp broadcast:', error);
-      // Don't block reward creation if WhatsApp fails
+    if (storeId) {
+      try {
+        await whatsappAPI.broadcastRewards({
+          store_id: storeId,
+          business_name: storeName,
+        });
+        console.log('✅ WhatsApp broadcast sent to all customers about new reward');
+      } catch (error) {
+        console.error('❌ Failed to send WhatsApp broadcast:', error);
+        // Don't block reward creation if WhatsApp fails
+      }
     }
   };
 
@@ -131,20 +138,22 @@ export default function RewardsView({ rewards = [], ownerId }) {
     toast.success('Aturan poin baru berhasil ditambahkan!');
 
     // Trigger WhatsApp broadcast to all customers about new point rule
-    try {
-      await whatsappAPI.broadcastPointRule({
-        store_id: user?.store_id,
-        business_name: user?.store_name || 'GiftuPoint',
-        rule_description: newRule.description,
-        multiplier: newRule.multiplier,
-        start_date: newRule.startDate || new Date().toISOString().split('T')[0],
-        end_date: newRule.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      });
-      console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
-      toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
-    } catch (error) {
-      console.error('❌ Failed to send WhatsApp broadcast:', error);
-      // Don't block rule creation if WhatsApp fails
+    if (storeId) {
+      try {
+        await whatsappAPI.broadcastPointRule({
+          store_id: storeId,
+          business_name: storeName,
+          rule_description: newRule.description,
+          multiplier: newRule.multiplier,
+          start_date: newRule.startDate || new Date().toISOString().split('T')[0],
+          end_date: newRule.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        });
+        console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
+        toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
+      } catch (error) {
+        console.error('❌ Failed to send WhatsApp broadcast:', error);
+        // Don't block rule creation if WhatsApp fails
+      }
     }
 
     setPointRuleForm({
