@@ -91,8 +91,8 @@ async def login(credentials: UserLogin):
             detail="User account is inactive"
         )
 
-    # Create access token with role
-    access_token = create_access_token(user["id"], role=user["role"])
+    # Create access token
+    access_token = create_access_token(user["id"])
 
     # Return token and user data
     user_response = UserResponse(**user)
@@ -121,7 +121,7 @@ async def refresh_token(current_user: dict = Depends(get_current_user)):
             detail="User not found"
         )
 
-    # Create new access token with role
-    access_token = create_access_token(user["id"], role=user["role"])
+    # Create new access token
+    access_token = create_access_token(user["id"])
     user_response = UserResponse(**user)
     return Token(access_token=access_token, user=user_response)

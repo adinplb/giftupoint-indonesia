@@ -110,7 +110,7 @@ async def register_owner(data: OwnerRegistration):
     await db.create_point_rule(default_rule)
 
     # Generate access token for instant login
-    access_token = create_access_token(user_id, role="owner")
+    access_token = create_access_token(user_id)
 
     return OwnerRegistrationResponse(
         user_id=user_id,
@@ -187,7 +187,7 @@ async def register_cashier(data: CashierRegistration):
     user_id = user['user_id']
 
     # Generate access token for instant login
-    access_token = create_access_token(user_id, role="cashier")
+    access_token = create_access_token(user_id)
 
     return CashierRegistrationResponse(
         user_id=user_id,
@@ -245,7 +245,7 @@ async def admin_login(data: AdminLogin):
         )
 
     # Generate access token
-    access_token = create_access_token(admin_user["user_id"], role="admin")
+    access_token = create_access_token(admin_user["user_id"])
 
     return AdminLoginResponse(
         user_id=admin_user["user_id"],
