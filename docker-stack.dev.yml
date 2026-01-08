@@ -61,11 +61,11 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: '0.5'
-          memory: 256M
+          cpus: '1.0'
+          memory: 512M
         reservations:
-          cpus: '0.1'
-          memory: 128M
+          cpus: '0.25'
+          memory: 256M
       labels:
         - "traefik.enable=true"
         - "traefik.http.routers.giftupoint-dev-backend.rule=Host(`api-dev.giftupoint.com`)"
