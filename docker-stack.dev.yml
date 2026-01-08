@@ -68,7 +68,7 @@ services:
           memory: 128M
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.giftupoint-dev-backend.rule=Host(`api.dev.giftupoint.com`)"
+        - "traefik.http.routers.giftupoint-dev-backend.rule=Host(`api-dev.giftupoint.com`)"
         - "traefik.http.routers.giftupoint-dev-backend.entrypoints=websecure"
         - "traefik.http.routers.giftupoint-dev-backend.tls.certresolver=letsencrypt"
         - "traefik.http.services.giftupoint-dev-backend.loadbalancer.server.port=8000"

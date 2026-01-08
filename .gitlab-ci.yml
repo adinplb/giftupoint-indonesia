@@ -87,7 +87,7 @@ build-frontend-dev:
   <<: *build-template
   script:
     - echo "🔨 Building frontend image (development)..."
-    - docker build --build-arg VITE_API_URL=https://api.dev.giftupoint.com -t $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:dev ./frontend
+    - docker build --build-arg VITE_API_URL=https://api-dev.giftupoint.com -t $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:dev ./frontend
     - docker push $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/frontend:dev
     - echo "✅ Frontend development image pushed"
