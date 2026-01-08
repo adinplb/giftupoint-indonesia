@@ -57,6 +57,7 @@ async def create_customer(
 
     # MULTI-CARD: Create customer or add new membership
     try:
+        print(f"📝 Creating customer: phone={customer_data.whatsapp_number}, store={customer_data.store_id}")
         customer_id, is_new_customer = await db.create_or_add_membership(
             whatsapp_number=customer_data.whatsapp_number,
             full_name=customer_data.full_name,
@@ -64,7 +65,9 @@ async def create_customer(
             owner_id=owner_id,
             email=customer_data.email
         )
+        print(f"✅ Customer created/updated: {customer_id}, is_new={is_new_customer}")
     except ValueError as e:
+        print(f"❌ Customer creation failed: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
