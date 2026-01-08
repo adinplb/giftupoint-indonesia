@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Users, Search, Plus, Gift } from 'lucide-react';
 import { customersAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '../components/Toast';
 
 const getTierColor = (tier) => {
   switch (tier?.toUpperCase()) {
@@ -21,6 +22,7 @@ function QuickAddCustomer({ onClose, onSuccess }) {
     whatsapp: '',
     initial_points: 0,
   });
+  const toast = useToast();
 
   const queryClient = useQueryClient();
 
@@ -47,7 +49,7 @@ function QuickAddCustomer({ onClose, onSuccess }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.whatsapp.trim()) {
-      alert('Nama dan Nomor WhatsApp harus diisi.');
+      toast.warning('Nama dan Nomor WhatsApp harus diisi.');
       return;
     }
     createMutation.mutate(formData);
