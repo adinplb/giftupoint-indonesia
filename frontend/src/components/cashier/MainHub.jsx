@@ -1,8 +1,25 @@
 import { useState, useEffect } from 'react';
 
+// Format phone number to 62XXXXXXXXXX format
+const formatPhoneNumber = (input) => {
+  // Remove all non-digits
+  let digits = input.replace(/\D/g, '');
+  
+  // If starts with 0, replace with 62
+  if (digits.startsWith('0')) {
+    digits = '62' + digits.slice(1);
+  }
+  // If doesn't start with 62, add it
+  else if (!digits.startsWith('62')) {
+    digits = '62' + digits;
+  }
+  
+  return digits;
+};
+
 export default function MainHub({ onAddCustomer, pointRules }) {
   const [name, setName] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
+  const [whatsapp, setWhatsapp] = useState(''); // Store WITHOUT 62 prefix
   const [transactionAmount, setTransactionAmount] = useState('');
   const [calculatedPoints, setCalculatedPoints] = useState(0);
   const [isScanningNominal, setIsScanningNominal] = useState(false);
@@ -51,7 +68,12 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim() || !whatsapp.trim()) return;
-    onAddCustomer({ name, whatsapp, points: calculatedPoints });
+    
+    // Format phone number to 62XXXXXXXXXX
+    const formattedPhone = formatPhoneNumber(whatsapp);
+    console.log('Submitting customer with phone:', formattedPhone);
+    
+    onAddCustomer({ name, whatsapp: formattedPhone, points: calculatedPoints });
     setName('');
     setWhatsapp('');
     setTransactionAmount('');
@@ -85,14 +107,25 @@ export default function MainHub({ onAddCustomer, pointRules }) {
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
                 Nomor WhatsApp
               </label>
-              <input
-                type="tel"
-                placeholder="0812xxxx"
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                required
-                className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all font-bold text-slate-800 placeholder:text-slate-300"
-              />
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 flex items-center pl-5 pointer-events-none">
+                  <span className="text-slate-400 font-bold">+62</span>
+                </div>
+                <input
+                  type="tel"
+                  placeholder="812xxxxxxxx"
+                  value={whatsapp}
+                  onChange={(e) => {
+                    // Only allow digits, max 12 chars
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 12);
+                    setWhatsapp(val);
+                  }}
+                  required
+                  maxLength={12}
+                  className="w-full pl-14 pr-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl focus:bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none transition-all font-bold text-slate-800 placeholder:text-slate-300"
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-1 ml-1">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
             </div>
           </div>
 
