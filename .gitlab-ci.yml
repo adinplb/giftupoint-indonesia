@@ -7,8 +7,11 @@
 # 
 # Environments:
 #   - Production: giftupoint.com (master branch)
+#   - Demo: demo.giftupoint.com (uses production image, demo mode via domain)
 #   - Development: dev.giftupoint.com (development branch)
-#   - Demo: demo.giftupoint.com (demo branch)
+#
+# Note: Demo uses the same image as production. Demo mode is detected
+#       at runtime based on domain (demo.giftupoint.com triggers bypass login)
 # =============================================================================
 
 stages:
@@ -29,16 +32,17 @@ variables:
     - docker
 
 # =============================================================================
-# BUILD STAGE - PRODUCTION (master)
+# BUILD STAGE - PRODUCTION (master branch)
+# Also used for Demo environment
 # =============================================================================
 build-backend-prod:
   <<: *build-template
   script:
-    - echo "🔨 Building backend image (production)..."
+    - echo "🔨 Building backend image (production + demo)..."
     - docker build -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:latest ./backend
     - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/backend:latest
-    - echo "✅ Backend production image pushed"
+    - echo "✅ Backend production image pushed (also used for demo)"
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
       changes:
@@ -49,11 +53,11 @@ build-backend-prod:
 build-frontend-prod:
   <<: *build-template
   script:
-    - echo "🔨 Building frontend image (production)..."
+    - echo "🔨 Building frontend image (production + demo)..."
     - docker build --build-arg VITE_API_URL=https://api.giftupoint.com -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
     - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/frontend:latest
-    - echo "✅ Frontend production image pushed"
+    - echo "✅ Frontend production image pushed (also used for demo)"
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
       changes:
@@ -95,39 +99,6 @@ build-frontend-dev:
       when: manual
 
 # =============================================================================
-# BUILD STAGE - DEMO (demo branch)
-# =============================================================================
-build-backend-demo:
-  <<: *build-template
-  script:
-    - echo "🔨 Building backend image (demo)..."
-    - docker build -t $CI_REGISTRY_IMAGE/backend:demo-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:demo ./backend
-    - docker push $CI_REGISTRY_IMAGE/backend:demo-$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/backend:demo
-    - echo "✅ Backend demo image pushed"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "demo"
-      changes:
-        - backend/**/*
-    - if: $CI_COMMIT_BRANCH == "demo"
-      when: manual
-
-build-frontend-demo:
-  <<: *build-template
-  script:
-    - echo "🔨 Building frontend image (demo)..."
-    - docker build --build-arg VITE_API_URL=https://api.demo.giftupoint.com -t $CI_REGISTRY_IMAGE/frontend:demo-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:demo ./frontend
-    - docker push $CI_REGISTRY_IMAGE/frontend:demo-$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/frontend:demo
-    - echo "✅ Frontend demo image pushed"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "demo"
-      changes:
-        - frontend/**/*
-    - if: $CI_COMMIT_BRANCH == "demo"
-      when: manual
-
-# =============================================================================
 # DEPLOY STAGE - PRODUCTION (master → giftupoint.com)
 # =============================================================================
 deploy-production:
@@ -147,7 +118,7 @@ deploy-production:
     - docker pull $CI_REGISTRY_IMAGE/frontend:latest
     # Check if stack exists, deploy or update
     - |
-      if docker stack ls | grep -q giftupoint; then
+      if docker stack ls | grep -q "^giftupoint "; then
         echo "Updating existing production stack..."
         docker service update --force --image $CI_REGISTRY_IMAGE/backend:latest giftupoint_backend
         docker service update --force --image $CI_REGISTRY_IMAGE/frontend:latest giftupoint_frontend
@@ -159,6 +130,45 @@ deploy-production:
   environment:
     name: production
     url: https://giftupoint.com
+  rules:
+    - if: $CI_COMMIT_BRANCH == "master"
+      when: manual
+  tags:
+    - docker
+
+# =============================================================================
+# DEPLOY STAGE - DEMO (master → demo.giftupoint.com)
+# Uses production image, demo mode detected via domain
+# =============================================================================
+deploy-demo:
+  stage: deploy
+  script:
+    - echo "🚀 Deploying to DEMO (using production image)..."
+    - |
+      if [ ! -d "$PROJECT_DIR" ]; then
+        git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
+      fi
+    - cd $PROJECT_DIR
+    - git fetch origin master
+    - git checkout master
+    - git pull origin master
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker pull $CI_REGISTRY_IMAGE/backend:latest
+    - docker pull $CI_REGISTRY_IMAGE/frontend:latest
+    # Check if stack exists, deploy or update
+    - |
+      if docker stack ls | grep -q giftupoint-demo; then
+        echo "Updating existing demo stack..."
+        docker service update --force --image $CI_REGISTRY_IMAGE/backend:latest giftupoint-demo_backend
+        docker service update --force --image $CI_REGISTRY_IMAGE/frontend:latest giftupoint-demo_frontend
+      else
+        echo "Deploying new demo stack..."
+        docker stack deploy -c docker-stack.demo.yml giftupoint-demo
+      fi
+    - echo "✅ Demo deployment completed!"
+  environment:
+    name: demo
+    url: https://demo.giftupoint.com
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
       when: manual
@@ -199,44 +209,6 @@ deploy-development:
     url: https://dev.giftupoint.com
   rules:
     - if: $CI_COMMIT_BRANCH == "development"
-      when: manual
-  tags:
-    - docker
-
-# =============================================================================
-# DEPLOY STAGE - DEMO (demo → demo.giftupoint.com)
-# =============================================================================
-deploy-demo:
-  stage: deploy
-  script:
-    - echo "🚀 Deploying to DEMO..."
-    - |
-      if [ ! -d "$PROJECT_DIR" ]; then
-        git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
-      fi
-    - cd $PROJECT_DIR
-    - git fetch origin demo
-    - git checkout demo
-    - git pull origin demo
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker pull $CI_REGISTRY_IMAGE/backend:demo
-    - docker pull $CI_REGISTRY_IMAGE/frontend:demo
-    # Check if stack exists, deploy or update
-    - |
-      if docker stack ls | grep -q giftupoint-demo; then
-        echo "Updating existing demo stack..."
-        docker service update --force --image $CI_REGISTRY_IMAGE/backend:demo giftupoint-demo_backend
-        docker service update --force --image $CI_REGISTRY_IMAGE/frontend:demo giftupoint-demo_frontend
-      else
-        echo "Deploying new demo stack..."
-        docker stack deploy -c docker-stack.demo.yml giftupoint-demo
-      fi
-    - echo "✅ Demo deployment completed!"
-  environment:
-    name: demo
-    url: https://demo.giftupoint.com
-  rules:
-    - if: $CI_COMMIT_BRANCH == "demo"
       when: manual
   tags:
     - docker
