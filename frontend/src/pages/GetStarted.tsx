@@ -3,6 +3,23 @@ import { useNavigate, Link } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
 
+// Format phone number to 62XXXXXXXXXX format
+const formatPhoneNumber = (input: string): string => {
+  // Remove all non-digits
+  let digits = input.replace(/\D/g, '');
+  
+  // If starts with 0, replace with 62
+  if (digits.startsWith('0')) {
+    digits = '62' + digits.slice(1);
+  }
+  // If doesn't start with 62, add it
+  else if (!digits.startsWith('62')) {
+    digits = '62' + digits;
+  }
+  
+  return digits;
+};
+
 const GetStarted: React.FC = () => {
   const navigate = useNavigate();
   const { registerOwner } = useAuthStore();
@@ -25,11 +42,15 @@ const GetStarted: React.FC = () => {
     setIsLoading(true);
     setError(null);
 
+    // Format phone number to 62XXXXXXXXXX
+    const formattedPhone = formatPhoneNumber(formData.whatsappNumber);
+    console.log('📤 Registering owner with phone:', formattedPhone);
+
     try {
       const result = await registerOwner({
         full_name: formData.ownerName,
         coffee_shop_name: formData.coffeeShopName,
-        whatsapp_number: formData.whatsappNumber,
+        whatsapp_number: formattedPhone,
         email: formData.email
       });
 
@@ -110,16 +131,27 @@ const GetStarted: React.FC = () => {
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-700">Nomor HP Owner (WhatsApp Aktif)</label>
-                    <input
-                        type="tel"
-                        name="whatsappNumber"
-                        value={formData.whatsappNumber}
-                        onChange={handleChange}
-                        required
-                        disabled={isLoading}
-                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="e.g. 08123456789"
-                    />
+                    <div className="mt-1 relative">
+                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <span className="text-gray-500">+62</span>
+                        </div>
+                        <input
+                            type="tel"
+                            name="whatsappNumber"
+                            value={formData.whatsappNumber}
+                            onChange={(e) => {
+                                // Only allow digits, max 12 chars
+                                const val = e.target.value.replace(/\D/g, '').slice(0, 12);
+                                setFormData({ ...formData, whatsappNumber: val });
+                            }}
+                            required
+                            maxLength={12}
+                            disabled={isLoading}
+                            className="w-full pl-12 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
+                            placeholder="812xxxxxxxx"
+                        />
+                    </div>
+                    <p className="mt-1 text-xs text-gray-500">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
                 </div>
                 <div>
                     <label className="block text-sm font-medium text-gray-700">Email Aktif (untuk login)</label>
