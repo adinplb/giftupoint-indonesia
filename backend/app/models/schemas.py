@@ -60,6 +60,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+    access_code: Optional[str] = None
 
 
 # ============= STORE SCHEMAS =============

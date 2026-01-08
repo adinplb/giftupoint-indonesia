@@ -94,9 +94,21 @@ async def login(credentials: UserLogin):
     # Create access token
     access_token = create_access_token(user["id"])
 
+    # For owners, get the store access_code
+    access_code = None
+    if user.get("role") == "owner":
+        stores = await db.get_stores_by_owner(user["id"])
+        if stores:
+            access_code = stores[0].get("access_code")
+
     # Return token and user data
     user_response = UserResponse(**user)
-    return Token(access_token=access_token, user=user_response)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": user_response,
+        "access_code": access_code
+    }
 
 
 @router.get("/me", response_model=UserResponse)

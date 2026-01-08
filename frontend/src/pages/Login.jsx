@@ -84,19 +84,19 @@ export default function Login() {
         password: data.password
       });
 
-      const { access_token, user } = response.data;
+      const { access_token, user, access_code } = response.data;
 
       localStorage.setItem('token', access_token);
       localStorage.setItem('user', JSON.stringify(user));
-      if (user.access_code) {
-        localStorage.setItem('accessCode', user.access_code);
+      if (access_code) {
+        localStorage.setItem('accessCode', access_code);
       }
 
       useAuthStore.setState({
         user: user,
         token: access_token,
         isAuthenticated: true,
-        accessCode: user.access_code || null
+        accessCode: access_code || null
       });
 
       navigate('/dashboard');
