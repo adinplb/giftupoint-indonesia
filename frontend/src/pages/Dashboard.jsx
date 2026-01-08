@@ -19,6 +19,7 @@ import CashierDashboard from '../components/CashierDashboard';
 
 export default function Dashboard() {
   const user = useAuthStore((state) => state.user);
+  const accessCode = useAuthStore((state) => state.accessCode);
   const logout = useAuthStore((state) => state.logout);
   const toast = useToast();
 
@@ -51,6 +52,9 @@ export default function Dashboard() {
   });
 
   const businessName = user?.store_name || user?.full_name || 'My Business';
+  
+  // Get access code from authStore or from the first store
+  const storeAccessCode = accessCode || stores?.[0]?.access_code || null;
 
   // Stats for Performance View
   const stats = [
@@ -275,11 +279,11 @@ export default function Dashboard() {
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-4xl font-black tracking-widest text-emerald-400">
-                    {user?.access_code || 'LOADING'}
+                    {storeAccessCode || 'Loading...'}
                   </span>
                   <button
                     onClick={() => {
-                      navigator.clipboard.writeText(user?.access_code || '');
+                      navigator.clipboard.writeText(storeAccessCode || '');
                       toast.success('Token disalin ke clipboard!');
                     }}
                     className="p-3 bg-white/10 rounded-xl hover:bg-white/20 transition-all"
