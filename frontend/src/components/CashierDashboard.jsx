@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import useAuthStore from '../stores/authStore';
+import { useToast } from './Toast';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -15,6 +16,7 @@ import NotificationModal from './cashier/NotificationModal';
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const toast = useToast();
 
   const [view, setView] = useState('new'); // 'new' | 'registered' | 'rules'
   const [customers, setCustomers] = useState([]);
@@ -74,7 +76,7 @@ export default function CashierDashboard() {
     };
     setCustomers(prev => [newCustomer, ...prev]);
     // Simulate welcome notification
-    alert(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);
+    toast.success(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);
     setView('registered');
   };
 
@@ -104,7 +106,7 @@ export default function CashierDashboard() {
         : c
     ));
     setInputModalOpen(false);
-    alert(`${calculatedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+    toast.success(`${calculatedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
   };
 
   const handleRedeemReward = (reward) => {

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from ..models.schemas import UserCreate, UserLogin, Token, UserResponse
 from ..core.security import create_access_token, verify_password, get_password_hash, get_current_user
-from ..services.database import db
+from ..services.mongodb import db
 from datetime import datetime
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -91,14 +91,8 @@ async def login(credentials: UserLogin):
             detail="User account is inactive"
         )
 
-    # Create access token
-    token_data = {
-        "user_id": user["id"],
-        "email": user["email"],
-        "role": user["role"],
-        "owner_id": user.get("owner_id")
-    }
-    access_token = create_access_token(user["id"])
+    # Create access token with role
+    access_token = create_access_token(user["id"], role=user["role"])
 
     # Return token and user data
     user_response = UserResponse(**user)
@@ -127,7 +121,7 @@ async def refresh_token(current_user: dict = Depends(get_current_user)):
             detail="User not found"
         )
 
-    # Create new access token
-    access_token = create_access_token(user["id"])
+    # Create new access token with role
+    access_token = create_access_token(user["id"], role=user["role"])
     user_response = UserResponse(**user)
     return Token(access_token=access_token, user=user_response)
