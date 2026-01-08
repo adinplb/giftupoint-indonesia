@@ -100,6 +100,7 @@ export default function Dashboard() {
             customers={customers}
             ownerId={user?.user_id}
             businessName={businessName}
+            stores={stores}
           />
         );
       case 'rewards':
