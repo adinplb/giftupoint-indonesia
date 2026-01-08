@@ -18,7 +18,7 @@ async def get_invoices(
         owner_id = current_user["user_id"]
     elif current_user["role"] == "admin":
         # Admin can see all invoices
-        invoices = db.query("invoices", order_by="-created_at")
+        invoices = await db.query("invoices", order_by="-created_at")
         return [MonthlyInvoice(**invoice) for invoice in invoices]
     else:
         raise HTTPException(
@@ -26,7 +26,7 @@ async def get_invoices(
             detail="Only owners and admins can view invoices"
         )
 
-    invoices = db.get_invoices_by_owner(owner_id)
+    invoices = await db.get_invoices_by_owner(owner_id)
     return [MonthlyInvoice(**invoice) for invoice in invoices]
 
 
@@ -37,7 +37,7 @@ async def get_invoice_detail(
 ):
     """Get invoice detail with transaction breakdown"""
 
-    invoice = db.get("invoices", invoice_id)
+    invoice = await db.get("invoices", invoice_id)
     if not invoice:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -58,7 +58,7 @@ async def get_invoice_detail(
         )
 
     # Get transaction fees for this invoice period
-    fees = db.get_transaction_fees_by_owner(
+    fees = await db.get_transaction_fees_by_owner(
         owner_id=invoice["owner_id"],
         month=invoice["month"],
         year=invoice["year"]
@@ -83,7 +83,7 @@ async def generate_invoice(
     """
 
     # Verify owner exists
-    owner = db.get("users", owner_id)
+    owner = await db.get("users", owner_id)
     if not owner or owner.get("role") != "owner":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -91,7 +91,7 @@ async def generate_invoice(
         )
 
     # Generate invoice
-    invoice_id = db.generate_monthly_invoice(owner_id, month, year)
+    invoice_id = await db.generate_monthly_invoice(owner_id, month, year)
 
     if not invoice_id:
         raise HTTPException(
@@ -99,7 +99,7 @@ async def generate_invoice(
             detail="No transactions found for this period or invoice already exists"
         )
 
-    invoice = db.get("invoices", invoice_id)
+    invoice = await db.get("invoices", invoice_id)
     return {"message": "Invoice generated successfully", "invoice": invoice}
 
 
@@ -110,7 +110,7 @@ async def mark_invoice_paid(
 ):
     """Mark invoice as paid (Admin only)"""
 
-    invoice = db.get("invoices", invoice_id)
+    invoice = await db.get("invoices", invoice_id)
     if not invoice:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -123,7 +123,7 @@ async def mark_invoice_paid(
             detail="Invoice already marked as paid"
         )
 
-    success = db.mark_invoice_paid(invoice_id)
+    success = await db.mark_invoice_paid(invoice_id)
 
     if success:
         return {"message": "Invoice marked as paid", "invoice_id": invoice_id}
@@ -150,8 +150,8 @@ async def get_current_month_summary(
     now = datetime.utcnow()
 
     # Get fees for current month
-    total_fees = db.get_total_fees_by_owner(owner_id, now.month, now.year)
-    fees = db.get_transaction_fees_by_owner(owner_id, now.month, now.year)
+    total_fees = await db.get_total_fees_by_owner(owner_id, now.month, now.year)
+    fees = await db.get_transaction_fees_by_owner(owner_id, now.month, now.year)
 
     return {
         "month": now.month,
@@ -175,12 +175,12 @@ async def get_all_owners_summary(
     target_year = year or now.year
 
     # Get all owners
-    owners = db.query("users", filters=[("role", "==", "owner")])
+    owners = await db.query("users", filters=[("role", "==", "owner")])
 
     summary = []
     for owner in owners:
-        total_fees = db.get_total_fees_by_owner(owner["id"], target_month, target_year)
-        fees = db.get_transaction_fees_by_owner(owner["id"], target_month, target_year)
+        total_fees = await db.get_total_fees_by_owner(owner["id"], target_month, target_year)
+        fees = await db.get_transaction_fees_by_owner(owner["id"], target_month, target_year)
 
         if fees:  # Only include owners with transactions
             summary.append({

@@ -49,6 +49,8 @@ def decode_token(token: str) -> dict:
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> dict:
     """Get current authenticated user from token"""
+    from ..services.mongodb import db
+    
     token = credentials.credentials
     payload = decode_token(token)
     user_id: str = payload.get("sub")
@@ -58,7 +60,17 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return {"user_id": user_id, **payload}
+    
+    # Fetch full user data from database
+    user = await db.get("users", user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    
+    return user
 
 
 def require_role(allowed_roles: list[str]):

@@ -17,8 +17,8 @@ async def create_store(
     store_dict = store_data.model_dump()
     store_dict["owner_id"] = current_user["user_id"]
 
-    store_id = db.create("stores", store_dict)
-    created_store = db.get("stores", store_id)
+    store_id = await db.create("stores", store_dict)
+    created_store = await db.get("stores", store_id)
 
     return StoreResponse(**created_store)
 
@@ -29,15 +29,15 @@ async def get_stores(current_user: dict = Depends(get_current_user)):
 
     if current_user["role"] == "owner":
         # Owner can see all their stores
-        stores = db.get_stores_by_owner(current_user["user_id"])
+        stores = await db.get_stores_by_owner(current_user["user_id"])
     else:
         # Cashier can only see their assigned store
         # Get cashier's store_id from user record
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or not user.get("store_id"):
             return []
 
-        store = db.get("stores", user["store_id"])
+        store = await db.get("stores", user["store_id"])
         stores = [store] if store else []
 
     return [StoreResponse(**store) for store in stores]
@@ -50,7 +50,7 @@ async def get_store(
 ):
     """Get store by ID"""
 
-    store = db.get("stores", store_id)
+    store = await db.get("stores", store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -67,7 +67,7 @@ async def get_store(
             )
     else:
         # Cashier can only access their assigned store
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -85,7 +85,7 @@ async def update_store(
 ):
     """Update store (Owner only)"""
 
-    store = db.get("stores", store_id)
+    store = await db.get("stores", store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -101,9 +101,9 @@ async def update_store(
 
     # Update store
     update_dict = store_data.model_dump(exclude_unset=True)
-    db.update("stores", store_id, update_dict)
+    await db.update("stores", store_id, update_dict)
 
-    updated_store = db.get("stores", store_id)
+    updated_store = await db.get("stores", store_id)
     return StoreResponse(**updated_store)
 
 
@@ -114,7 +114,7 @@ async def delete_store(
 ):
     """Delete store (Owner only)"""
 
-    store = db.get("stores", store_id)
+    store = await db.get("stores", store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -129,6 +129,6 @@ async def delete_store(
         )
 
     # Soft delete by setting is_active to False
-    db.update("stores", store_id, {"is_active": False})
+    await db.update("stores", store_id, {"is_active": False})
 
     return None
