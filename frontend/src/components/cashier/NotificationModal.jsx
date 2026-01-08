@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { whatsappAPI } from '../../services/api';
 import useAuthStore from '../../stores/authStore';
+import { useToast } from '../Toast';
 
 export default function NotificationModal({ customer, onClose }) {
   const { user } = useAuthStore();
   const [promoMessage, setPromoMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const toast = useToast();
 
   if (!customer) return null;
 
@@ -13,7 +15,7 @@ export default function NotificationModal({ customer, onClose }) {
     e.preventDefault();
 
     if (!promoMessage.trim()) {
-      alert('Silakan tulis pesan promo terlebih dahulu.');
+      toast.warning('Silakan tulis pesan promo terlebih dahulu.');
       return;
     }
 
@@ -27,12 +29,12 @@ export default function NotificationModal({ customer, onClose }) {
         promo_message: promoMessage,
       });
 
-      alert(`✅ Promo berhasil dikirim ke ${customer.name} via WhatsApp!`);
+      toast.success(`Promo berhasil dikirim ke ${customer.name} via WhatsApp!`);
       setPromoMessage('');
       onClose();
     } catch (error) {
       console.error('Failed to send promo:', error);
-      alert('❌ Gagal mengirim promo. Coba lagi nanti.');
+      toast.error('Gagal mengirim promo. Coba lagi nanti.');
     } finally {
       setSending(false);
     }

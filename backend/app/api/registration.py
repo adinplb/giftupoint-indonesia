@@ -5,22 +5,19 @@ from ..models.schemas import (
     AdminLogin, AdminLoginResponse, UserRole
 )
 from ..core.security import create_access_token, get_password_hash, verify_password
-from ..services.database import db
+from ..core.config import settings
+from ..services.mongodb import db
 from datetime import datetime
 import random
 import string
 
 router = APIRouter(prefix="/registration", tags=["Registration"])
 
-# Admin whitelist - emails allowed to access Admin GiftuPoint
-ADMIN_WHITELIST = [
-    "founder@nexaops.com",
-    "cofounder@nexaops.com",
-    # Add more admin emails here
-]
+# Admin whitelist - emails allowed to access Admin GiftuPoint (from env)
+ADMIN_WHITELIST = [e.strip() for e in settings.ADMIN_WHITELIST.split(",") if e.strip()]
 
-# Admin access code (in production, store this in environment variables or database)
-ADMIN_ACCESS_CODE = "GIFTU2025"
+# Admin access code (from env)
+ADMIN_ACCESS_CODE = settings.ADMIN_ACCESS_CODE
 
 
 def generate_access_code(length: int = 8) -> str:
@@ -111,7 +108,7 @@ async def register_owner(data: OwnerRegistration):
     db.create("point_rules", default_rule)
 
     # Generate access token for instant login
-    access_token = create_access_token(user_id)
+    access_token = create_access_token(user_id, role="owner")
 
     return OwnerRegistrationResponse(
         user_id=user_id,
@@ -189,7 +186,7 @@ async def register_cashier(data: CashierRegistration):
     user_id = db.create("users", user_data)
 
     # Generate access token for instant login
-    access_token = create_access_token(user_id)
+    access_token = create_access_token(user_id, role="cashier")
 
     return CashierRegistrationResponse(
         user_id=user_id,
@@ -198,56 +195,6 @@ async def register_cashier(data: CashierRegistration):
         access_token=access_token,
         token_type="bearer"
     )
-
-
-@router.post("/login-cashier")
-async def login_cashier_by_token(access_code: str):
-    """
-    Login kasir menggunakan access code/token dari owner
-    - Tidak perlu email/password
-    - Cukup masukkan token yang diberikan owner
-    """
-    # Find owner by access_code
-    owners = db.query("users", filters=[
-        ("access_code", "==", access_code),
-        ("role", "==", "owner")
-    ], limit=1)
-
-    if not owners:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token tidak valid. Minta token yang benar dari owner Anda."
-        )
-
-    owner = owners[0]
-
-    # Get owner's store
-    store = None
-    if owner.get("store_id"):
-        store = db.get("stores", owner["store_id"])
-
-    # Return owner's data for kasir access
-    # Kasir will use owner's context but with limited permissions
-    access_token = create_access_token(owner["id"])
-
-    # Create a user object for kasir with owner's data
-    user_data = {
-        "user_id": owner["id"],
-        "id": owner["id"],
-        "email": owner.get("email"),
-        "full_name": f"Kasir - {owner.get('store_name', 'Unknown')}",
-        "role": "cashier",  # Return as cashier role
-        "store_id": owner.get("store_id"),
-        "store_name": owner.get("store_name"),
-        "access_code": access_code
-    }
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": user_data,
-        "access_code": access_code
-    }
 
 
 @router.post("/admin", response_model=AdminLoginResponse)
@@ -298,7 +245,7 @@ async def admin_login(data: AdminLogin):
         )
 
     # Generate access token
-    access_token = create_access_token(admin_user["id"])
+    access_token = create_access_token(admin_user["id"], role="admin")
 
     return AdminLoginResponse(
         user_id=admin_user["id"],

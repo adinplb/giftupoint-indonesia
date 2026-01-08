@@ -3,6 +3,7 @@ import { Gift, TrendingUp, Calendar, Trash2 } from 'lucide-react';
 import { rewardsAPI, whatsappAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
+import { useToast } from '../components/Toast';
 
 const getStatus = (startDate, endDate) => {
   const now = new Date();
@@ -26,6 +27,7 @@ const getStatus = (startDate, endDate) => {
 
 export default function RewardsView({ rewards = [], ownerId }) {
   const { user } = useAuthStore();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
   const [rewardForm, setRewardForm] = useState({
     name: '',
@@ -74,7 +76,7 @@ export default function RewardsView({ rewards = [], ownerId }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!rewardForm.name || !rewardForm.points_required) {
-      alert('Nama dan Poin Dibutuhkan harus diisi.');
+      toast.warning('Nama dan Poin Dibutuhkan harus diisi.');
       return;
     }
 
@@ -109,7 +111,7 @@ export default function RewardsView({ rewards = [], ownerId }) {
   const handleAddPointRule = async (e) => {
     e.preventDefault();
     if (!pointRuleForm.description || !pointRuleForm.multiplier) {
-      alert('Deskripsi dan Multiplier harus diisi.');
+      toast.warning('Deskripsi dan Multiplier harus diisi.');
       return;
     }
 
