@@ -4,7 +4,7 @@ FROM node:20-alpine as build
 WORKDIR /app
 
 # Build argument for API URL (defaults to production)
-ARG VITE_API_URL=https://api.giftupoint.com
+ARG VITE_API_URL=https://api.giftupoint.com/api/v1
 ENV VITE_API_URL=$VITE_API_URL
 
 COPY package*.json ./
