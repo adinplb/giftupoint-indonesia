@@ -2,15 +2,18 @@
 # Deployment: Ubuntu Server 24 with Docker Swarm
 # Registry: registry.gitlab.com/giftu/giftupoint-indonesia
 # Usage: docker stack deploy -c docker-stack.demo.yml giftupoint-demo
+#
+# NOTE: Demo uses the SAME image as production (master branch)
+# Demo mode is detected at runtime based on domain (demo.giftupoint.com)
 
 version: "3.8"
 
 services:
   # =============================================================================
-  # BACKEND SERVICE (FastAPI) - DEMO
+  # BACKEND SERVICE (FastAPI) - DEMO (uses production image)
   # =============================================================================
   backend:
-    image: ${BACKEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/backend}:${TAG:-demo}
+    image: ${BACKEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/backend}:${TAG:-latest}
     networks:
       - giftupoint-demo-network
       - traefik-public
@@ -83,10 +86,10 @@ services:
       - mongodb-demo
 
   # =============================================================================
-  # FRONTEND SERVICE (Nginx + React) - DEMO
+  # FRONTEND SERVICE (Nginx + React) - DEMO (uses production image)
   # =============================================================================
   frontend:
-    image: ${FRONTEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/frontend}:${TAG:-demo}
+    image: ${FRONTEND_IMAGE:-registry.gitlab.com/giftu/giftupoint-indonesia/frontend}:${TAG:-latest}
     networks:
       - giftupoint-demo-network
       - traefik-public
