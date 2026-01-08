@@ -5,22 +5,26 @@ import { customersAPI, storesAPI, transactionsAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
 
-// Helper function to format phone number to international format (Indonesia)
+// Helper function to format phone number to Indonesian format (62 + digits)
 const formatPhoneNumber = (phone) => {
   // Remove any non-digit characters
   let cleaned = phone.replace(/\D/g, '');
   
-  // If starts with 0, replace with 62 (Indonesia country code)
+  // Remove leading 0 if present
   if (cleaned.startsWith('0')) {
-    cleaned = '62' + cleaned.substring(1);
+    cleaned = cleaned.substring(1);
   }
   
-  // If doesn't start with country code, add 62
-  if (!cleaned.startsWith('62') && cleaned.length <= 12) {
-    cleaned = '62' + cleaned;
+  // Remove leading 62 if user entered it (we'll add it back)
+  if (cleaned.startsWith('62')) {
+    cleaned = cleaned.substring(2);
   }
   
-  return cleaned;
+  // Limit to 12 digits (after 62)
+  cleaned = cleaned.substring(0, 12);
+  
+  // Always prepend 62
+  return '62' + cleaned;
 };
 
 export default function Customers() {
@@ -270,21 +274,26 @@ export default function Customers() {
                     Nomor WhatsApp *
                   </label>
                   <div className="flex">
-                    <span className="inline-flex items-center px-3 border border-r-0 border-gray-300 bg-gray-50 text-gray-500 rounded-l-xl text-sm">
+                    <span className="inline-flex items-center px-3 border border-r-0 border-gray-300 bg-gray-50 text-gray-500 rounded-l-xl text-sm font-medium">
                       <Phone className="w-4 h-4 mr-1" />
                       +62
                     </span>
                     <input
-                      type="text"
-                      value={(phoneNumber || '').startsWith('62') ? phoneNumber.substring(2) : (phoneNumber || '').startsWith('0') ? phoneNumber.substring(1) : (phoneNumber || '')}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="8123456789"
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => {
+                        // Only allow digits, max 12 characters
+                        const value = e.target.value.replace(/\D/g, '').substring(0, 12);
+                        setPhoneNumber(value);
+                      }}
+                      placeholder="81234567890"
+                      maxLength={12}
                       className="flex-1 px-3 py-2.5 border border-gray-300 rounded-r-xl focus:ring-2 focus:ring-primary-500 text-base"
                       required
                       disabled={!!selectedCustomer}
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Format: 8123456789 (tanpa 0 atau +62)</p>
+                  <p className="text-xs text-gray-500 mt-1">Masukkan 9-12 digit setelah +62 (contoh: 81234567890)</p>
                 </div>
 
                 <div>
