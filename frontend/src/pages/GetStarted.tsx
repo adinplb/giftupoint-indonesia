@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
+import { useToast } from '../components/Toast';
 
 const GetStarted: React.FC = () => {
   const navigate = useNavigate();
   const { registerOwner } = useAuthStore();
+  const toast = useToast();
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ const GetStarted: React.FC = () => {
 
   const copyAccessCode = () => {
     navigator.clipboard.writeText(ownerAccessCode);
-    alert('Kode akses berhasil disalin!');
+    toast.success('Kode akses berhasil disalin!');
   };
 
   return (

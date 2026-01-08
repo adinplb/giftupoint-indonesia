@@ -7,6 +7,7 @@ import AccessCodeWidget from '../components/AccessCodeWidget';
 import OwnerSidebar from '../components/OwnerSidebar';
 import OwnerHeader from '../components/OwnerHeader';
 import OwnerBottomNav from '../components/OwnerBottomNav';
+import { useToast } from '../components/Toast';
 
 // Owner View Components
 import PerformanceView from '../views/PerformanceView';
@@ -19,6 +20,7 @@ import CashierDashboard from '../components/CashierDashboard';
 export default function Dashboard() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const toast = useToast();
 
   // If user is cashier, render Cashier Dashboard
   if (user?.role === 'cashier') {
@@ -278,7 +280,7 @@ export default function Dashboard() {
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(user?.access_code || '');
-                      alert('Token disalin ke clipboard!');
+                      toast.success('Token disalin ke clipboard!');
                     }}
                     className="p-3 bg-white/10 rounded-xl hover:bg-white/20 transition-all"
                   >

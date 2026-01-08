@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Copy, Eye, EyeOff, RefreshCw, Key } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
+import { useToast } from './Toast';
 
 export default function AccessCodeWidget() {
   const { user, accessCode } = useAuthStore();
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
 
   const handleCopy = () => {
     if (accessCode) {
@@ -17,7 +19,7 @@ export default function AccessCodeWidget() {
 
   const handleRefreshCode = async () => {
     // TODO: Implement API call to generate new access code
-    alert('Fitur refresh access code akan diimplementasikan dengan API backend');
+    toast.info('Fitur refresh access code akan diimplementasikan dengan API backend');
   };
 
   if (!accessCode) return null;
