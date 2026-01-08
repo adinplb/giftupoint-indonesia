@@ -1,464 +1,276 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BusinessSimulator from '../components/BusinessSimulator';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const [revenue, setRevenue] = useState(50000000);
+
+  const repeatRevenueWithout = revenue * 0.20;
+  const repeatRevenueWith = revenue * 0.45;
+  const monthlyAdditionalRevenue = repeatRevenueWith - repeatRevenueWithout;
+  const annualAdditionalRevenue = monthlyAdditionalRevenue * 12;
+
+  const totalNewMonthlyRevenue = revenue + monthlyAdditionalRevenue;
+  const monthlyCost = totalNewMonthlyRevenue * 0.05; // 5% Pricing
+  const annualCost = monthlyCost * 12;
+  const netProfitAdditional = annualAdditionalRevenue - annualCost;
 
   return (
-    <div className="min-h-screen bg-white font-body">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-giftu-purple via-accent-mint to-expressive-blue text-gray-900 py-16 sm:py-20 md:py-28 px-4 sm:px-6">
-        <div className="max-w-5xl mx-auto text-center">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-heading font-extrabold mb-4 sm:mb-6 tracking-tight">
-            GiftuPoint
-          </h1>
-          <p className="text-xl sm:text-2xl md:text-3xl font-heading font-medium mb-4 text-gray-800">
-            Program Loyalitas Berbasis WhatsApp
-          </p>
-          <p className="text-base sm:text-lg md:text-xl mb-10 sm:mb-14 text-gray-700 max-w-xl mx-auto font-body">
-            Personal • Simple • Automated • Human
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center px-4 sm:px-0">
-            <button
-              onClick={() => navigate('/get-started')}
-              className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white font-semibold py-4 px-10 rounded-full text-lg transition-all transform hover:scale-105 shadow-xl active:scale-95"
-            >
-              Mulai Sekarang
-            </button>
-            <button
-              onClick={() => navigate('/login')}
-              className="w-full sm:w-auto bg-white/90 hover:bg-white text-gray-900 font-semibold py-4 px-10 rounded-full text-lg transition-all transform hover:scale-105 shadow-lg active:scale-95"
-            >
-              Login Dashboard
-            </button>
-          </div>
+    <div className="min-h-screen font-sans text-slate-800 bg-white scroll-smooth">
+      {/* Header */}
+      <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div className="flex items-center cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
+                 <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+                </svg>
+                <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
+            </div>
+             <nav className="hidden md:flex items-center space-x-8">
+               <a href="#masalah" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Masalah</a>
+               <a href="#solusi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Solusi</a>
+               <a href="#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Pricing</a>
+               <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Simulasi ROI</a>
+             </nav>
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => navigate('/login')}
+                className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors"
+              >
+                Masuk
+              </button>
+              <button
+                onClick={() => navigate('/get-started')}
+                className="bg-emerald-600 text-white font-bold py-2 px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md"
+              >
+                Daftar Gratis
+              </button>
+            </div>
         </div>
-      </section>
+      </header>
 
-      {/* Why Loyalty Program Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-center mb-8 sm:mb-12 text-gray-800 px-2">
-            Mengapa Loyalty Program Adalah Investasi Terbaik?
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 md:gap-8 mb-10 sm:mb-14">
-            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-emerald-500 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="text-5xl sm:text-6xl font-extrabold text-emerald-500 mb-3">90%</div>
-              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">ROI Positif</p>
-              <p className="text-sm text-gray-600">Program loyalitas rata-rata menghasilkan ROI 4.8x dari investasi</p>
-            </div>
-
-            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-amber-400 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="text-5xl sm:text-6xl font-extrabold text-amber-500 mb-3">5x</div>
-              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">Lebih Mahal</p>
-              <p className="text-sm text-gray-600">Biaya mendapatkan customer baru vs mempertahankan yang sudah ada</p>
-            </div>
-
-            <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-t-4 border-blue-500 hover:shadow-xl transition-all hover:-translate-y-1">
-              <div className="text-5xl sm:text-6xl font-extrabold text-blue-500 mb-3">67%</div>
-              <p className="text-gray-800 font-bold mb-2 text-base sm:text-lg">Lebih Banyak Belanja</p>
-              <p className="text-sm text-gray-600">Returning customer vs customer baru dalam pengeluaran</p>
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-8 sm:p-10 rounded-2xl text-center shadow-xl">
-            <p className="text-lg sm:text-xl md:text-2xl font-heading italic leading-relaxed">
-              "80% revenue masa depan akan datang dari 20% customer yang sudah ada."
+      {/* Hero */}
+      <section className="bg-emerald-700 text-white pt-20 pb-24 md:pt-32 md:pb-32 relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 opacity-10">
+            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white blur-3xl"></div>
+            <div className="absolute top-1/2 right-0 w-80 h-80 rounded-full bg-teal-400 blur-3xl"></div>
+        </div>
+        <div className="container mx-auto px-6 relative z-10 text-center">
+            <h1 className="text-5xl md:text-7xl font-bold mb-6 tracking-tight">GiftuPoint</h1>
+            <p className="text-2xl md:text-3xl font-light mb-4">Program Loyalitas Berbasis WhatsApp</p>
+            <p className="text-lg md:text-xl text-emerald-100 max-w-2xl mx-auto mb-10">
+                Elevate Your Customer Experience With Seamless WhatsApp Rewards.
+                <br className="hidden md:block" />
+                Tanpa Download Aplikasi. Tanpa Login Ribet. Notifikasi Real-time.
             </p>
-            <p className="text-sm mt-4 text-gray-400 font-medium">— Gartner Research</p>
-          </div>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+                <button onClick={() => navigate('/get-started')} className="bg-white text-emerald-800 font-bold py-4 px-8 rounded-full text-lg hover:bg-emerald-50 transition-transform transform hover:scale-105 shadow-xl">
+                    Mulai Gratis Sekarang
+                </button>
+                <a href="#roi" className="bg-emerald-800 border border-emerald-500 text-white font-semibold py-4 px-8 rounded-full text-lg hover:bg-emerald-900 transition-colors">
+                    Hitung ROI Anda
+                </a>
+            </div>
         </div>
       </section>
 
-      {/* App Fatigue Problem Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-8 sm:mb-12 text-gray-800 px-2">
-            Masalah Aplikasi Loyalitas Tradisional: <span className="text-red-600 block sm:inline mt-1 sm:mt-0">App Fatigue</span>
-          </h2>
+      {/* Section Masalah */}
+      <section id="masalah" className="py-24 bg-slate-50 scroll-mt-20">
+          <div className="container mx-auto px-6">
+              <div className="text-center mb-16">
+                  <h2 className="text-3xl md:text-4xl font-bold text-slate-800">Masalah Aplikasi Loyalitas: <span className="text-red-500">App Fatigue</span></h2>
+                  <p className="mt-4 text-slate-600 max-w-2xl mx-auto italic text-lg">"Pelanggan Anda tidak butuh satu lagi ikon aplikasi di layar mereka."</p>
+              </div>
+              <div className="grid md:grid-cols-3 gap-8">
+                  <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Download Aplikasi Lagi?"</h3>
+                      <p className="text-5xl font-black text-slate-900 mb-2">62%</p>
+                      <p className="text-slate-600 leading-relaxed">Konsumen menolak mengunduh aplikasi baru hanya untuk sekadar menyelesaikan satu transaksi pembayaran atau poin.</p>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Poin yang Terlupakan"</h3>
+                      <p className="text-5xl font-black text-slate-900 mb-2">25%</p>
+                      <p className="text-slate-600 leading-relaxed">Rata-rata aplikasi loyalitas hanya digunakan satu kali. Retention rate aplikasi FNB tradisional sangat rendah dan berisiko.</p>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Notifikasi Diabaikan"</h3>
+                      <p className="text-5xl font-black text-slate-900 mb-2">~20%</p>
+                      <p className="text-slate-600 leading-relaxed">Push notification sering dimatikan pengguna. WhatsApp memiliki open rate hingga 98%, menjamin promo Anda dibaca.</p>
+                  </div>
+              </div>
+          </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 mb-8 sm:mb-12">
-            <div className="border-l-4 border-red-500 pl-4 sm:pl-6 py-2">
-              <h3 className="text-lg sm:text-xl font-bold text-red-600 mb-2 sm:mb-3">"Download Aplikasi Lagi?"</h3>
-              <p className="text-sm sm:text-base text-gray-700">
-                <span className="font-bold">62%</span> pengguna smartphone menolak mengunduh aplikasi hanya untuk
-                menyelesaikan transaksi. Memakan memori, kuota, dan waktu.
+      {/* Section Solusi */}
+      <section id="solusi" className="py-24 bg-white scroll-mt-20">
+          <div className="container mx-auto px-6">
+              <div className="text-center mb-16">
+                  <h2 className="text-4xl font-black text-slate-800 mb-4">Solusi GiftuPoint</h2>
+                  <p className="text-xl text-slate-600">Program loyalitas berbasis WhatsApp dengan model <span className="font-bold text-emerald-600">pay-per-success</span>.</p>
+              </div>
+              <div className="grid md:grid-cols-3 gap-8">
+                  <div className="bg-white p-8 rounded-2xl border-t-8 border-emerald-500 shadow-lg hover:shadow-xl transition-all">
+                      <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
+                        <svg className="w-6 h-6 mr-2 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
+                        Untuk Pelanggan
+                      </h3>
+                      <ul className="space-y-4 text-slate-600">
+                          <li className="flex items-start">
+                              <span className="text-emerald-500 mr-2">✓</span>
+                              <span><strong>Tanpa Download:</strong> Gunakan WhatsApp yang sudah ada di HP pelanggan.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-emerald-500 mr-2">✓</span>
+                              <span><strong>Hadiah Instan:</strong> Notifikasi poin real-time via WhatsApp chat.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-emerald-500 mr-2">✓</span>
+                              <span><strong>Akses Cepat:</strong> Cek sisa poin & katalog reward dalam satu klik link.</span>
+                          </li>
+                      </ul>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl border-t-8 border-slate-700 shadow-lg hover:shadow-xl transition-all">
+                      <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
+                         <svg className="w-6 h-6 mr-2 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                        Untuk Bisnis
+                      </h3>
+                      <ul className="space-y-4 text-slate-600">
+                          <li className="flex items-start">
+                              <span className="text-slate-700 mr-2">✓</span>
+                              <span><strong>Data Milik Anda:</strong> 100% database pelanggan (Nama & WA) milik owner.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-slate-700 mr-2">✓</span>
+                              <span><strong>Biaya Fair:</strong> Hanya bayar 5% dari setiap transaksi yang berhasil.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-slate-700 mr-2">✓</span>
+                              <span><strong>Retensi Otomatis:</strong> AI personal marketing yang mengajak pelanggan kembali.</span>
+                          </li>
+                      </ul>
+                  </div>
+                  <div className="bg-white p-8 rounded-2xl border-t-8 border-amber-400 shadow-lg hover:shadow-xl transition-all">
+                      <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
+                        <svg className="w-6 h-6 mr-2 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2V7a2 2 0 012-2h6l2-2h4l-2 2z" /></svg>
+                        Interaksi Mulus
+                      </h3>
+                      <ul className="space-y-4 text-slate-600">
+                          <li className="flex items-start">
+                              <span className="text-amber-500 mr-2">✓</span>
+                              <span><strong>WhatsApp Business API:</strong> Tingkat kepercayaan & keterbacaan tinggi.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-amber-500 mr-2">✓</span>
+                              <span><strong>Informasi Penting:</strong> Hanya kirim update saldo poin dan promo relevan.</span>
+                          </li>
+                          <li className="flex items-start">
+                              <span className="text-amber-500 mr-2">✓</span>
+                              <span><strong>CTA Tombol:</strong> Memudahkan pelanggan melakukan klaim hadiah instan.</span>
+                          </li>
+                      </ul>
+                  </div>
+              </div>
+          </div>
+      </section>
+
+      {/* Section Pricing */}
+      <section id="pricing" className="py-24 bg-slate-900 text-white scroll-mt-20">
+          <div className="container mx-auto px-6 text-center">
+              <h2 className="text-4xl md:text-5xl font-black mb-8 italic">Biaya Fair: <span className="text-emerald-400">5% Per Sukses</span></h2>
+              <p className="text-xl text-slate-400 max-w-3xl mx-auto mb-16 leading-relaxed">
+                Kami tidak membebankan biaya langganan bulanan tetap. Kami hanya mendapat keuntungan saat program loyalitas ini memberikan hasil nyata bagi bisnis Anda. Bayar hanya ketika pelanggan kembali bertransaksi.
               </p>
-            </div>
+              <div className="inline-flex flex-col items-center bg-emerald-600 px-12 py-8 rounded-3xl shadow-2xl shadow-emerald-900/50 transform hover:scale-105 transition-transform">
+                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Mulai Bisnis Anda Dengan</p>
+                  <p className="text-7xl font-black">Rp 0,-</p>
+                  <p className="text-sm mt-4 italic opacity-80">* Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
+              </div>
+          </div>
+      </section>
 
-            <div className="border-l-4 border-red-500 pl-4 sm:pl-6 py-2">
-              <h3 className="text-lg sm:text-xl font-bold text-red-600 mb-2 sm:mb-3">"Poin yang Terlupakan"</h3>
-              <p className="text-sm sm:text-base text-gray-700">
-                <span className="font-bold">25%</span> aplikasi hanya digunakan sekali setelah download.
-                Retention rate setelah 30 hari hanya <span className="font-bold">2.6%</span> untuk Android.
+      {/* Section ROI */}
+      <section id="roi" className="py-24 bg-slate-50 scroll-mt-20">
+           <div className="container mx-auto px-6">
+               <div className="text-center mb-16">
+                  <h2 className="text-4xl font-black text-slate-800 mb-4">Simulasi ROI Bisnis</h2>
+                  <p className="text-slate-500">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
+               </div>
+               <div className="grid md:grid-cols-2 gap-12 items-stretch max-w-6xl mx-auto">
+                   <div className="bg-white p-10 rounded-3xl shadow-xl flex flex-col border border-slate-100">
+                       <div className="mb-10">
+                          <label className="block text-sm font-black text-slate-700 mb-4 uppercase tracking-widest">Omzet Saat Ini (Bulan)</label>
+                          <input
+                            type="range"
+                            min="10000000"
+                            max="200000000"
+                            step="1000000"
+                            value={revenue}
+                            onChange={(e) => setRevenue(Number(e.target.value))}
+                            className="w-full h-3 bg-emerald-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                          />
+                          <div className="mt-6 text-4xl font-black text-emerald-700">Rp {revenue.toLocaleString('id-ID')}</div>
+                       </div>
+                       <div className="space-y-4 mt-auto">
+                           <div className="p-5 bg-red-50 rounded-2xl border border-red-100 flex justify-between items-center">
+                               <span className="text-sm font-bold text-red-800">Repeat Rate Organik: ~20%</span>
+                               <span className="text-sm font-mono font-bold text-red-900">Rp {(revenue * 0.2).toLocaleString('id-ID')}</span>
+                           </div>
+                            <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-100">
+                               <div className="flex justify-between items-center mb-2">
+                                  <span className="text-sm font-bold text-emerald-800">Repeat Rate GiftuPoint: ~45%</span>
+                                  <span className="text-sm font-mono font-bold text-emerald-900">Rp {(revenue * 0.45).toLocaleString('id-ID')}</span>
+                               </div>
+                               <div className="pt-2 border-t border-emerald-200 flex justify-between items-center">
+                                  <span className="text-xs uppercase font-black text-emerald-600">Tambahan Omzet</span>
+                                  <span className="text-xl font-black text-emerald-700">+ Rp {monthlyAdditionalRevenue.toLocaleString('id-ID')}</span>
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <div className="bg-emerald-800 text-white p-10 rounded-3xl shadow-2xl relative overflow-hidden flex flex-col justify-between">
+                        <div className="relative z-10">
+                          <h3 className="text-xs uppercase tracking-[0.2em] font-black opacity-80 mb-2">Estimasi Keuntungan Bersih Tambahan / Tahun</h3>
+                          <p className="text-5xl font-black mb-10 tracking-tight leading-none">Rp {netProfitAdditional.toLocaleString('id-ID')}</p>
+
+                          <div className="bg-white/10 p-8 rounded-2xl backdrop-blur-md border border-white/20">
+                              <p className="text-emerald-200 text-xs mb-2 uppercase font-black tracking-widest">Biaya Investasi (5%)</p>
+                              <p className="text-4xl font-black">Rp {annualCost.toLocaleString('id-ID')}</p>
+                              <div className="mt-6 pt-6 border-t border-white/10 flex justify-between items-end">
+                                  <div>
+                                    <span className="block text-[10px] font-black opacity-60 uppercase tracking-widest mb-1">ROI Score</span>
+                                    <span className="text-4xl font-black text-amber-400">4.2x</span>
+                                  </div>
+                                  <div className="text-right">
+                                     <p className="text-[10px] leading-tight opacity-70">Setiap Rp 1 biaya yang dikeluarkan<br/>menghasilkan Rp 4.2 pendapatan baru.</p>
+                                  </div>
+                              </div>
+                          </div>
+                        </div>
+                        <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-white/5 rounded-full"></div>
+                   </div>
+               </div>
+           </div>
+      </section>
+
+      {/* Footer CTA */}
+      <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
+          <div className="max-w-4xl mx-auto relative z-10">
+              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Tingkatkan Retensi Sekarang Tanpa Risiko.</h2>
+              <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
+                Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>
-            </div>
-
-            <div className="border-l-4 border-red-500 pl-4 sm:pl-6 py-2">
-              <h3 className="text-lg sm:text-xl font-bold text-red-600 mb-2 sm:mb-3">"Notifikasi Diabaikan"</h3>
-              <p className="text-sm sm:text-base text-gray-700">
-                Push notification dari aplikasi biasa memiliki open rate hanya <span className="font-bold">~20%</span>.
-                Customer lupa membuka aplikasi = kesempatan hilang.
+              <button
+                onClick={() => navigate('/get-started')}
+                className="bg-amber-400 text-emerald-900 font-black py-5 px-12 rounded-2xl text-2xl hover:bg-amber-300 transition-all shadow-2xl hover:-translate-y-2 active:scale-95"
+              >
+                  Daftar GiftuPoint Sekarang
+              </button>
+              <p className="text-emerald-400/60 text-[10px] mt-16 uppercase font-bold tracking-[0.4em]">
+                &copy; 2025 PT.NEXAOPS SOLUSI LOYALITAS DIGITAL
               </p>
-            </div>
           </div>
-
-          <div className="bg-gradient-to-r from-teal-100 to-accent-mint p-6 sm:p-8 rounded-xl text-center">
-            <div className="text-5xl sm:text-6xl font-bold text-teal-700 mb-3 sm:mb-4">97%</div>
-            <p className="text-lg sm:text-xl text-gray-800 font-semibold">
-              Konsumen sudah memiliki WhatsApp di handphone mereka
-            </p>
-            <p className="text-sm sm:text-base text-teal-700 mt-2">Tidak perlu download apapun lagi</p>
-          </div>
-        </div>
+          <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-800/20 via-transparent to-transparent"></div>
       </section>
-
-      {/* Subscription Trap Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-8 sm:mb-12 text-gray-800 px-2">
-            Masalah Model Berlangganan: <span className="text-red-600 block sm:inline mt-1 sm:mt-0">The Subscription Trap</span>
-          </h2>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-            {/* Traditional Model */}
-            <div className="bg-white border-2 border-red-500 rounded-xl p-6 sm:p-8 hover:shadow-lg transition-shadow">
-              <div className="flex items-center mb-4 sm:mb-6">
-                <span className="text-3xl sm:text-4xl mr-3">❌</span>
-                <h3 className="text-xl sm:text-2xl font-bold text-red-600">Model Tradisional</h3>
-              </div>
-              <ul className="space-y-2 sm:space-y-3 mb-4 sm:mb-6 text-sm sm:text-base">
-                <li className="flex items-start">
-                  <span className="text-red-500 mr-2 mt-1">•</span>
-                  <span>Biaya tetap Rp 500K - 2Jt/bulan</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-red-500 mr-2 mt-1">•</span>
-                  <span>Kontrak 6-12 bulan wajib</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-red-500 mr-2 mt-1">•</span>
-                  <span>Bayar meski tidak ada transaksi</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-red-500 mr-2 mt-1">•</span>
-                  <span>Data pelanggan tidak dimiliki</span>
-                </li>
-              </ul>
-              <div className="bg-red-100 p-3 sm:p-4 rounded-lg text-center">
-                <p className="font-bold text-red-700 text-sm sm:text-base">Total: Rp 6-24 Juta/tahun (FIXED)</p>
-              </div>
-            </div>
-
-            {/* GiftuPoint Model */}
-            <div className="bg-white border-2 border-green-500 rounded-xl p-6 sm:p-8 hover:shadow-lg transition-shadow">
-              <div className="flex items-center mb-4 sm:mb-6">
-                <span className="text-3xl sm:text-4xl mr-3">✓</span>
-                <h3 className="text-xl sm:text-2xl font-bold text-green-600">Model GiftuPoint</h3>
-              </div>
-              <ul className="space-y-2 sm:space-y-3 mb-4 sm:mb-6 text-sm sm:text-base">
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-2 mt-1">•</span>
-                  <span className="font-semibold">Hanya 2% dari transaksi</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-2 mt-1">•</span>
-                  <span>Tanpa kontrak jangka panjang</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-2 mt-1">•</span>
-                  <span>Tidak ada transaksi = tidak bayar</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="text-green-500 mr-2 mt-1">•</span>
-                  <span>Data pelanggan milik Anda 100%</span>
-                </li>
-              </ul>
-              <div className="bg-green-600 p-3 sm:p-4 rounded-lg text-center">
-                <p className="font-bold text-white text-base sm:text-lg">Bayar hanya saat ada hasil!</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Solution Section */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-center mb-3 sm:mb-4 text-giftu-purple">
-            Solusi: GiftuPoint
-          </h2>
-          <p className="text-center font-body text-base sm:text-lg md:text-xl text-gray-600 mb-8 sm:mb-12 px-2">
-            Program loyalitas via WhatsApp - model pay-per-success
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {/* For Customers */}
-            <div className="bg-gradient-to-br from-expressive-green/20 to-accent-mint/30 p-6 sm:p-8 rounded-xl border-2 border-expressive-green hover:shadow-lg transition-shadow">
-              <div className="text-3xl sm:text-4xl mb-3 sm:mb-4">💚</div>
-              <h3 className="text-xl sm:text-2xl font-heading font-bold text-expressive-green mb-4 sm:mb-6">Untuk Pelanggan Anda</h3>
-              <div className="space-y-3 sm:space-y-4">
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Tanpa Download</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Cukup pakai WhatsApp yang sudah ada</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Hadiah Instan</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Notifikasi poin real-time = dopamine hit</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Rasa Dihargai</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Apresiasi personal, bukan sekadar transaksi</p>
-                </div>
-              </div>
-              <div className="mt-4 sm:mt-6 bg-expressive-green/30 p-3 rounded-lg text-center">
-                <p className="font-body font-bold text-gray-800 text-sm sm:text-base">98% open rate vs 21% email</p>
-              </div>
-            </div>
-
-            {/* For Business Owners */}
-            <div className="bg-gradient-to-br from-giftu-purple/20 to-accent-mint/30 p-6 sm:p-8 rounded-xl border-2 border-giftu-purple hover:shadow-lg transition-shadow">
-              <div className="text-3xl sm:text-4xl mb-3 sm:mb-4">📊</div>
-              <h3 className="text-xl sm:text-2xl font-heading font-bold text-giftu-purple mb-4 sm:mb-6">Untuk Business Owner</h3>
-              <div className="space-y-3 sm:space-y-4">
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Data 100% Milik Anda</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Nama, No. WA, histori transaksi</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Biaya Fair: Hanya 2%</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Bayar saat ada hasil. No result = no fee.</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Retensi Otomatis</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Sistem bekerja 24/7 menarik pelanggan kembali</p>
-                </div>
-              </div>
-              <div className="mt-4 sm:mt-6 bg-giftu-purple p-3 rounded-lg text-center">
-                <p className="font-body font-bold text-white text-sm sm:text-base">68% repeat purchase rate</p>
-              </div>
-            </div>
-
-            {/* Owner-Customer Relationship */}
-            <div className="bg-gradient-to-br from-expressive-yellow/30 to-expressive-coral/20 p-6 sm:p-8 rounded-xl border-2 border-expressive-yellow hover:shadow-lg transition-shadow">
-              <div className="text-3xl sm:text-4xl mb-3 sm:mb-4">📱</div>
-              <h3 className="text-xl sm:text-2xl font-heading font-bold text-gray-800 mb-4 sm:mb-6">Relasi Owner-Customer</h3>
-              <div className="space-y-3 sm:space-y-4">
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Broadcast Satu Arah</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Kirim promo massal tanpa ribet balas chat</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Tombol Aksi (CTA)</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">1 klik untuk lihat info atau klaim reward</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-gray-800 text-sm sm:text-base">Tanpa Spam Chat</h4>
-                  <p className="text-xs sm:text-sm text-gray-600">Info penting saja, tidak bisa chat balik</p>
-                </div>
-              </div>
-              <div className="mt-4 sm:mt-6 bg-expressive-yellow p-3 rounded-lg text-center">
-                <p className="font-body font-bold text-gray-900 text-sm sm:text-base">45-60% conversion rate</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Business Simulator */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-gradient-to-br from-gray-50 to-giftu-purple/10">
-        <div className="max-w-6xl mx-auto">
-          <BusinessSimulator />
-        </div>
-      </section>
-
-      {/* Business Impact Simulation */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-gray-50">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-center mb-8 sm:mb-12 text-gray-800">
-            Simulasi Dampak Bisnis
-          </h2>
-          <p className="text-center font-body text-sm sm:text-base text-gray-600 mb-6 sm:mb-8">
-            Contoh: Coffee Shop omzet Rp 50 juta/bulan
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-6 sm:mb-8">
-            <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md">
-              <h3 className="text-lg sm:text-xl font-bold text-red-600 mb-4">Tanpa Program Loyalitas</h3>
-              <div className="space-y-3 text-sm sm:text-base">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Repeat Rate</span>
-                  <span className="font-bold">~20%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Revenue dari Repeat</span>
-                  <span className="font-bold">Rp 10 Jt</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Data Pelanggan</span>
-                  <span className="font-bold text-red-600">Tidak Ada</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 sm:p-8 rounded-xl shadow-md border-2 border-green-500">
-              <h3 className="text-lg sm:text-xl font-bold text-green-600 mb-4">Dengan GiftuPoint (6 bulan)</h3>
-              <div className="space-y-3 text-sm sm:text-base">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Repeat Rate</span>
-                  <span className="font-bold text-green-600">~45%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Revenue dari Repeat</span>
-                  <span className="font-bold text-green-600">Rp 22.5Jt</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Database</span>
-                  <span className="font-bold text-green-600">500+ kontak</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-teal-700 text-white p-6 sm:p-8 rounded-xl">
-            <h3 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-center">KALKULASI ROI:</h3>
-            <div className="space-y-3 max-w-2xl mx-auto text-sm sm:text-base">
-              <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
-                <span>(A) Tambahan Revenue/Tahun</span>
-                <span className="font-bold">+ Rp 150.000.000</span>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
-                <span>(B) Biaya GiftuPoint/Tahun</span>
-                <span className="font-bold">Rp 15.000.000</span>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:justify-between border-t-2 border-teal-500 pt-3 gap-1 sm:gap-0">
-                <span>(C) Net Profit Tambahan (A-B)</span>
-                <span className="font-bold">= Rp 135.000.000</span>
-              </div>
-            </div>
-            <div className="mt-6 sm:mt-8 bg-yellow-500 p-4 sm:p-6 rounded-xl text-center">
-              <p className="text-gray-900 font-semibold mb-2 text-sm sm:text-base">ROI = Revenue / Biaya</p>
-              <p className="text-5xl sm:text-6xl font-bold text-gray-900">10x</p>
-              <p className="text-gray-900 mt-2 text-sm sm:text-base">Setiap Rp 1 yang dikeluarkan menghasilkan Rp 10</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="py-12 sm:py-16 px-4 sm:px-6 bg-white">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-center mb-8 sm:mb-12 text-gray-800">
-            Cara Kerja GiftuPoint
-          </h2>
-          <p className="text-center font-body text-sm sm:text-base text-gray-600 mb-8 sm:mb-12">
-            Sederhana, otomatis dan terintegrasi dengan WhatsApp
-          </p>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-8 sm:mb-12">
-            <div className="text-center">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 bg-giftu-purple text-white rounded-full flex items-center justify-center text-xl sm:text-3xl font-body font-bold mx-auto mb-3 sm:mb-4">
-                1
-              </div>
-              <h3 className="font-heading font-bold text-sm sm:text-lg mb-1 sm:mb-2">Pelanggan Beli</h3>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Kasir input nomor HP</p>
-            </div>
-            <div className="text-center">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 bg-expressive-green text-white rounded-full flex items-center justify-center text-xl sm:text-3xl font-body font-bold mx-auto mb-3 sm:mb-4">
-                2
-              </div>
-              <h3 className="font-heading font-bold text-sm sm:text-lg mb-1 sm:mb-2">Poin Otomatis</h3>
-              <p className="text-xs sm:text-sm font-body text-gray-600">WhatsApp notifikasi</p>
-            </div>
-            <div className="text-center">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 bg-expressive-yellow text-gray-900 rounded-full flex items-center justify-center text-xl sm:text-3xl font-body font-bold mx-auto mb-3 sm:mb-4">
-                3
-              </div>
-              <h3 className="font-heading font-bold text-sm sm:text-lg mb-1 sm:mb-2">Tukar Reward</h3>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Poin ditukar hadiah</p>
-            </div>
-            <div className="text-center">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 bg-accent-mint text-gray-900 rounded-full flex items-center justify-center text-xl sm:text-3xl font-body font-bold mx-auto mb-3 sm:mb-4">
-                4
-              </div>
-              <h3 className="font-heading font-bold text-sm sm:text-lg mb-1 sm:mb-2">Repeat Order!</h3>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Pelanggan kembali</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-            <div className="bg-giftu-purple/10 p-4 sm:p-6 rounded-xl text-center">
-              <div className="text-xl sm:text-3xl font-body font-bold text-giftu-purple mb-1 sm:mb-2">1 Hari</div>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Setup cepat</p>
-            </div>
-            <div className="bg-expressive-green/10 p-4 sm:p-6 rounded-xl text-center">
-              <div className="text-xl sm:text-3xl font-body font-bold text-expressive-green mb-1 sm:mb-2">0 App</div>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Tanpa download</p>
-            </div>
-            <div className="bg-expressive-blue/10 p-4 sm:p-6 rounded-xl text-center">
-              <div className="text-xl sm:text-3xl font-body font-bold text-expressive-blue mb-1 sm:mb-2">100%</div>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Data milik Anda</p>
-            </div>
-            <div className="bg-accent-mint/20 p-4 sm:p-6 rounded-xl text-center">
-              <div className="text-xl sm:text-3xl font-body font-bold text-teal-600 mb-1 sm:mb-2">24/7</div>
-              <p className="text-xs sm:text-sm font-body text-gray-600">Support</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Section */}
-      <section className="py-12 sm:py-16 md:py-20 px-4 sm:px-6 bg-gradient-to-br from-giftu-purple via-accent-mint to-expressive-blue text-gray-900">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-heading font-bold mb-4 sm:mb-6 leading-tight">
-            Tingkatkan Retensi Bisnis Anda Tanpa Risiko.
-          </h2>
-          <p className="text-base sm:text-lg md:text-xl font-body mb-6 sm:mb-8 px-2">
-            Bayar hanya 2% saat ada hasil. Tidak ada biaya bulanan tetap. Data pelanggan 100% milik Anda.
-          </p>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 mb-8 sm:mb-12">
-            <div className="bg-white bg-opacity-70 backdrop-blur-sm p-4 sm:p-6 rounded-xl shadow-lg">
-              <div className="text-2xl sm:text-3xl md:text-4xl font-body font-bold mb-1 sm:mb-2 text-giftu-purple">98%</div>
-              <p className="text-xs sm:text-sm font-body text-gray-700">Open Rate</p>
-            </div>
-            <div className="bg-white bg-opacity-70 backdrop-blur-sm p-4 sm:p-6 rounded-xl shadow-lg">
-              <div className="text-2xl sm:text-3xl md:text-4xl font-body font-bold mb-1 sm:mb-2 text-expressive-green">68%</div>
-              <p className="text-xs sm:text-sm font-body text-gray-700">Repeat Rate</p>
-            </div>
-            <div className="bg-white bg-opacity-70 backdrop-blur-sm p-4 sm:p-6 rounded-xl shadow-lg">
-              <div className="text-2xl sm:text-3xl md:text-4xl font-body font-bold mb-1 sm:mb-2 text-expressive-blue">4.8x</div>
-              <p className="text-xs sm:text-sm font-body text-gray-700">Avg. ROI</p>
-            </div>
-            <div className="bg-white bg-opacity-70 backdrop-blur-sm p-4 sm:p-6 rounded-xl shadow-lg">
-              <div className="text-2xl sm:text-3xl md:text-4xl font-body font-bold mb-1 sm:mb-2 text-expressive-coral">2%</div>
-              <p className="text-xs sm:text-sm font-body text-gray-700">Biaya Fair</p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => navigate('/get-started')}
-            className="w-full sm:w-auto bg-gray-900 hover:bg-gray-800 text-white font-semibold py-4 px-12 rounded-full text-lg transition-all transform hover:scale-105 shadow-xl active:scale-95"
-          >
-            Jadwalkan Demo Gratis
-          </button>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white py-8 px-4">
-        <div className="max-w-6xl mx-auto text-center">
-          <p className="text-lg font-heading font-bold mb-2">GiftuPoint</p>
-          <p className="text-sm text-gray-400 mb-4">Program Loyalitas Berbasis WhatsApp</p>
-          <div className="border-t border-gray-800 pt-4">
-            <p className="text-xs text-gray-500">
-              © 2025 PT. NEXAOPS SOLUSI LOYALITAS DIGITAL. All rights reserved.
-            </p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 };

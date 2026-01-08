@@ -1,24 +1,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, whatsapp_webhook, registration, invoices
+from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp
 
 # Create FastAPI app
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Multi-tenant loyalty point system for SMBs with WhatsApp integration",
-    version="2.0.0",
+    description="Multi-tenant loyalty point system for coffee shops with WhatsApp integration",
+    version="2.0.0",  # Updated to 2.0.0 with new features
     docs_url="/docs",
     redoc_url="/redoc"
 )
 
-# Parse allowed origins from settings
-allowed_origins = [origin.strip() for origin in settings.ALLOWED_ORIGINS.split(",")]
-
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=["*"],  # Allow all origins in development
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,8 +31,8 @@ app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(rewards.router, prefix=settings.API_V1_PREFIX)
 app.include_router(broadcasts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
-app.include_router(whatsapp_webhook.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Webhook
-app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # New: Invoice system
+app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
+app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
 
 
 @app.get("/")
@@ -43,17 +40,16 @@ async def root():
     """Root endpoint"""
     return {
         "message": "Welcome to GiftuPoint API",
-        "version": "2.0.0",
+        "version": "1.0.0",
         "docs": "/docs"
     }
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint for Docker/Kubernetes"""
+    """Health check endpoint"""
     return {
         "status": "healthy",
-        "service": "giftupoint-api",
         "environment": settings.ENVIRONMENT
     }
 

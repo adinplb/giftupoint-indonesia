@@ -1,0 +1,413 @@
+import { useState, useEffect } from 'react';
+import useAuthStore from '../stores/authStore';
+import CashierSidebar from './cashier/CashierSidebar';
+import CashierHeader from './cashier/CashierHeader';
+import CashierBottomNav from './cashier/CashierBottomNav';
+import MainHub from './cashier/MainHub';
+import ManualRedeemView from './cashier/ManualRedeemView';
+import PointRulesView from './cashier/PointRulesView';
+import ScannerView from './cashier/ScannerView';
+import SuccessView from './cashier/SuccessView';
+import FailureView from './cashier/FailureView';
+import DeactivateConfirmationModal from './cashier/DeactivateConfirmationModal';
+import NotificationModal from './cashier/NotificationModal';
+
+export default function CashierDashboard() {
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
+  const [view, setView] = useState('new'); // 'new' | 'registered' | 'rules'
+  const [customers, setCustomers] = useState([]);
+  const [rewards, setRewards] = useState([]);
+  const [pointRules, setPointRules] = useState([]);
+  const [isScannerOpen, setScannerOpen] = useState(false);
+  const [scanResult, setScanResult] = useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [isInputModalOpen, setInputModalOpen] = useState(false);
+  const [isRedeemModalOpen, setRedeemModalOpen] = useState(false);
+  const [rewardForSuccess, setRewardForSuccess] = useState(null);
+  const [isOfferModalOpen, setOfferModalOpen] = useState(false);
+  const [customerForOffer, setCustomerForOffer] = useState(null);
+  const [generatedMessage, setGeneratedMessage] = useState('');
+  const [isGeneratingMessage, setIsGeneratingMessage] = useState(false);
+  const [isNewCustomerFlow, setIsNewCustomerFlow] = useState(false);
+  const [isDeactivateModalOpen, setDeactivateModalOpen] = useState(false);
+  const [customerToDeactivate, setCustomerToDeactivate] = useState(null);
+  const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
+  const [customerForNotification, setCustomerForNotification] = useState(null);
+
+  // Load Point Rules from localStorage (created by owner)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('pointRules');
+      const rules = saved ? JSON.parse(saved) : [];
+      setPointRules(rules);
+    } catch (error) {
+      console.error('Error loading point rules:', error);
+      setPointRules([]);
+    }
+  }, [view]); // Reload when view changes
+
+  const businessName = user?.store_name || 'Kopi Kenangan Demo';
+  const ownerId = user?.user_id || 'owner-123';
+
+  // Mock rewards data
+  useEffect(() => {
+    setRewards([
+      { id: 1, name: 'Gratis Kopi Reguler', pointsRequired: 50, ownerId },
+      { id: 2, name: 'Diskon 20%', pointsRequired: 100, ownerId },
+      { id: 3, name: 'Gratis Pastry', pointsRequired: 75, ownerId }
+    ]);
+  }, [ownerId]);
+
+  const handleAddCustomer = (data) => {
+    const newCustomer = {
+      id: Date.now(),
+      ownerId,
+      name: data.name,
+      whatsapp: data.whatsapp,
+      lastVisit: new Date().toLocaleString('id-ID'),
+      totalVisits: 1,
+      totalPoints: data.points,
+      tier: 'BRONZE',
+      transactionHistory: []
+    };
+    setCustomers(prev => [newCustomer, ...prev]);
+    // Simulate welcome notification
+    alert(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);
+    setView('registered');
+  };
+
+  const handleScanResult = (result) => {
+    setScannerOpen(false);
+    setScanResult(result);
+    if ((result === 'failure' || result === 'timeout') && selectedCustomer && rewardForSuccess) {
+      // Return points if scan failed
+      setCustomers(customers.map(c =>
+        c.id === selectedCustomer.id
+          ? { ...c, totalPoints: c.totalPoints + rewardForSuccess.pointsRequired }
+          : c
+      ));
+    }
+  };
+
+  const handleSavePoints = (totalSpend, calculatedPoints) => {
+    if (!selectedCustomer) return;
+    setCustomers(customers.map(c =>
+      c.id === selectedCustomer.id
+        ? {
+            ...c,
+            totalPoints: c.totalPoints + calculatedPoints,
+            totalVisits: c.totalVisits + 1,
+            lastVisit: new Date().toLocaleString('id-ID')
+          }
+        : c
+    ));
+    setInputModalOpen(false);
+    alert(`${calculatedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+  };
+
+  const handleRedeemReward = (reward) => {
+    if (!selectedCustomer) return;
+    setCustomers(customers.map(c =>
+      c.id === selectedCustomer.id
+        ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
+        : c
+    ));
+    setRewardForSuccess(reward);
+    setRedeemModalOpen(false);
+    setScannerOpen(true);
+  };
+
+  const renderContent = () => {
+    switch (view) {
+      case 'new':
+        return <MainHub onAddCustomer={handleAddCustomer} pointRules={pointRules} />;
+      case 'registered':
+        return (
+          <ManualRedeemView
+            customers={customers}
+            onOpenInputModal={(c) => {
+              setSelectedCustomer(c);
+              setInputModalOpen(true);
+            }}
+            onOpenRedeemModal={(c) => {
+              setSelectedCustomer(c);
+              setRedeemModalOpen(true);
+            }}
+            onOpenNotificationModal={(c) => {
+              setCustomerForNotification(c);
+              setNotificationModalOpen(true);
+            }}
+            onOpenDeactivateModal={(c) => {
+              setCustomerToDeactivate(c);
+              setDeactivateModalOpen(true);
+            }}
+          />
+        );
+      case 'rules':
+        return <PointRulesView rules={pointRules} />;
+      default:
+        return <MainHub onAddCustomer={handleAddCustomer} pointRules={pointRules} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      <CashierSidebar currentView={view} setView={setView} onLogout={logout} />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <CashierHeader businessName={businessName} />
+        <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
+          {renderContent()}
+        </main>
+      </div>
+      <CashierBottomNav currentView={view} setView={setView} onLogout={logout} />
+
+      {/* Modals */}
+      {isScannerOpen && (
+        <ScannerView
+          onScanResult={handleScanResult}
+          onBack={() => setScannerOpen(false)}
+        />
+      )}
+      {scanResult === 'success' && selectedCustomer && rewardForSuccess && (
+        <SuccessView
+          customer={selectedCustomer}
+          reward={rewardForSuccess}
+          onDone={() => {
+            setScanResult(null);
+            setSelectedCustomer(null);
+            setRewardForSuccess(null);
+          }}
+        />
+      )}
+      {scanResult === 'failure' && (
+        <FailureView
+          title="GAGAL"
+          message="Voucher Invalid"
+          onDone={() => setScanResult(null)}
+        />
+      )}
+      {scanResult === 'timeout' && (
+        <FailureView
+          title="TIMEOUT"
+          message="Waktu scan habis"
+          onDone={() => setScanResult(null)}
+        />
+      )}
+
+      {/* Input Transaction Modal */}
+      {isInputModalOpen && selectedCustomer && (
+        <POSIntegrationModal
+          customer={selectedCustomer}
+          onSave={handleSavePoints}
+          onClose={() => setInputModalOpen(false)}
+          rules={pointRules}
+        />
+      )}
+
+      {/* Redeem Modal */}
+      {isRedeemModalOpen && selectedCustomer && (
+        <RedeemPointsModal
+          customer={selectedCustomer}
+          rewards={rewards}
+          onRedeem={handleRedeemReward}
+          onClose={() => setRedeemModalOpen(false)}
+        />
+      )}
+
+      {/* Deactivate Confirmation */}
+      {isDeactivateModalOpen && (
+        <DeactivateConfirmationModal
+          customer={customerToDeactivate}
+          onConfirm={() => {
+            setCustomers(prev => prev.filter(c => c.id !== customerToDeactivate?.id));
+            setDeactivateModalOpen(false);
+            setCustomerToDeactivate(null);
+          }}
+          onClose={() => {
+            setDeactivateModalOpen(false);
+            setCustomerToDeactivate(null);
+          }}
+        />
+      )}
+
+      {/* Send Notification/Promo Modal */}
+      {isNotificationModalOpen && (
+        <NotificationModal
+          customer={customerForNotification}
+          onClose={() => {
+            setNotificationModalOpen(false);
+            setCustomerForNotification(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// POS Integration Modal Component
+function POSIntegrationModal({ customer, onSave, onClose, rules }) {
+  const [spend, setSpend] = useState('');
+  const [isScanningNominal, setIsScanningNominal] = useState(false);
+
+  const calculatePreviewPoints = (amount) => {
+    // Base points: 1 point per 10K
+    let points = Math.floor(amount / 10000);
+
+    // Apply tier multiplier
+    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5 };
+    const tierMult = tierMultipliers[customer.tier || 'BRONZE'];
+    points = Math.floor(points * tierMult);
+
+    // Apply point rules multiplier automatically
+    let totalMultiplier = 1.0;
+    rules.forEach(rule => {
+      if (rule.multiplier) {
+        totalMultiplier = Math.max(totalMultiplier, Number(rule.multiplier));
+      }
+    });
+
+    return Math.floor(points * totalMultiplier);
+  };
+
+  const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
+
+  const handleScanReceipt = () => {
+    setIsScanningNominal(true);
+    setTimeout(() => {
+      const detectedNominal = Math.floor(Math.random() * 30 + 1) * 10000;
+      setSpend(detectedNominal.toString());
+      setIsScanningNominal(false);
+    }, 1500);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+        <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+          <h2 className="text-xl font-black text-slate-800 tracking-tight">Input Transaksi</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
+            &times;
+          </button>
+        </div>
+        <div className="p-8 space-y-8">
+          <div className="group">
+            <div className="flex justify-between items-end mb-3">
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                Nominal Struk
+              </label>
+              <button
+                onClick={handleScanReceipt}
+                disabled={isScanningNominal}
+                className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-1 hover:underline disabled:opacity-50"
+              >
+                {isScanningNominal ? 'Memindai...' : 'Scan Struk'}
+              </button>
+            </div>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
+                <span className="text-xl font-black text-slate-300">Rp</span>
+              </div>
+              <input
+                type="number"
+                value={spend}
+                onChange={e => setSpend(e.target.value)}
+                placeholder="0"
+                className="w-full pl-16 pr-6 py-6 bg-slate-50 border-2 border-slate-50 rounded-2xl text-3xl font-black text-slate-800 focus:bg-white focus:border-indigo-500 outline-none transition-all placeholder:text-slate-200"
+              />
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-lg flex justify-between items-center">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest opacity-80 mb-1">
+                Loyalty Points
+              </p>
+              <p className="text-xs font-medium opacity-60">Terhitung berdasarkan tier</p>
+            </div>
+            <div className="text-5xl font-black">{calculatedPoints}</div>
+          </div>
+        </div>
+        <div className="p-8 pt-0 grid grid-cols-2 gap-4">
+          <button
+            onClick={onClose}
+            className="py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+          >
+            Batal
+          </button>
+          <button
+            onClick={() => onSave(Number(spend), calculatedPoints)}
+            disabled={!spend}
+            className="py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 active:scale-95 transition-all shadow-xl disabled:bg-slate-300"
+          >
+            Konfirmasi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Redeem Points Modal Component
+function RedeemPointsModal({ customer, rewards, onRedeem, onClose }) {
+  return (
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+        <div className="p-8 border-b border-slate-100 text-center bg-slate-50/50">
+          <h2 className="text-xl font-black text-slate-800 tracking-tight">Tukar Poin</h2>
+          <p className="text-emerald-600 font-bold mt-1 uppercase tracking-widest text-[11px]">
+            {customer.name} • {customer.totalPoints} Poin
+          </p>
+        </div>
+        <div className="p-4 space-y-3 max-h-[400px] overflow-y-auto">
+          {rewards.length > 0 ? (
+            rewards.map(reward => {
+              const canRedeem = customer.totalPoints >= reward.pointsRequired;
+              return (
+                <div
+                  key={reward.id}
+                  className={`p-5 rounded-2xl flex items-center justify-between border-2 transition-all ${
+                    canRedeem
+                      ? 'bg-white border-slate-50 hover:border-emerald-200 hover:shadow-md'
+                      : 'bg-slate-50 border-transparent opacity-60'
+                  }`}
+                >
+                  <div>
+                    <p className="font-black text-slate-800 text-sm leading-tight">{reward.name}</p>
+                    <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">
+                      {reward.pointsRequired} Poin
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onRedeem(reward)}
+                    disabled={!canRedeem}
+                    className={`px-6 py-2.5 text-[10px] font-black rounded-xl uppercase tracking-widest transition-all ${
+                      canRedeem
+                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-100 hover:bg-emerald-700'
+                        : 'bg-slate-200 text-slate-400'
+                    }`}
+                  >
+                    Tukar
+                  </button>
+                </div>
+              );
+            })
+          ) : (
+            <div className="text-center py-10">
+              <p className="text-sm font-bold text-slate-400">Belum ada reward aktif.</p>
+            </div>
+          )}
+        </div>
+        <div className="p-8 border-t border-slate-100">
+          <button
+            onClick={onClose}
+            className="w-full py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

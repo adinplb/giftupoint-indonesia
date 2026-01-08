@@ -1,0 +1,28 @@
+export default function FailureView({ title, message, onDone }) {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
+      <div className="flex flex-col p-8 items-center justify-center text-center bg-gradient-to-br from-red-500 to-orange-500 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-95 opacity-0 animate-fade-in-scale">
+        <div className="text-7xl mb-4">❌</div>
+        <h1 className="text-3xl font-extrabold text-white mb-2 uppercase">{title}</h1>
+        <div className="bg-white bg-opacity-20 rounded-lg p-4 w-full">
+          <p className="text-xl font-bold text-white">{message}</p>
+        </div>
+        <button
+          onClick={onDone}
+          className="mt-6 bg-white text-red-700 font-bold text-lg py-3 px-10 rounded-lg shadow-lg w-full transition-transform active:scale-95"
+        >
+          Mengerti
+        </button>
+      </div>
+      <style>{`
+        @keyframes fade-in-scale {
+          0% { transform: scale(0.95); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-fade-in-scale {
+          animation: fade-in-scale 0.3s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+      `}</style>
+    </div>
+  );
+}
