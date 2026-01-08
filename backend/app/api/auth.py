@@ -12,7 +12,7 @@ async def register(user_data: UserCreate):
     """Register a new user (Owner or Cashier)"""
 
     # Check if email already exists
-    existing_user = db.get_user_by_email(user_data.email)
+    existing_user = await db.get_user_by_email(user_data.email)
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -32,14 +32,14 @@ async def register(user_data: UserCreate):
                 detail="Cashier must be assigned to a store"
             )
         # Verify owner exists
-        owner = db.get("users", user_data.owner_id)
+        owner = await db.get("users", user_data.owner_id)
         if not owner or owner.get("role") != "owner":
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Owner not found"
             )
         # Verify store exists and belongs to owner
-        store = db.get("stores", user_data.store_id)
+        store = await db.get("stores", user_data.store_id)
         if not store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -58,10 +58,10 @@ async def register(user_data: UserCreate):
     user_dict = user_data.model_dump(exclude={"password"})
     user_dict["hashed_password"] = hashed_password
 
-    user_id = db.create("users", user_dict)
+    user_id = await db.create("users", user_dict)
 
     # Get created user
-    created_user = db.get("users", user_id)
+    created_user = await db.get("users", user_id)
     return created_user
 
 
@@ -70,7 +70,7 @@ async def login(credentials: UserLogin):
     """Login user and return access token"""
 
     # Get user by email
-    user = db.get_user_by_email(credentials.email)
+    user = await db.get_user_by_email(credentials.email)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -102,7 +102,7 @@ async def login(credentials: UserLogin):
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     """Get current logged-in user information"""
-    user = db.get("users", current_user["user_id"])
+    user = await db.get("users", current_user["user_id"])
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -114,7 +114,7 @@ async def get_current_user_info(current_user: dict = Depends(get_current_user)):
 @router.post("/refresh", response_model=Token)
 async def refresh_token(current_user: dict = Depends(get_current_user)):
     """Refresh access token"""
-    user = db.get("users", current_user["user_id"])
+    user = await db.get("users", current_user["user_id"])
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

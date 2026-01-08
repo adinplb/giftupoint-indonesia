@@ -75,6 +75,128 @@ class MongoDB:
             doc['_id'] = str(doc['_id'])
         return doc
     
+    def _get_id_field(self, collection: str) -> str:
+        """Get the ID field name for a collection"""
+        id_fields = {
+            'users': 'user_id',
+            'stores': 'store_id',
+            'customers': 'customer_id',
+            'transactions': 'transaction_id',
+            'rewards': 'reward_id',
+            'redemptions': 'redemption_id',
+            'point_rules': 'rule_id',
+            'broadcasts': 'broadcast_id',
+            'invoices': 'invoice_id'
+        }
+        return id_fields.get(collection, 'id')
+    
+    def _get_prefix(self, collection: str) -> str:
+        """Get ID prefix for a collection"""
+        prefixes = {
+            'users': 'user_',
+            'stores': 'store_',
+            'customers': 'cust_',
+            'transactions': 'txn_',
+            'rewards': 'rwd_',
+            'redemptions': 'rdm_',
+            'point_rules': 'rule_',
+            'broadcasts': 'bcast_',
+            'invoices': 'inv_'
+        }
+        return prefixes.get(collection, '')
+    
+    # ==================== GENERIC CRUD (Firestore-compatible) ====================
+    
+    async def create(self, collection: str, data: Dict) -> str:
+        """Generic create - returns document ID"""
+        id_field = self._get_id_field(collection)
+        prefix = self._get_prefix(collection)
+        
+        data[id_field] = self._generate_id(prefix)
+        data['created_at'] = datetime.utcnow()
+        data['updated_at'] = datetime.utcnow()
+        
+        await self.db[collection].insert_one(data)
+        return data[id_field]
+    
+    async def get(self, collection: str, doc_id: str) -> Optional[Dict]:
+        """Generic get by ID"""
+        id_field = self._get_id_field(collection)
+        doc = await self.db[collection].find_one({id_field: doc_id})
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc[id_field]  # Add 'id' alias for compatibility
+        return doc
+    
+    async def update(self, collection: str, doc_id: str, update_data: Dict) -> bool:
+        """Generic update"""
+        id_field = self._get_id_field(collection)
+        update_data['updated_at'] = datetime.utcnow()
+        result = await self.db[collection].update_one(
+            {id_field: doc_id},
+            {'$set': update_data}
+        )
+        return result.modified_count > 0
+    
+    async def delete(self, collection: str, doc_id: str) -> bool:
+        """Generic delete"""
+        id_field = self._get_id_field(collection)
+        result = await self.db[collection].delete_one({id_field: doc_id})
+        return result.deleted_count > 0
+    
+    async def query(self, collection: str, filters: List = None, order_by: str = None, limit: int = 100) -> List[Dict]:
+        """Generic query with filters"""
+        query = {}
+        
+        # Convert Firestore-style filters to MongoDB
+        if filters:
+            for f in filters:
+                if isinstance(f, tuple) and len(f) == 3:
+                    field, op, value = f
+                    if op == "==":
+                        query[field] = value
+                    elif op == "!=":
+                        query[field] = {"$ne": value}
+                    elif op == ">":
+                        query[field] = {"$gt": value}
+                    elif op == ">=":
+                        query[field] = {"$gte": value}
+                    elif op == "<":
+                        query[field] = {"$lt": value}
+                    elif op == "<=":
+                        query[field] = {"$lte": value}
+                    elif op == "in":
+                        query[field] = {"$in": value}
+        
+        cursor = self.db[collection].find(query)
+        
+        # Handle sorting
+        if order_by:
+            if order_by.startswith("-"):
+                cursor = cursor.sort(order_by[1:], -1)
+            else:
+                cursor = cursor.sort(order_by, 1)
+        
+        cursor = cursor.limit(limit)
+        docs = await cursor.to_list(length=limit)
+        
+        id_field = self._get_id_field(collection)
+        result = []
+        for doc in docs:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get(id_field)  # Add 'id' alias
+            result.append(doc)
+        
+        return result
+    
+    async def get_user_by_email(self, email: str) -> Optional[Dict]:
+        """Get user by email"""
+        doc = await self.db.users.find_one({'email': email.lower()})
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('user_id')
+        return doc
+    
     # ==================== USERS ====================
     
     async def create_user(self, user_data: Dict) -> Dict:
@@ -85,17 +207,16 @@ class MongoDB:
         
         result = await self.db.users.insert_one(user_data)
         user_data['_id'] = str(result.inserted_id)
+        user_data['id'] = user_data['user_id']  # Add 'id' alias
         return user_data
-    
-    async def get_user_by_email(self, email: str) -> Optional[Dict]:
-        """Get user by email"""
-        doc = await self.db.users.find_one({'email': email.lower()})
-        return self._serialize_doc(doc)
     
     async def get_user_by_id(self, user_id: str) -> Optional[Dict]:
         """Get user by ID"""
         doc = await self.db.users.find_one({'user_id': user_id})
-        return self._serialize_doc(doc)
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('user_id')
+        return doc
     
     async def update_user(self, user_id: str, update_data: Dict) -> bool:
         """Update user data"""
@@ -129,6 +250,11 @@ class MongoDB:
     async def get_store_by_access_code(self, access_code: str) -> Optional[Dict]:
         """Get store by access code"""
         doc = await self.db.stores.find_one({'access_code': access_code})
+        return self._serialize_doc(doc)
+    
+    async def get_store_by_name(self, name: str) -> Optional[Dict]:
+        """Get store by name (case-insensitive)"""
+        doc = await self.db.stores.find_one({'name': {'$regex': f'^{name}$', '$options': 'i'}})
         return self._serialize_doc(doc)
     
     async def get_stores_by_owner(self, owner_id: str) -> List[Dict]:

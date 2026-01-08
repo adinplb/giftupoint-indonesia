@@ -26,7 +26,7 @@ async def send_broadcast_task(broadcast_id: str, recipients: List[dict], message
                 opted_in_recipients.append(recipient["whatsapp_number"])
 
         if not opted_in_recipients:
-            db.update("broadcasts", broadcast_id, {
+            await db.update("broadcasts", broadcast_id, {
                 "status": "completed",
                 "sent_count": 0,
                 "failed_count": 0,
@@ -35,7 +35,7 @@ async def send_broadcast_task(broadcast_id: str, recipients: List[dict], message
             return
 
         # Update broadcast status to sending
-        db.update("broadcasts", broadcast_id, {"status": "sending"})
+        await db.update("broadcasts", broadcast_id, {"status": "sending"})
 
         # Send bulk messages only to opted-in customers
         result = await whatsapp_service.send_bulk_message(
@@ -46,7 +46,7 @@ async def send_broadcast_task(broadcast_id: str, recipients: List[dict], message
 
         # Update broadcast with results
         # Use "sent" status so webhook can filter for it (status == "sent")
-        db.update("broadcasts", broadcast_id, {
+        await db.update("broadcasts", broadcast_id, {
             "status": "sent",  # Changed from "completed" to "sent" for webhook filtering
             "sent_count": result["success"],
             "failed_count": result["failed"],
@@ -56,7 +56,7 @@ async def send_broadcast_task(broadcast_id: str, recipients: List[dict], message
 
     except Exception as e:
         # Mark broadcast as failed
-        db.update("broadcasts", broadcast_id, {
+        await db.update("broadcasts", broadcast_id, {
             "status": "failed",
             "error": str(e)
         })
@@ -75,7 +75,7 @@ async def create_broadcast(
     if broadcast_data.target_store_ids:
         # Verify all stores belong to the owner
         for store_id in broadcast_data.target_store_ids:
-            store = db.get("stores", store_id)
+            store = await db.get("stores", store_id)
             if not store:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -89,7 +89,7 @@ async def create_broadcast(
         target_store_ids = broadcast_data.target_store_ids
     else:
         # Get all owner's stores
-        stores = db.get_stores_by_owner(current_user["user_id"])
+        stores = await db.get_stores_by_owner(current_user["user_id"])
         target_store_ids = [store["id"] for store in stores]
 
     # Get recipients
@@ -97,12 +97,12 @@ async def create_broadcast(
         # Send to specific customers
         recipients = []
         for customer_id in broadcast_data.customer_ids:
-            customer = db.get("customers", customer_id)
+            customer = await db.get("customers", customer_id)
             if customer:
                 recipients.append(customer)
     else:
         # Send to all customers in target stores
-        recipients = db.get_broadcast_recipients(
+        recipients = await db.get_broadcast_recipients(
             owner_id=current_user["user_id"],
             store_ids=target_store_ids
         )
@@ -126,7 +126,7 @@ async def create_broadcast(
         "owner_id": current_user["user_id"]  # Critical for webhook filtering
     }
 
-    broadcast_id = db.create("broadcasts", broadcast_dict)
+    broadcast_id = await db.create("broadcasts", broadcast_dict)
 
     # Send messages in background
     background_tasks.add_task(
@@ -137,7 +137,7 @@ async def create_broadcast(
         broadcast_data.image_url
     )
 
-    created_broadcast = db.get("broadcasts", broadcast_id)
+    created_broadcast = await db.get("broadcasts", broadcast_id)
     return BroadcastResponse(**created_broadcast)
 
 
@@ -148,7 +148,7 @@ async def get_broadcasts(
 ):
     """Get broadcast history (Owner only)"""
 
-    broadcasts = db.query(
+    broadcasts = await db.query(
         "broadcasts",
         filters=[("created_by", "==", current_user["user_id"])],
         order_by="-created_at",
@@ -165,7 +165,7 @@ async def get_broadcast(
 ):
     """Get broadcast by ID (Owner only)"""
 
-    broadcast = db.get("broadcasts", broadcast_id)
+    broadcast = await db.get("broadcasts", broadcast_id)
     if not broadcast:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

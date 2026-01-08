@@ -20,7 +20,7 @@ async def generate_customer_message(
     """
 
     # Verify customer exists
-    customer = db.get("customers", request.customer_id)
+    customer = await db.get("customers", request.customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -71,7 +71,7 @@ async def send_ai_generated_message(
     """
 
     # Verify customer exists
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

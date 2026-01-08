@@ -31,7 +31,7 @@ async def create_customer(
     """
 
     # Verify store access
-    store = db.get("stores", customer_data.store_id)
+    store = await db.get("stores", customer_data.store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -48,7 +48,7 @@ async def create_customer(
                 detail="Access denied"
             )
     else:
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != customer_data.store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -56,7 +56,7 @@ async def create_customer(
             )
 
     # MULTI-CARD: Create customer or add new membership
-    customer_id, is_new_customer = db.create_or_add_membership(
+    customer_id, is_new_customer = await db.create_or_add_membership(
         whatsapp_number=customer_data.whatsapp_number,
         full_name=customer_data.full_name,
         store_id=customer_data.store_id,
@@ -65,7 +65,7 @@ async def create_customer(
     )
 
     # Get updated customer data
-    created_customer = db.get("customers", customer_id)
+    created_customer = await db.get("customers", customer_id)
 
     # Send welcome message via WhatsApp (only for new customers)
     if is_new_customer:
@@ -123,7 +123,7 @@ async def get_customers(
 
     if store_id:
         # Get customers for specific store
-        store = db.get("stores", store_id)
+        store = await db.get("stores", store_id)
         if not store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -138,14 +138,14 @@ async def get_customers(
                     detail="Access denied"
                 )
         else:
-            user = db.get("users", current_user["user_id"])
+            user = await db.get("users", current_user["user_id"])
             if not user or user.get("store_id") != store_id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Access denied"
                 )
 
-        customers = db.get_customers_by_store(store_id, limit=limit, offset=offset)
+        customers = await db.get_customers_by_store(store_id, limit=limit, offset=offset)
     else:
         # Owner can get all customers from all their stores
         if current_user["role"] != "owner":
@@ -155,16 +155,16 @@ async def get_customers(
             )
 
         # Get all customers from all owner's stores
-        stores = db.get_stores_by_owner(current_user["user_id"])
+        stores = await db.get_stores_by_owner(current_user["user_id"])
         all_customers = set()
 
         for store in stores:
-            store_customers = db.get_customers_by_store(store["id"])
+            store_customers = await db.get_customers_by_store(store["id"])
             all_customers.update([c["id"] for c in store_customers])
 
         customers = []
         for customer_id in list(all_customers)[offset:offset + limit]:
-            customer = db.get("customers", customer_id)
+            customer = await db.get("customers", customer_id)
             if customer:
                 customers.append(customer)
 
@@ -178,7 +178,7 @@ async def get_customer(
 ):
     """Get customer by ID"""
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -196,7 +196,7 @@ async def update_customer(
 ):
     """Update customer information"""
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -205,9 +205,9 @@ async def update_customer(
 
     # Update customer
     update_dict = customer_data.model_dump(exclude_unset=True)
-    db.update("customers", customer_id, update_dict)
+    await db.update("customers", customer_id, update_dict)
 
-    updated_customer = db.get("customers", customer_id)
+    updated_customer = await db.get("customers", customer_id)
     return CustomerResponse(**updated_customer)
 
 
@@ -218,14 +218,14 @@ async def get_customer_points_breakdown(
 ):
     """Get customer points breakdown per store"""
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Customer not found"
         )
 
-    points_breakdown = db.get_customer_points_per_store(customer_id)
+    points_breakdown = await db.get_customer_points_per_store(customer_id)
 
     return [
         CustomerPointsPerStore(
@@ -248,7 +248,7 @@ async def deactivate_customer(
     Available to both Owner and Cashier
     """
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -256,9 +256,9 @@ async def deactivate_customer(
         )
 
     # Deactivate customer
-    db.update("customers", customer_id, {"is_active": False})
+    await db.update("customers", customer_id, {"is_active": False})
 
-    updated_customer = db.get("customers", customer_id)
+    updated_customer = await db.get("customers", customer_id)
     return CustomerResponse(**updated_customer)
 
 
@@ -272,7 +272,7 @@ async def reactivate_customer(
     Available to both Owner and Cashier
     """
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -280,9 +280,9 @@ async def reactivate_customer(
         )
 
     # Reactivate customer
-    db.update("customers", customer_id, {"is_active": True})
+    await db.update("customers", customer_id, {"is_active": True})
 
-    updated_customer = db.get("customers", customer_id)
+    updated_customer = await db.get("customers", customer_id)
     return CustomerResponse(**updated_customer)
 
 
@@ -293,7 +293,7 @@ async def search_customer_by_whatsapp(
 ):
     """Search customer by WhatsApp number"""
 
-    customer = db.get_customer_by_whatsapp(whatsapp_number)
+    customer = await db.get_customer_by_whatsapp(whatsapp_number)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -318,7 +318,7 @@ async def get_customer_cards(
 
     Use Case: Owner/Cashier can see all cards customer has
     """
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -350,7 +350,7 @@ async def send_cards_carousel_to_customer(
     - Customer requests to see their cards
     - Promotional purpose (show customer all their memberships)
     """
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -393,7 +393,7 @@ async def get_customer_cards_by_whatsapp(
 
     No authentication required - identified by WhatsApp number.
     """
-    customer = db.get_customer_by_whatsapp(whatsapp_number)
+    customer = await db.get_customer_by_whatsapp(whatsapp_number)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

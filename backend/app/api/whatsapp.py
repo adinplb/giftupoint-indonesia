@@ -51,14 +51,14 @@ async def broadcast_rewards_catalog(
 
     # Verify access
     if current_user["role"] == "owner":
-        store = db.get("stores", request.store_id)
+        store = await db.get("stores", request.store_id)
         if not store or store.get("owner_id") != current_user["user_id"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied"
             )
     elif current_user["role"] == "cashier":
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != request.store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -66,7 +66,7 @@ async def broadcast_rewards_catalog(
             )
 
     # Get all customers for this store
-    all_customers = db.query("customers", {})
+    all_customers = await db.query("customers", {})
     store_customers = []
 
     for customer in all_customers:
@@ -87,7 +87,7 @@ async def broadcast_rewards_catalog(
         }
 
     # Get all active rewards for this store
-    all_rewards = db.query("rewards", {})
+    all_rewards = await db.query("rewards", {})
     store_rewards = [
         {
             "name": r["name"],
@@ -145,7 +145,7 @@ async def send_multi_merchant_info(
     """
 
     # Get customer by phone number
-    all_customers = db.query("customers", {})
+    all_customers = await db.query("customers", {})
     customer = None
 
     for c in all_customers:
@@ -164,13 +164,13 @@ async def send_multi_merchant_info(
 
     for membership in customer.get("memberships", []):
         store_id = membership.get("store_id")
-        store = db.get("stores", store_id)
+        store = await db.get("stores", store_id)
 
         if not store:
             continue
 
         # Count active rewards for this store
-        all_rewards = db.query("rewards", {})
+        all_rewards = await db.query("rewards", {})
         rewards_count = len([
             r for r in all_rewards
             if r.get("store_id") == store_id and r.get("is_active", True)

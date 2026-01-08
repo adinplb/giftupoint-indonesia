@@ -14,20 +14,20 @@ import string
 router = APIRouter(prefix="/registration", tags=["Registration"])
 
 # Admin whitelist - emails allowed to access Admin GiftuPoint (from env)
-ADMIN_WHITELIST = [e.strip() for e in settings.ADMIN_WHITELIST.split(",") if e.strip()]
+ADMIN_WHITELIST = [e.strip() for e in getattr(settings, 'ADMIN_WHITELIST', '').split(",") if e.strip()]
 
 # Admin access code (from env)
-ADMIN_ACCESS_CODE = settings.ADMIN_ACCESS_CODE
+ADMIN_ACCESS_CODE = getattr(settings, 'ADMIN_ACCESS_CODE', 'GIFTU2024')
 
 
-def generate_access_code(length: int = 8) -> str:
+async def generate_access_code(length: int = 8) -> str:
     """Generate a unique access code for store/owner"""
     while True:
         # Generate alphanumeric code (uppercase letters and digits)
         code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
 
         # Check if code already exists in stores
-        existing = db.query("stores", filters=[("access_code", "==", code)], limit=1)
+        existing = await db.get_store_by_access_code(code)
         if not existing:
             return code
 
@@ -47,15 +47,15 @@ async def register_owner(data: OwnerRegistration):
     """
 
     # Check if email already exists
-    existing_user = db.get_user_by_email(data.email)
+    existing_user = await db.get_user_by_email(data.email)
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email sudah terdaftar. Gunakan email lain."
         )
 
-    # Check if coffee shop name already exists for this owner
-    existing_store = db.query("stores", filters=[("name", "==", data.coffee_shop_name)], limit=1)
+    # Check if coffee shop name already exists
+    existing_store = await db.get_store_by_name(data.coffee_shop_name)
     if existing_store:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -63,7 +63,7 @@ async def register_owner(data: OwnerRegistration):
         )
 
     # Generate unique access code for this store
-    access_code = generate_access_code()
+    access_code = await generate_access_code()
 
     # Use WhatsApp number as default password (easier to remember)
     default_password = data.whatsapp_number  # User can login with their WhatsApp number
@@ -71,7 +71,7 @@ async def register_owner(data: OwnerRegistration):
 
     # Create owner user
     user_data = {
-        "email": data.email,
+        "email": data.email.lower(),
         "full_name": data.full_name,
         "phone_number": data.whatsapp_number,
         "role": "owner",
@@ -80,7 +80,8 @@ async def register_owner(data: OwnerRegistration):
         "owner_id": None  # Owner has no owner_id
     }
 
-    user_id = db.create("users", user_data)
+    user = await db.create_user(user_data)
+    user_id = user['user_id']
 
     # Create coffee shop store with access code
     store_data = {
@@ -92,7 +93,8 @@ async def register_owner(data: OwnerRegistration):
         "access_code": access_code  # Unique code for cashiers
     }
 
-    store_id = db.create("stores", store_data)
+    store = await db.create_store(store_data)
+    store_id = store['store_id']
 
     # Create default point rule (1% of transaction amount)
     default_rule = {
@@ -105,7 +107,7 @@ async def register_owner(data: OwnerRegistration):
         "store_id": store_id,
         "owner_id": user_id
     }
-    db.create("point_rules", default_rule)
+    await db.create_point_rule(default_rule)
 
     # Generate access token for instant login
     access_token = create_access_token(user_id, role="owner")
@@ -129,15 +131,13 @@ async def register_cashier(data: CashierRegistration):
     """
 
     # Find store by access code
-    stores = db.query("stores", filters=[("access_code", "==", data.access_code)], limit=1)
+    store = await db.get_store_by_access_code(data.access_code)
 
-    if not stores:
+    if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
         )
-
-    store = stores[0]
 
     # Verify coffee shop name matches
     if store["name"].lower().strip() != data.coffee_shop_name.lower().strip():
@@ -147,7 +147,7 @@ async def register_cashier(data: CashierRegistration):
         )
 
     # Get owner information
-    owner = db.get("users", store["owner_id"])
+    owner = await db.get_user_by_id(store["owner_id"])
     if not owner:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -161,7 +161,7 @@ async def register_cashier(data: CashierRegistration):
     cashier_email = f"{first_name}.{store_name_slug}@giftupoint.com"
 
     # Check if cashier email already exists
-    existing_cashier = db.get_user_by_email(cashier_email)
+    existing_cashier = await db.get_user_by_email(cashier_email)
     if existing_cashier:
         # Add random number to make it unique
         random_num = random.randint(100, 999)
@@ -180,17 +180,18 @@ async def register_cashier(data: CashierRegistration):
         "is_active": True,
         "hashed_password": hashed_password,
         "owner_id": store["owner_id"],
-        "store_id": store["id"]
+        "store_id": store["store_id"]
     }
 
-    user_id = db.create("users", user_data)
+    user = await db.create_user(user_data)
+    user_id = user['user_id']
 
     # Generate access token for instant login
     access_token = create_access_token(user_id, role="cashier")
 
     return CashierRegistrationResponse(
         user_id=user_id,
-        store_id=store["id"],
+        store_id=store["store_id"],
         owner_id=store["owner_id"],
         access_token=access_token,
         token_type="bearer"
@@ -221,12 +222,12 @@ async def admin_login(data: AdminLogin):
         )
 
     # Check if admin user already exists
-    admin_user = db.get_user_by_email(data.email)
+    admin_user = await db.get_user_by_email(data.email)
 
     if not admin_user:
         # Create admin user on first login
         user_data = {
-            "email": data.email,
+            "email": data.email.lower(),
             "full_name": "Admin GiftuPoint",
             "phone_number": None,
             "role": "admin",
@@ -234,8 +235,7 @@ async def admin_login(data: AdminLogin):
             "hashed_password": get_password_hash(data.access_code),
             "owner_id": None
         }
-        user_id = db.create("users", user_data)
-        admin_user = db.get("users", user_id)
+        admin_user = await db.create_user(user_data)
 
     # Verify role is admin
     if admin_user.get("role") != "admin":
@@ -245,10 +245,10 @@ async def admin_login(data: AdminLogin):
         )
 
     # Generate access token
-    access_token = create_access_token(admin_user["id"], role="admin")
+    access_token = create_access_token(admin_user["user_id"], role="admin")
 
     return AdminLoginResponse(
-        user_id=admin_user["id"],
+        user_id=admin_user["user_id"],
         role=UserRole.ADMIN,
         full_name=admin_user["full_name"],
         access_token=access_token,
