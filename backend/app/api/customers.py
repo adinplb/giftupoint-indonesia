@@ -1,6 +1,5 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
-import logging
 from ..models.schemas import (
     CustomerCreate,
     CustomerUpdate,
@@ -10,10 +9,8 @@ from ..models.schemas import (
     MerchantMembership
 )
 from ..core.security import get_current_user
-from ..services.mongodb import db
-from ..services.whatsapp import whatsapp_service
-
-logger = logging.getLogger(__name__)
+from ..services.database import db
+from ..services.whatsapp_service import whatsapp_service
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
@@ -67,81 +64,35 @@ async def create_customer(
         email=customer_data.email
     )
 
-    # If initial_points provided, create a welcome bonus transaction
-    initial_points = customer_data.initial_points or 0
-    if initial_points > 0:
-        transaction_dict = {
-            "customer_id": customer_id,
-            "store_id": customer_data.store_id,
-            "transaction_amount": 0,
-            "points_earned": initial_points,
-            "transaction_type": "earn",
-            "description": customer_data.points_description or f"Welcome bonus from {store['name']}",
-            "applied_rule_id": None,
-            "created_by": current_user["user_id"]
-        }
-        db.create_transaction(transaction_dict)
-
-    # Get updated customer data (with latest points)
+    # Get updated customer data
     created_customer = db.get("customers", customer_id)
 
-    # Determine tier based on points
-    tier = "BRONZE"
-    tier_emoji = "🥉"
-    total_points = created_customer.get("total_points", initial_points)
-    if total_points >= 1000:
-        tier = "GOLD"
-        tier_emoji = "🥇"
-    elif total_points >= 500:
-        tier = "SILVER"
-        tier_emoji = "🥈"
-
-    # Send welcome message via WhatsApp
-    logger.info(f"🎯 Customer created: is_new={is_new_customer}, initial_points={initial_points}")
-    
+    # Send welcome message via WhatsApp (only for new customers)
     if is_new_customer:
         try:
-            if initial_points > 0:
-                # Send welcome with points (combined message)
-                logger.info(f"📤 Sending welcome with points to {created_customer['whatsapp_number']}")
-                result = await whatsapp_service.send_welcome_with_points(
-                    customer_whatsapp=created_customer["whatsapp_number"],
-                    customer_name=created_customer["full_name"],
-                    store_name=store["name"],
-                    points_earned=initial_points,
-                    tier=tier,
-                    tier_emoji=tier_emoji
-                )
-                logger.info(f"📬 WhatsApp result: {result}")
-            else:
-                # Send regular welcome message
-                logger.info(f"📤 Sending regular welcome to {created_customer['whatsapp_number']}")
-                await whatsapp_service.send_welcome_message(
-                    customer_whatsapp=created_customer["whatsapp_number"],
-                    customer_name=created_customer["full_name"],
-                    store_name=store["name"]
-                )
+            # Calculate initial points (if any from first transaction)
+            initial_points = 0
+            membership = next(
+                (m for m in created_customer.get("memberships", []) if m["store_id"] == customer_data.store_id),
+                None
+            )
+            if membership:
+                initial_points = membership.get("total_points", 0)
+
+            whatsapp_service.send_welcome_message(
+                customer_phone=created_customer["whatsapp_number"],
+                customer_name=created_customer["full_name"],
+                business_name=store["name"],
+                initial_points=initial_points
+            )
         except Exception as e:
             # Log error but don't fail customer creation
-            logger.error(f"❌ Failed to send welcome message: {str(e)}")
+            print(f"Failed to send welcome message: {str(e)}")
     else:
-        # Existing customer - send notification about new card with points if any
+        # Existing customer - send notification about new card
         try:
             merchant_name = store["name"]
-            if initial_points > 0:
-                message = f"""🎉 Selamat!
-
-Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
-
-Sebagai hadiah selamat datang, *+{initial_points} Poin Reward* telah ditambahkan ke dompet {merchant_name} Anda.
-
-💎 Total Poin: *{total_points}*
-
-Ketik *KARTU* untuk melihat semua kartu loyalitas Anda.
-
-_GiftuPoint - Your Loyalty Wallet_"""
-            else:
-                message = f"""🎉 Selamat!
+            message = f"""🎉 Selamat!
 
 Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
 
@@ -215,31 +166,7 @@ async def get_customers(
         for customer_id in list(all_customers)[offset:offset + limit]:
             customer = db.get("customers", customer_id)
             if customer:
-                # Ensure all required fields exist with defaults for backward compatibility
-                customer.setdefault("total_points", 0)
-                customer.setdefault("tier", "bronze")
-                customer.setdefault("total_visits", 0)
-                customer.setdefault("total_spent", 0)
-                customer.setdefault("last_visit", None)
-                customer.setdefault("segment", "new")
-                customer.setdefault("total_cards", len(customer.get("memberships", [])))
-                customer.setdefault("memberships", [])
-                customer.setdefault("created_at", None)
-                customer.setdefault("updated_at", None)
                 customers.append(customer)
-
-    # Ensure all customers have required fields
-    for customer in customers:
-        customer.setdefault("total_points", 0)
-        customer.setdefault("tier", "bronze")
-        customer.setdefault("total_visits", 0)
-        customer.setdefault("total_spent", 0)
-        customer.setdefault("last_visit", None)
-        customer.setdefault("segment", "new")
-        customer.setdefault("total_cards", len(customer.get("memberships", [])))
-        customer.setdefault("memberships", [])
-        customer.setdefault("created_at", None)
-        customer.setdefault("updated_at", None)
 
     return [CustomerResponse(**customer) for customer in customers]
 

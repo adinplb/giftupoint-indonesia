@@ -49,6 +49,9 @@ export const registrationAPI = {
   registerOwner: (data) => api.post('/registration/owner', data),
   registerCashier: (data) => api.post('/registration/cashier', data),
   loginAdmin: (data) => api.post('/registration/admin', data),
+  loginCashierByToken: (accessCode) => api.post('/registration/login-cashier', null, {
+    params: { access_code: accessCode }
+  }),
 };
 
 // Stores API
@@ -102,6 +105,13 @@ export const broadcastsAPI = {
   getOne: (id) => api.get(`/broadcasts/${id}`),
   create: (data) => api.post('/broadcasts', data),
   sendTest: (data) => api.post('/broadcasts/test', data),
+};
+
+// WhatsApp API (UTILITY messages only)
+export const whatsappAPI = {
+  broadcastRewards: (data) => api.post('/whatsapp/broadcast-rewards', data),
+  sendMultiMerchant: (data) => api.post('/whatsapp/send-multi-merchant', data),
+  sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),
 };
 
 export default api;

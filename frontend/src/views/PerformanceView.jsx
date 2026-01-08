@@ -1,0 +1,219 @@
+import { useMemo } from 'react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
+
+export default function PerformanceView({ stats, transactions = [] }) {
+  // Calculate transaction trend for the last 7 days
+  const chartData = useMemo(() => {
+    const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const stats = new Array(7).fill(0);
+
+    transactions?.forEach(tx => {
+      try {
+        const date = new Date(tx.created_at || tx.date);
+        const dayIndex = date.getDay();
+        stats[dayIndex] += 1;
+      } catch (e) {
+        // Skip invalid dates
+      }
+    });
+
+    return stats.map((count, i) => ({ day: days[i], count }));
+  }, [transactions]);
+
+  const maxCount = Math.max(...chartData.map(d => d.count), 1);
+
+  // Calculate summary metrics
+  const summaryMetrics = useMemo(() => {
+    const totalVolume = chartData.reduce((a, b) => a + b.count, 0);
+    const avgPerDay = (totalVolume / 7).toFixed(1);
+
+    // Calculate trend (comparing first half vs second half of week)
+    const firstHalf = chartData.slice(0, 3).reduce((a, b) => a + b.count, 0);
+    const secondHalf = chartData.slice(4, 7).reduce((a, b) => a + b.count, 0);
+    const trend = secondHalf > firstHalf ? 'up' : 'down';
+    const trendPercent = firstHalf > 0 ? (((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1) : 0;
+
+    return { totalVolume, avgPerDay, trend, trendPercent };
+  }, [chartData]);
+
+  return (
+    <div className="space-y-8">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {stats.map((stat, index) => {
+          const Icon = stat.icon;
+          return (
+            <div
+              key={index}
+              className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className={`${stat.color} p-3 rounded-2xl shadow-lg`}>
+                  <Icon className="w-6 h-6 text-white" />
+                </div>
+              </div>
+              <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                {stat.name}
+              </p>
+              <p className="text-3xl font-black text-slate-800 mt-2">
+                {stat.value.toLocaleString('id-ID')}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Transaction Trend Chart */}
+      <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+          <div>
+            <h3 className="text-2xl font-black text-slate-800">Tren Transaksi</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Berdasarkan data historis kunjungan pelanggan 7 hari terakhir
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="bg-emerald-50 px-4 py-2 rounded-full border border-emerald-100 flex items-center gap-2">
+              {summaryMetrics.trend === 'up' ? (
+                <TrendingUp className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <TrendingDown className="w-4 h-4 text-red-600" />
+              )}
+              <span className={`text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-emerald-600' : 'text-red-600'}`}>
+                {summaryMetrics.trendPercent}%
+              </span>
+            </div>
+            <div className="bg-slate-100 px-4 py-2 rounded-full">
+              <span className="text-xs font-bold text-slate-600">7 Hari</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bar Chart */}
+        <div className="flex items-end justify-between h-48 gap-2 pt-4">
+          {chartData.map((data, i) => {
+            const height = (data.count / maxCount) * 100;
+            return (
+              <div
+                key={i}
+                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
+              >
+                <div className="relative group w-full flex justify-center">
+                  <div
+                    className="w-full max-w-[40px] bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-t-xl transition-all duration-500 hover:from-emerald-400 hover:to-emerald-300 cursor-pointer shadow-lg"
+                    style={{ height: `${height}%`, minHeight: '4px' }}
+                  >
+                    {/* Tooltip */}
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl">
+                      {data.count} Transaksi
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">
+                  {data.day}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Summary Metrics */}
+        <div className="mt-8 grid grid-cols-2 gap-4">
+          <div className="p-4 bg-slate-50 rounded-2xl">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+              Total Volume
+            </p>
+            <p className="text-2xl font-black text-slate-800 mt-1">
+              {summaryMetrics.totalVolume}
+            </p>
+          </div>
+          <div className="p-4 bg-slate-50 rounded-2xl">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
+              Rerata/Hari
+            </p>
+            <p className="text-2xl font-black text-slate-800 mt-1">
+              {summaryMetrics.avgPerDay}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Transactions */}
+      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+        <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+          <h3 className="text-xl font-black text-slate-800">Transaksi Terbaru</h3>
+          <p className="text-sm text-slate-500 mt-1">
+            Aktivitas pelanggan terkini di toko Anda
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          {transactions && transactions.length > 0 ? (
+            <table className="w-full">
+              <thead>
+                <tr className="bg-slate-50/50 text-left border-b border-slate-100">
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    Tanggal
+                  </th>
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    Pelanggan
+                  </th>
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    Nominal
+                  </th>
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    Poin
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {transactions.slice(0, 10).map((tx, index) => (
+                  <tr
+                    key={tx.id || index}
+                    className="hover:bg-slate-50/80 transition-all"
+                  >
+                    <td className="px-6 py-4 text-sm text-slate-600">
+                      {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-slate-800 text-sm">
+                        {tx.customer_name || 'Unknown'}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {tx.customer_whatsapp || '-'}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-slate-800">
+                        Rp {(tx.total_amount || 0).toLocaleString('id-ID')}
+                      </p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
+                        +{tx.points_earned || 0} Poin
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className="p-12 text-center">
+              <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-8 h-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500 font-semibold">Belum ada transaksi</p>
+              <p className="text-sm text-slate-400 mt-2">
+                Transaksi akan muncul di sini setelah pelanggan melakukan pembelian
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

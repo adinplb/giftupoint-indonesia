@@ -1,0 +1,604 @@
+import { useState } from 'react';
+import { Gift, TrendingUp, Calendar, Trash2 } from 'lucide-react';
+import { rewardsAPI, whatsappAPI } from '../services/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import useAuthStore from '../stores/authStore';
+
+const getStatus = (startDate, endDate) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+
+  const start = startDate ? new Date(startDate) : null;
+  const end = endDate ? new Date(endDate) : null;
+
+  if (start && end) {
+    if (now >= start && now <= end) {
+      return { text: 'Aktif', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+    }
+    if (now > end) {
+      return { text: 'Kadaluarsa', color: 'bg-red-100 text-red-700 border-red-200' };
+    }
+    return { text: 'Terjadwal', color: 'bg-blue-100 text-blue-700 border-blue-200' };
+  }
+
+  return { text: 'Aktif', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+};
+
+export default function RewardsView({ rewards = [], ownerId }) {
+  const { user } = useAuthStore();
+  const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
+  const [rewardForm, setRewardForm] = useState({
+    name: '',
+    points_required: '',
+    description: '',
+    start_date: '',
+    end_date: '',
+  });
+
+  const [pointRuleForm, setPointRuleForm] = useState({
+    description: '',
+    multiplier: '1',
+    startDate: '',
+    endDate: '',
+  });
+
+  const [pointRules, setPointRules] = useState(() => {
+    // Load from localStorage
+    const saved = localStorage.getItem('pointRules');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: (data) => rewardsAPI.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['rewards']);
+      setRewardForm({
+        name: '',
+        points_required: '',
+        description: '',
+        start_date: '',
+        end_date: '',
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => rewardsAPI.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['rewards']);
+    },
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!rewardForm.name || !rewardForm.points_required) {
+      alert('Nama dan Poin Dibutuhkan harus diisi.');
+      return;
+    }
+
+    const data = {
+      name: rewardForm.name,
+      points_required: Number(rewardForm.points_required),
+      description: rewardForm.description || '',
+      is_active: true,
+    };
+
+    createMutation.mutate(data);
+
+    // Trigger WhatsApp broadcast to all customers about new reward
+    try {
+      await whatsappAPI.broadcastRewards({
+        store_id: user?.store_id,
+        business_name: user?.store_name || 'GiftuPoint',
+      });
+      console.log('✅ WhatsApp broadcast sent to all customers about new reward');
+    } catch (error) {
+      console.error('❌ Failed to send WhatsApp broadcast:', error);
+      // Don't block reward creation if WhatsApp fails
+    }
+  };
+
+  const handleDelete = (rewardId) => {
+    if (confirm('Yakin ingin menghapus reward ini?')) {
+      deleteMutation.mutate(rewardId);
+    }
+  };
+
+  const handleAddPointRule = async (e) => {
+    e.preventDefault();
+    if (!pointRuleForm.description || !pointRuleForm.multiplier) {
+      alert('Deskripsi dan Multiplier harus diisi.');
+      return;
+    }
+
+    const newRule = {
+      id: Date.now(),
+      description: pointRuleForm.description,
+      multiplier: Number(pointRuleForm.multiplier),
+      startDate: pointRuleForm.startDate,
+      endDate: pointRuleForm.endDate,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedRules = [...pointRules, newRule];
+    setPointRules(updatedRules);
+    localStorage.setItem('pointRules', JSON.stringify(updatedRules));
+
+    // Trigger WhatsApp broadcast to all customers about new point rule
+    try {
+      await whatsappAPI.broadcastPointRule({
+        store_id: user?.store_id,
+        business_name: user?.store_name || 'GiftuPoint',
+        rule_description: newRule.description,
+        multiplier: newRule.multiplier,
+        start_date: newRule.startDate || new Date().toISOString().split('T')[0],
+        end_date: newRule.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      });
+      console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
+    } catch (error) {
+      console.error('❌ Failed to send WhatsApp broadcast:', error);
+      // Don't block rule creation if WhatsApp fails
+    }
+
+    setPointRuleForm({
+      description: '',
+      multiplier: '1',
+      startDate: '',
+      endDate: '',
+    });
+  };
+
+  const handleDeletePointRule = (ruleId) => {
+    if (confirm('Yakin ingin menghapus aturan poin ini?')) {
+      const updatedRules = pointRules.filter(r => r.id !== ruleId);
+      setPointRules(updatedRules);
+      localStorage.setItem('pointRules', JSON.stringify(updatedRules));
+    }
+  };
+
+  // Filter active rewards
+  const activeRewards = rewards.filter((r) => r.is_active !== false);
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-3xl font-black text-slate-800">Reward & Loyalitas</h2>
+          <p className="text-slate-500 mt-1">
+            Kelola katalog hadiah dan program loyalitas pelanggan Anda
+          </p>
+        </div>
+        <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-3">
+          <div className="h-3 w-3 bg-emerald-500 rounded-full animate-pulse"></div>
+          <span className="font-bold text-slate-700">{activeRewards.length} Reward Aktif</span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-2 flex gap-2">
+        <button
+          onClick={() => setActiveTab('rewards')}
+          className={`flex-1 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
+            activeTab === 'rewards'
+              ? 'bg-emerald-600 text-white shadow-lg'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          🎁 Katalog Reward
+        </button>
+        <button
+          onClick={() => setActiveTab('rules')}
+          className={`flex-1 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
+            activeTab === 'rules'
+              ? 'bg-emerald-600 text-white shadow-lg'
+              : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          ⚙️ Aturan Poin
+        </button>
+      </div>
+
+      {/* Rewards Tab Content */}
+      {activeTab === 'rewards' && (
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* Add Reward Form */}
+        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+          <div className="bg-emerald-600 p-6 text-white">
+            <h3 className="text-xl font-bold flex items-center gap-2">
+              <Gift className="w-6 h-6" />
+              Tambah Reward Baru
+            </h3>
+            <p className="text-sm text-emerald-100 mt-1">
+              Buat hadiah menarik untuk pelanggan setia Anda
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="p-6">
+            <div className="space-y-4 mb-6 bg-emerald-50 p-5 rounded-2xl border border-emerald-100">
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                  Nama Hadiah
+                </label>
+                <input
+                  type="text"
+                  value={rewardForm.name}
+                  onChange={(e) => setRewardForm({ ...rewardForm, name: e.target.value })}
+                  placeholder="Contoh: Kopi Gratis, Diskon 20%"
+                  className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                  Poin Dibutuhkan
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    value={rewardForm.points_required}
+                    onChange={(e) =>
+                      setRewardForm({ ...rewardForm, points_required: e.target.value })
+                    }
+                    placeholder="100"
+                    min="1"
+                    className="w-full p-3 pr-16 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                    required
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">
+                    POIN
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                  Deskripsi (Opsional)
+                </label>
+                <textarea
+                  value={rewardForm.description}
+                  onChange={(e) => setRewardForm({ ...rewardForm, description: e.target.value })}
+                  placeholder="Jelaskan detail reward..."
+                  className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {createMutation.isPending ? 'Menyimpan...' : 'Tambah ke Katalog'}
+            </button>
+          </form>
+        </div>
+
+        {/* Reward Catalog */}
+        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+          <div className="bg-slate-800 p-6 text-white">
+            <h3 className="text-xl font-bold flex items-center gap-2">
+              <TrendingUp className="w-6 h-6" />
+              Katalog Reward
+            </h3>
+            <p className="text-sm text-slate-300 mt-1">
+              Daftar hadiah yang dapat ditukar pelanggan
+            </p>
+          </div>
+
+          <div className="p-6">
+            {activeRewards.length > 0 ? (
+              <div className="space-y-4">
+                {activeRewards.map((reward) => {
+                  const status = getStatus(reward.start_date, reward.end_date);
+                  return (
+                    <div
+                      key={reward.id}
+                      className="p-5 border border-slate-200 rounded-2xl bg-slate-50/30 hover:bg-white transition-all hover:shadow-md"
+                    >
+                      <div className="flex justify-between items-start gap-4">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-slate-800 text-lg truncate">
+                            {reward.name}
+                          </p>
+                          {reward.description && (
+                            <p className="text-sm text-slate-600 mt-1 line-clamp-2">
+                              {reward.description}
+                            </p>
+                          )}
+                          <div className="mt-2 flex items-center gap-2">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.color}`}
+                            >
+                              {status.text}
+                            </span>
+                            {reward.start_date && reward.end_date && (
+                              <span className="text-[9px] text-slate-400 flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {new Date(reward.start_date).toLocaleDateString('id-ID', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                })}
+                                {' - '}
+                                {new Date(reward.end_date).toLocaleDateString('id-ID', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right flex flex-col items-end gap-2 ml-4">
+                          <div className="bg-white px-4 py-2 rounded-xl border border-emerald-100 text-center shadow-sm">
+                            <span className="block text-2xl font-black text-emerald-600 leading-none">
+                              {reward.points_required}
+                            </span>
+                            <span className="text-[8px] font-bold text-emerald-400 uppercase tracking-wider">
+                              Poin
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => handleDelete(reward.id)}
+                            disabled={deleteMutation.isPending}
+                            className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            Hapus
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Gift className="w-8 h-8 text-slate-400" />
+                </div>
+                <p className="text-slate-500 font-semibold">Belum ada reward</p>
+                <p className="text-sm text-slate-400 mt-2">
+                  Tambahkan reward pertama untuk memulai program loyalitas
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Info Cards - Only for Rewards Tab */}
+      {activeTab === 'rewards' && (
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 text-white shadow-xl">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h4 className="text-lg font-bold">Tips Program Loyalitas</h4>
+              <p className="text-sm text-indigo-100 mt-1">
+                Buat program yang menarik dan mudah dipahami
+              </p>
+            </div>
+            <div className="bg-white/20 p-2 rounded-xl">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+          </div>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Berikan reward yang beragam dengan poin berbeda</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Update katalog secara berkala untuk menjaga minat pelanggan</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Pastikan reward mudah ditukar dan bernilai untuk pelanggan</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xl">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h4 className="text-lg font-bold text-slate-800">Statistik Reward</h4>
+              <p className="text-sm text-slate-500 mt-1">Ringkasan program loyalitas Anda</p>
+            </div>
+            <div className="bg-emerald-50 p-2 rounded-xl">
+              <Gift className="w-5 h-5 text-emerald-600" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-slate-50 p-4 rounded-2xl">
+              <p className="text-[10px] font-black text-slate-400 uppercase">Total Reward</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{activeRewards.length}</p>
+            </div>
+            <div className="bg-emerald-50 p-4 rounded-2xl">
+              <p className="text-[10px] font-black text-emerald-400 uppercase">Status Aktif</p>
+              <p className="text-2xl font-black text-emerald-600 mt-1">
+                {
+                  activeRewards.filter((r) => getStatus(r.start_date, r.end_date).text === 'Aktif')
+                    .length
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Point Rules Tab Content */}
+      {activeTab === 'rules' && (
+      <div className="grid lg:grid-cols-2 gap-8">
+        {/* Add Point Rule Form */}
+        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+          <div className="bg-indigo-600 p-6 text-white">
+            <h3 className="text-xl font-bold flex items-center gap-2">
+              <TrendingUp className="w-6 h-6" />
+              Buat Aturan Poin Baru
+            </h3>
+            <p className="text-sm text-indigo-100 mt-1">
+              Tentukan cara pelanggan mendapat poin dari transaksi
+            </p>
+          </div>
+
+          <form onSubmit={handleAddPointRule} className="p-6">
+            <div className="space-y-4 mb-6 bg-indigo-50 p-5 rounded-2xl border border-indigo-100">
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                  Deskripsi Aturan
+                </label>
+                <input
+                  type="text"
+                  value={pointRuleForm.description}
+                  onChange={(e) => setPointRuleForm({ ...pointRuleForm, description: e.target.value })}
+                  placeholder="Contoh: Bonus 2x Point untuk transaksi di atas Rp 50.000"
+                  className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                  required
+                />
+                <p className="text-xs text-slate-500 mt-2">
+                  * Jelaskan kondisi dan bonus yang diberikan
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                  Multiplier Poin
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    value={pointRuleForm.multiplier}
+                    onChange={(e) => setPointRuleForm({ ...pointRuleForm, multiplier: e.target.value })}
+                    placeholder="1"
+                    min="1"
+                    step="0.1"
+                    className="w-full p-3 pr-16 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                    required
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">
+                    TIMES
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">
+                  * 1 = normal, 2 = 2x poin, 3 = 3x poin, dst.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                    Tanggal Mulai
+                  </label>
+                  <input
+                    type="date"
+                    value={pointRuleForm.startDate}
+                    onChange={(e) => setPointRuleForm({ ...pointRuleForm, startDate: e.target.value })}
+                    className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-slate-400 uppercase mb-2">
+                    Tanggal Selesai
+                  </label>
+                  <input
+                    type="date"
+                    value={pointRuleForm.endDate}
+                    onChange={(e) => setPointRuleForm({ ...pointRuleForm, endDate: e.target.value })}
+                    className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200"
+            >
+              Tambah Aturan Poin
+            </button>
+          </form>
+        </div>
+
+        {/* Point Rules List */}
+        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+          <div className="bg-slate-800 p-6 text-white">
+            <h3 className="text-xl font-bold flex items-center gap-2">
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              Aturan Poin Aktif
+            </h3>
+            <p className="text-sm text-slate-300 mt-1">
+              Daftar aturan yang sedang berjalan untuk kasir
+            </p>
+          </div>
+
+          <div className="p-6">
+            {pointRules.length > 0 ? (
+              <div className="space-y-4">
+                {pointRules.map((rule) => (
+                  <div
+                    key={rule.id}
+                    className="p-5 border border-slate-200 rounded-2xl bg-slate-50/30 hover:bg-white transition-all hover:shadow-md"
+                  >
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-slate-800 text-sm">
+                          {rule.description}
+                        </p>
+                        <div className="mt-2 flex items-center gap-2 flex-wrap">
+                          <span className="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-700 border border-indigo-200">
+                            {rule.multiplier}x Multiplier
+                          </span>
+                          {rule.startDate && rule.endDate && (
+                            <span className="text-xs text-slate-400 flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {new Date(rule.startDate).toLocaleDateString('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                              })}
+                              {' - '}
+                              {new Date(rule.endDate).toLocaleDateString('id-ID', {
+                                day: '2-digit',
+                                month: 'short',
+                              })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => handleDeletePointRule(rule.id)}
+                        className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Hapus
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <TrendingUp className="w-8 h-8 text-slate-400" />
+                </div>
+                <p className="text-slate-500 font-semibold">Belum ada aturan poin</p>
+                <p className="text-sm text-slate-400 mt-2">
+                  Tambahkan aturan poin pertama untuk memberikan bonus kepada pelanggan
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      )}
+    </div>
+  );
+}

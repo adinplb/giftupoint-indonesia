@@ -66,8 +66,8 @@ class Token(BaseModel):
 
 class StoreBase(BaseModel):
     name: str
-    address: Optional[str] = ""
-    phone_number: Optional[str] = ""
+    address: str
+    phone_number: str
     is_active: bool = True
 
 
@@ -112,20 +112,15 @@ class MerchantMembership(BaseModel):
     Multi-Card Feature: Customer membership in a specific merchant
     One customer can have multiple memberships (one per merchant)
     """
-    store_id: str  # Store ID
-    owner_id: str  # Owner/Merchant ID
+    merchant_id: str  # owner_id
+    merchant_name: str  # Business name
+    store_id: str  # Primary store ID
+    store_name: str  # Store name
     points: int = 0  # Points with this merchant
     tier: CustomerTier = CustomerTier.BRONZE
-    total_visits: int = 0
+    transactions_count: int = 0
     total_spent: int = 0
-    joined_at: Optional[datetime] = None
-
-    # Optional fields (populated when needed)
-    merchant_id: Optional[str] = None  # Alias for owner_id
-    merchant_name: Optional[str] = None  # Business name (populated from store/owner)
-    store_name: Optional[str] = None  # Store name (populated from store)
-    transactions_count: Optional[int] = 0
-    joined_date: Optional[datetime] = None  # Alias for joined_at
+    joined_date: datetime
     last_visit: Optional[datetime] = None
 
     class Config:
@@ -133,11 +128,7 @@ class MerchantMembership(BaseModel):
 
 
 class CustomerBase(BaseModel):
-    whatsapp_number: str = Field(
-        ..., 
-        pattern=r'^\+?[1-9]\d{9,14}$',
-        description="Customer WhatsApp number with country code (10-15 digits), e.g., 6281234567890"
-    )
+    whatsapp_number: str = Field(..., description="Customer WhatsApp number with country code")
     full_name: str
     email: Optional[EmailStr] = None
     is_active: bool = True
@@ -145,8 +136,6 @@ class CustomerBase(BaseModel):
 
 class CustomerCreate(CustomerBase):
     store_id: str  # First store where customer registered
-    initial_points: Optional[int] = None  # Welcome bonus points
-    points_description: Optional[str] = None  # Description for the points transaction
 
 
 class CustomerUpdate(BaseModel):
@@ -163,10 +152,10 @@ class CustomerResponse(CustomerBase):
     total_spent: int = 0  # Total amount spent (IDR)
     last_visit: Optional[datetime] = None  # Last transaction date
     segment: CustomerSegment = CustomerSegment.NEW  # Auto-calculated
-    total_cards: int = 1  # Number of merchant cards (memberships), default 1 for backward compatibility
+    total_cards: int = 0  # Number of merchant cards (memberships)
     memberships: List[MerchantMembership] = []  # Multi-card feature: All merchant cards
-    created_at: Optional[datetime] = None  # Made optional for backward compatibility
-    updated_at: Optional[datetime] = None  # Made optional for backward compatibility
+    created_at: datetime
+    updated_at: datetime
 
     class Config:
         from_attributes = True
@@ -238,7 +227,7 @@ class PointRuleResponse(PointRuleBase):
 # ============= TRANSACTION SCHEMAS =============
 
 class TransactionBase(BaseModel):
-    transaction_amount: int = Field(..., ge=0, description="Transaction amount in IDR (0 for manual adjustments)")
+    transaction_amount: int = Field(..., gt=0, description="Transaction amount in IDR")
     points_earned: int = Field(..., description="Points earned from this transaction")
     transaction_type: TransactionType
     description: Optional[str] = None

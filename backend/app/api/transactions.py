@@ -1,12 +1,9 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
-import logging
 from ..models.schemas import TransactionCreate, TransactionCreateManual, TransactionResponse
 from ..core.security import get_current_user, require_role
-from ..services.mongodb import db
+from ..services.database import db
 from ..services.whatsapp import whatsapp_service
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
@@ -169,22 +166,18 @@ async def create_manual_transaction(
     updated_customer = db.get("customers", transaction_data.customer_id)
 
     # Send WhatsApp notification for earned points
-    logger.info(f"🎯 Manual transaction created: type={transaction_data.transaction_type}, points={transaction_data.points_earned}")
-    
     if transaction_data.transaction_type == "earn" and transaction_data.points_earned > 0:
         try:
-            logger.info(f"📤 Sending points notification to {customer['whatsapp_number']}")
-            result = await whatsapp_service.send_points_notification(
+            await whatsapp_service.send_points_notification(
                 customer_whatsapp=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
                 points_earned=transaction_data.points_earned,
                 total_points=updated_customer["total_points"],
                 store_name=store["name"]
             )
-            logger.info(f"📬 WhatsApp result: {result}")
         except Exception as e:
             # Log error but don't fail transaction creation
-            logger.error(f"❌ Failed to send points notification: {str(e)}")
+            print(f"Failed to send points notification: {str(e)}")
 
     return TransactionResponse(**created_transaction)
 

@@ -4,53 +4,35 @@ import os
 
 
 class Settings(BaseSettings):
-    # Application
+    # Application Configuration
     APP_NAME: str = "GiftuPoint"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     SECRET_KEY: str
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database - MongoDB
-    MONGODB_URL: str = "mongodb://localhost:27017"
+    # MongoDB Database Configuration
+    MONGODB_URI: str = "mongodb://localhost:27017/giftupoint"
     MONGODB_DATABASE: str = "giftupoint"
 
-    # WhatsApp - Twilio Business API
+    # Twilio WhatsApp Business API
+    # Get credentials from: https://console.twilio.com
     # GiftuPoint WhatsApp: +6285123342224 (BRIDGE for multi-tenant)
-    TWILIO_ACCOUNT_SID: str | None = None  # From Twilio Console
-    TWILIO_AUTH_TOKEN: str | None = None  # From Twilio Console
-    TWILIO_WHATSAPP_NUMBER: str = "+6285123342224"  # Your Twilio WhatsApp number
-    TWILIO_WEBHOOK_URL: str | None = None  # Your webhook URL
+    TWILIO_ACCOUNT_SID: str
+    TWILIO_AUTH_TOKEN: str
+    TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+6285123342224"
+    TWILIO_WEBHOOK_URL: str | None = None
 
-    # Twilio Template Content SIDs (from Twilio Content API)
-    TWILIO_TEMPLATE_WELCOME_CAROUSEL: str | None = None  # HXxxxxx
-    TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION: str | None = None  # HXxxxxx
-    TWILIO_TEMPLATE_VOUCHER_DELIVERY: str | None = None  # HXxxxxx
-    TWILIO_TEMPLATE_PROMOTIONAL_OFFER: str | None = None  # HXxxxxx
+    # Twilio Content Template SIDs (from Twilio Console)
+    # UTILITY Category - untuk informasi transaksional
+    TWILIO_TEMPLATE_WELCOME: str | None = None  # HXxxxxx - Welcome new customer
+    TWILIO_TEMPLATE_REWARDS: str | None = None  # HXxxxxx - Rewards catalog per merchant
+    TWILIO_TEMPLATE_DEACTIVATION: str | None = None  # HXxxxxx - Membership deactivation notice
 
-    # Legacy Meta API support (for backward compatibility during migration)
-    META_ACCESS_TOKEN: str | None = None  # From Meta Developer Dashboard
-    META_PHONE_NUMBER_ID: str | None = None  # From WhatsApp Business API
-    META_BUSINESS_ACCOUNT_ID: str | None = None
-    META_VERIFY_TOKEN: str | None = None  # For webhook verification
-    META_GRAPH_API_VERSION: str = "v21.0"  # Latest stable version
-    META_WEBHOOK_URL: str | None = None  # Your webhook URL
-
-    # Provider selection (twilio or meta)
-    WHATSAPP_PROVIDER: str = "twilio"  # Options: "twilio", "meta"
-
-    # Cloud Storage (local storage for Docker Swarm)
-    STORAGE_BUCKET_NAME: str = "giftupoint-images"
-    LOCAL_STORAGE_PATH: str = "/app/uploads"
-
-    # AI Integration (OpenAI for notifications)
-    OPENAI_API_KEY: str | None = None
-    AI_MODEL: str = "gpt-3.5-turbo"  # Default model for cost efficiency
-
-    # CORS
+    # CORS Configuration
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
 
-    # JWT
+    # JWT Security
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     ALGORITHM: str = "HS256"
@@ -58,14 +40,6 @@ class Settings(BaseSettings):
     # Pagination
     DEFAULT_PAGE_SIZE: int = 20
     MAX_PAGE_SIZE: int = 100
-
-    # Admin Configuration
-    ADMIN_WHITELIST: str = "founder@nexaops.com,cofounder@nexaops.com"
-    ADMIN_ACCESS_CODE: str = "GIFTU2025"
-
-    # Rate Limiting
-    RATE_LIMIT_LOGIN: str = "5/minute"
-    RATE_LIMIT_REGISTER: str = "3/minute"
 
     @property
     def allowed_origins_list(self) -> List[str]:

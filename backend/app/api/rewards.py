@@ -11,7 +11,7 @@ from ..models.schemas import (
     RedemptionStatus
 )
 from ..core.security import get_current_user, require_role
-from ..services.mongodb import db
+from ..services.database import db
 from ..services.whatsapp import whatsapp_service
 from ..utils.qrcode_generator import generate_qr_code_base64
 from datetime import datetime

@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Depends, Query, Background
 from typing import List, Optional
 from ..models.schemas import BroadcastCreate, BroadcastResponse
 from ..core.security import get_current_user, require_role
-from ..services.mongodb import db
+from ..services.database import db
 from ..services.whatsapp import whatsapp_service
 
 router = APIRouter(prefix="/broadcasts", tags=["Broadcasts"])

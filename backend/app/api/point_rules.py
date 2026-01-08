@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from typing import List, Optional
 from ..models.schemas import PointRuleCreate, PointRuleUpdate, PointRuleResponse
 from ..core.security import get_current_user, require_role
-from ..services.mongodb import db
+from ..services.database import db
 
 router = APIRouter(prefix="/point-rules", tags=["Point Rules"])
 

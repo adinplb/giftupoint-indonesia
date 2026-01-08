@@ -5,20 +5,24 @@ const useAuthStore = create((set) => ({
   user: JSON.parse(localStorage.getItem('user')) || null,
   token: localStorage.getItem('token') || null,
   isAuthenticated: !!localStorage.getItem('token'),
-  accessCode: null,
+  accessCode: localStorage.getItem('accessCode') || null,
 
   login: async (credentials) => {
     try {
       const response = await authAPI.login(credentials);
-      const { access_token, user } = response.data;
+      const { access_token, user, access_code } = response.data;
 
       localStorage.setItem('token', access_token);
       localStorage.setItem('user', JSON.stringify(user));
+      if (access_code) {
+        localStorage.setItem('accessCode', access_code);
+      }
 
       set({
         user,
         token: access_token,
         isAuthenticated: true,
+        accessCode: access_code || null,
       });
 
       return { success: true };
@@ -94,6 +98,33 @@ const useAuthStore = create((set) => ({
       return {
         success: false,
         error: error.response?.data?.detail || 'Registration failed',
+      };
+    }
+  },
+
+  loginCashierByToken: async (accessCode) => {
+    try {
+      const response = await registrationAPI.loginCashierByToken(accessCode);
+      const { access_token, user, access_code } = response.data;
+
+      localStorage.setItem('token', access_token);
+      localStorage.setItem('user', JSON.stringify(user));
+      if (access_code) {
+        localStorage.setItem('accessCode', access_code);
+      }
+
+      set({
+        user,
+        token: access_token,
+        isAuthenticated: true,
+        accessCode: access_code || null,
+      });
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.detail || 'Token tidak valid',
       };
     }
   },

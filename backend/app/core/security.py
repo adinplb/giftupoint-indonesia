@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta
 from typing import Any, Union
-import uuid
 from jose import jwt, JWTError
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status
@@ -11,28 +10,16 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer()
 
 
-def create_access_token(
-    subject: Union[str, Any], 
-    role: str = None,
-    expires_delta: timedelta = None
-) -> str:
-    """Create JWT access token with enhanced claims"""
-    now = datetime.utcnow()
+def create_access_token(subject: Union[str, Any], expires_delta: timedelta = None) -> str:
+    """Create JWT access token"""
     if expires_delta:
-        expire = now + expires_delta
+        expire = datetime.utcnow() + expires_delta
     else:
-        expire = now + timedelta(
+        expire = datetime.utcnow() + timedelta(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
 
-    to_encode = {
-        "exp": expire,
-        "iat": now,
-        "sub": str(subject),
-        "jti": str(uuid.uuid4()),  # Unique token ID
-        "role": role,
-        "type": "access"
-    }
+    to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 

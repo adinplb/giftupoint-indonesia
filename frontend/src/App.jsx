@@ -6,18 +6,10 @@ import LandingPage from './pages/LandingPage';
 import GetStarted from './pages/GetStarted';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
-import Stores from './pages/Stores';
-import Customers from './pages/Customers';
-import Transactions from './pages/Transactions';
-import Rewards from './pages/Rewards';
-import Broadcasts from './pages/Broadcasts';
-
-// Layout
-import Layout from './components/Layout';
 
 function PrivateRoute({ children }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return isAuthenticated ? children : <Navigate to="/get-started" />;
+  return isAuthenticated ? children : <Navigate to="/login" />;
 }
 
 function App() {
@@ -34,17 +26,10 @@ function App() {
           path="/dashboard"
           element={
             <PrivateRoute>
-              <Layout />
+              <Dashboard />
             </PrivateRoute>
           }
-        >
-          <Route index element={<Dashboard />} />
-          <Route path="stores" element={<Stores />} />
-          <Route path="customers" element={<Customers />} />
-          <Route path="transactions" element={<Transactions />} />
-          <Route path="rewards" element={<Rewards />} />
-          <Route path="broadcasts" element={<Broadcasts />} />
-        </Route>
+        />
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
