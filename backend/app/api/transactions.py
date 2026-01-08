@@ -20,7 +20,7 @@ async def create_transaction(
     """
 
     # Verify customer exists and is active
-    customer = db.get("customers", transaction_data.customer_id)
+    customer = await db.get("customers", transaction_data.customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -35,7 +35,7 @@ async def create_transaction(
         )
 
     # Verify store exists
-    store = db.get("stores", transaction_data.store_id)
+    store = await db.get("stores", transaction_data.store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -51,7 +51,7 @@ async def create_transaction(
                 detail="Access denied"
             )
     else:
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != transaction_data.store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -60,7 +60,7 @@ async def create_transaction(
 
     # Calculate points based on transaction amount, rules, and customer tier
     # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x)
-    points_earned, applied_rule_id = db.calculate_points_from_transaction(
+    points_earned, applied_rule_id = await db.calculate_points_from_transaction(
         transaction_amount=transaction_data.transaction_amount,
         store_id=transaction_data.store_id,
         owner_id=owner_id,
@@ -79,13 +79,13 @@ async def create_transaction(
         "created_by": current_user["user_id"]
     }
 
-    transaction_id = db.create_transaction(transaction_dict)
-    created_transaction = db.get("transactions", transaction_id)
+    transaction_id = await db.create_transaction(transaction_dict)
+    created_transaction = await db.get("transactions", transaction_id)
     created_transaction["customer_name"] = customer["full_name"]
 
     # Calculate and create 2% transaction fee
-    fee_amount = db.calculate_transaction_fee(transaction_data.transaction_amount)
-    db.create_transaction_fee(
+    fee_amount = await db.calculate_transaction_fee(transaction_data.transaction_amount)
+    await db.create_transaction_fee(
         transaction_id=transaction_id,
         transaction_amount=transaction_data.transaction_amount,
         owner_id=owner_id,
@@ -94,7 +94,7 @@ async def create_transaction(
     created_transaction["fee_amount"] = fee_amount
 
     # Get updated customer
-    updated_customer = db.get("customers", transaction_data.customer_id)
+    updated_customer = await db.get("customers", transaction_data.customer_id)
 
     # Send WhatsApp notification for earned points
     if points_earned > 0:
@@ -124,7 +124,7 @@ async def create_manual_transaction(
     """
 
     # Verify customer exists
-    customer = db.get("customers", transaction_data.customer_id)
+    customer = await db.get("customers", transaction_data.customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -132,7 +132,7 @@ async def create_manual_transaction(
         )
 
     # Verify store exists
-    store = db.get("stores", transaction_data.store_id)
+    store = await db.get("stores", transaction_data.store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -158,12 +158,12 @@ async def create_manual_transaction(
         "created_by": current_user["user_id"]
     }
 
-    transaction_id = db.create_transaction(transaction_dict)
-    created_transaction = db.get("transactions", transaction_id)
+    transaction_id = await db.create_transaction(transaction_dict)
+    created_transaction = await db.get("transactions", transaction_id)
     created_transaction["customer_name"] = customer["full_name"]
 
     # Get updated customer to get latest total_points
-    updated_customer = db.get("customers", transaction_data.customer_id)
+    updated_customer = await db.get("customers", transaction_data.customer_id)
 
     # Send WhatsApp notification for earned points
     if transaction_data.transaction_type == "earn" and transaction_data.points_earned > 0:
@@ -199,7 +199,7 @@ async def get_transactions(
 
     if store_id:
         # Verify store access
-        store = db.get("stores", store_id)
+        store = await db.get("stores", store_id)
         if not store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -214,7 +214,7 @@ async def get_transactions(
                     detail="Access denied"
                 )
         else:
-            user = db.get("users", current_user["user_id"])
+            user = await db.get("users", current_user["user_id"])
             if not user or user.get("store_id") != store_id:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
@@ -225,11 +225,11 @@ async def get_transactions(
     else:
         # If no store_id filter, restrict based on role
         if current_user["role"] == "cashier":
-            user = db.get("users", current_user["user_id"])
+            user = await db.get("users", current_user["user_id"])
             if user and user.get("store_id"):
                 filters.append(("store_id", "==", user["store_id"]))
 
-    transactions = db.query(
+    transactions = await db.query(
         "transactions",
         filters=filters if filters else None,
         order_by="-created_at",
@@ -246,7 +246,7 @@ async def get_transaction(
 ):
     """Get transaction by ID"""
 
-    transaction = db.get("transactions", transaction_id)
+    transaction = await db.get("transactions", transaction_id)
     if not transaction:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -254,7 +254,7 @@ async def get_transaction(
         )
 
     # Verify access
-    store = db.get("stores", transaction["store_id"])
+    store = await db.get("stores", transaction["store_id"])
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -268,7 +268,7 @@ async def get_transaction(
                 detail="Access denied"
             )
     else:
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != transaction["store_id"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -287,13 +287,13 @@ async def get_customer_transaction_history(
 ):
     """Get transaction history for a specific customer"""
 
-    customer = db.get("customers", customer_id)
+    customer = await db.get("customers", customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Customer not found"
         )
 
-    transactions = db.get_customer_transactions(customer_id, store_id, limit)
+    transactions = await db.get_customer_transactions(customer_id, store_id, limit)
 
     return [TransactionResponse(**transaction) for transaction in transactions]

@@ -30,7 +30,7 @@ async def create_reward(
 
     # If store_id is provided, verify it belongs to the owner
     if reward_data.store_id:
-        store = db.get("stores", reward_data.store_id)
+        store = await db.get("stores", reward_data.store_id)
         if not store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -46,8 +46,8 @@ async def create_reward(
     reward_dict = reward_data.model_dump()
     reward_dict["owner_id"] = current_user["user_id"]
 
-    reward_id = db.create("rewards", reward_dict)
-    created_reward = db.get("rewards", reward_id)
+    reward_id = await db.create("rewards", reward_dict)
+    created_reward = await db.get("rewards", reward_id)
 
     return RewardResponse(**created_reward)
 
@@ -67,10 +67,10 @@ async def get_rewards(
 
     if store_id:
         # Get store-specific + global rewards
-        rewards = db.get_rewards_for_store(store_id, current_user["user_id"])
+        rewards = await db.get_rewards_for_store(store_id, current_user["user_id"])
     else:
         # Get all rewards for owner
-        rewards = db.query("rewards", filters=filters)
+        rewards = await db.query("rewards", filters=filters)
 
     return [RewardResponse(**reward) for reward in rewards]
 
@@ -82,7 +82,7 @@ async def get_reward(
 ):
     """Get reward by ID"""
 
-    reward = db.get("rewards", reward_id)
+    reward = await db.get("rewards", reward_id)
     if not reward:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -107,7 +107,7 @@ async def update_reward(
 ):
     """Update reward (Owner only)"""
 
-    reward = db.get("rewards", reward_id)
+    reward = await db.get("rewards", reward_id)
     if not reward:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -123,9 +123,9 @@ async def update_reward(
 
     # Update reward
     update_dict = reward_data.model_dump(exclude_unset=True)
-    db.update("rewards", reward_id, update_dict)
+    await db.update("rewards", reward_id, update_dict)
 
-    updated_reward = db.get("rewards", reward_id)
+    updated_reward = await db.get("rewards", reward_id)
     return RewardResponse(**updated_reward)
 
 
@@ -136,7 +136,7 @@ async def delete_reward(
 ):
     """Delete/deactivate reward (Owner only)"""
 
-    reward = db.get("rewards", reward_id)
+    reward = await db.get("rewards", reward_id)
     if not reward:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -151,7 +151,7 @@ async def delete_reward(
         )
 
     # Soft delete by setting is_active to False
-    db.update("rewards", reward_id, {"is_active": False})
+    await db.update("rewards", reward_id, {"is_active": False})
 
     return None
 
@@ -166,7 +166,7 @@ async def create_redemption(
     """Create a new redemption request"""
 
     # Verify customer exists and is active
-    customer = db.get("customers", redemption_data.customer_id)
+    customer = await db.get("customers", redemption_data.customer_id)
     if not customer:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -181,7 +181,7 @@ async def create_redemption(
         )
 
     # Verify reward exists and is active
-    reward = db.get("rewards", redemption_data.reward_id)
+    reward = await db.get("rewards", redemption_data.reward_id)
     if not reward:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -202,7 +202,7 @@ async def create_redemption(
         )
 
     # Verify store access
-    store = db.get("stores", redemption_data.store_id)
+    store = await db.get("stores", redemption_data.store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -217,7 +217,7 @@ async def create_redemption(
                 detail="Access denied"
             )
     else:
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != redemption_data.store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -246,7 +246,7 @@ async def create_redemption(
         "approved_at": datetime.utcnow()
     }
 
-    redemption_id = db.create_redemption(redemption_dict)
+    redemption_id = await db.create_redemption(redemption_dict)
 
     if not redemption_id:
         raise HTTPException(
@@ -256,12 +256,12 @@ async def create_redemption(
 
     # Update reward stock if applicable
     if reward.get("stock") is not None:
-        db.update("rewards", redemption_data.reward_id, {"stock": reward["stock"] - 1})
+        await db.update("rewards", redemption_data.reward_id, {"stock": reward["stock"] - 1})
 
-    created_redemption = db.get("redemptions", redemption_id)
+    created_redemption = await db.get("redemptions", redemption_id)
 
     # Get updated customer points
-    updated_customer = db.get("customers", redemption_data.customer_id)
+    updated_customer = await db.get("customers", redemption_data.customer_id)
 
     # Generate QR code for the redemption code
     created_redemption["qr_code_data_url"] = generate_qr_code_base64(
@@ -304,11 +304,11 @@ async def get_redemptions(
         filters.append(("store_id", "==", store_id))
     elif current_user["role"] == "cashier":
         # Cashier can only see their store's redemptions
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if user and user.get("store_id"):
             filters.append(("store_id", "==", user["store_id"]))
 
-    redemptions = db.query(
+    redemptions = await db.query(
         "redemptions",
         filters=filters if filters else None,
         order_by="-created_at",
@@ -331,7 +331,7 @@ async def get_redemption(
 ):
     """Get redemption by ID"""
 
-    redemption = db.get("redemptions", redemption_id)
+    redemption = await db.get("redemptions", redemption_id)
     if not redemption:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -354,7 +354,7 @@ async def update_redemption_status(
 ):
     """Update redemption status"""
 
-    redemption = db.get("redemptions", redemption_id)
+    redemption = await db.get("redemptions", redemption_id)
     if not redemption:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -367,9 +367,9 @@ async def update_redemption_status(
         update_dict["approved_by"] = current_user["user_id"]
         update_dict["approved_at"] = datetime.utcnow()
 
-    db.update("redemptions", redemption_id, update_dict)
+    await db.update("redemptions", redemption_id, update_dict)
 
-    updated_redemption = db.get("redemptions", redemption_id)
+    updated_redemption = await db.get("redemptions", redemption_id)
 
     # Add QR code
     updated_redemption["qr_code_data_url"] = generate_qr_code_base64(
@@ -390,7 +390,7 @@ async def validate_and_complete_redemption(
     """
 
     # Verify store access
-    store = db.get("stores", validation_data.store_id)
+    store = await db.get("stores", validation_data.store_id)
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -405,7 +405,7 @@ async def validate_and_complete_redemption(
                 detail="Access denied"
             )
     else:
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != validation_data.store_id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -413,7 +413,7 @@ async def validate_and_complete_redemption(
             )
 
     # Validate redemption code
-    redemption = db.validate_redemption_code(
+    redemption = await db.validate_redemption_code(
         redemption_code=validation_data.redemption_code,
         store_id=validation_data.store_id
     )
@@ -425,10 +425,10 @@ async def validate_and_complete_redemption(
         )
 
     # Complete the redemption
-    db.complete_redemption(redemption["id"], current_user["user_id"])
+    await db.complete_redemption(redemption["id"], current_user["user_id"])
 
     # Get updated redemption
-    completed_redemption = db.get("redemptions", redemption["id"])
+    completed_redemption = await db.get("redemptions", redemption["id"])
 
     # Add QR code
     completed_redemption["qr_code_data_url"] = generate_qr_code_base64(

@@ -60,6 +60,7 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+    access_code: Optional[str] = None
 
 
 # ============= STORE SCHEMAS =============
@@ -135,8 +136,8 @@ class MerchantMembership(BaseModel):
 class CustomerBase(BaseModel):
     whatsapp_number: str = Field(
         ..., 
-        pattern=r'^\+?[1-9]\d{9,14}$',
-        description="Customer WhatsApp number with country code (10-15 digits), e.g., 6281234567890"
+        pattern=r'^62[0-9]{9,12}$',
+        description="Indonesian WhatsApp number starting with 62, e.g., 6281234567890 (62 + 9-12 digits)"
     )
     full_name: str
     email: Optional[EmailStr] = None

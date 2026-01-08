@@ -16,7 +16,7 @@ async def create_point_rule(
 
     # If store_id is provided, verify it belongs to the owner
     if rule_data.store_id:
-        store = db.get("stores", rule_data.store_id)
+        store = await db.get("stores", rule_data.store_id)
         if not store:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -32,8 +32,8 @@ async def create_point_rule(
     rule_dict = rule_data.model_dump()
     rule_dict["owner_id"] = current_user["user_id"]
 
-    rule_id = db.create("point_rules", rule_dict)
-    created_rule = db.get("point_rules", rule_id)
+    rule_id = await db.create("point_rules", rule_dict)
+    created_rule = await db.get("point_rules", rule_id)
 
     return PointRuleResponse(**created_rule)
 
@@ -51,7 +51,7 @@ async def get_point_rules(
         owner_id = current_user["user_id"]
     else:
         # Cashier - get owner_id from their user record
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         owner_id = user.get("owner_id") if user else None
 
     if not owner_id:
@@ -64,10 +64,10 @@ async def get_point_rules(
 
     if store_id:
         # Get store-specific + global rules
-        rules = db.get_point_rules_for_store(store_id, owner_id)
+        rules = await db.get_point_rules_for_store(store_id, owner_id)
     else:
         # Get all rules for owner
-        rules = db.query("point_rules", filters=filters, order_by="-priority")
+        rules = await db.query("point_rules", filters=filters, order_by="-priority")
 
     return [PointRuleResponse(**rule) for rule in rules]
 
@@ -79,7 +79,7 @@ async def get_point_rule(
 ):
     """Get point rule by ID"""
 
-    rule = db.get("point_rules", rule_id)
+    rule = await db.get("point_rules", rule_id)
     if not rule:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -95,7 +95,7 @@ async def get_point_rule(
             )
     else:
         # Cashier - verify owner
-        user = db.get("users", current_user["user_id"])
+        user = await db.get("users", current_user["user_id"])
         if not user or user.get("owner_id") != rule["owner_id"]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -113,7 +113,7 @@ async def update_point_rule(
 ):
     """Update point rule (Owner only)"""
 
-    rule = db.get("point_rules", rule_id)
+    rule = await db.get("point_rules", rule_id)
     if not rule:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -129,9 +129,9 @@ async def update_point_rule(
 
     # Update rule
     update_dict = rule_data.model_dump(exclude_unset=True)
-    db.update("point_rules", rule_id, update_dict)
+    await db.update("point_rules", rule_id, update_dict)
 
-    updated_rule = db.get("point_rules", rule_id)
+    updated_rule = await db.get("point_rules", rule_id)
     return PointRuleResponse(**updated_rule)
 
 
@@ -142,7 +142,7 @@ async def delete_point_rule(
 ):
     """Delete/deactivate point rule (Owner only)"""
 
-    rule = db.get("point_rules", rule_id)
+    rule = await db.get("point_rules", rule_id)
     if not rule:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -157,6 +157,6 @@ async def delete_point_rule(
         )
 
     # Soft delete by setting is_active to False
-    db.update("point_rules", rule_id, {"is_active": False})
+    await db.update("point_rules", rule_id, {"is_active": False})
 
     return None

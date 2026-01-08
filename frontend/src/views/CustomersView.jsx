@@ -4,6 +4,28 @@ import { customersAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
 
+// Helper function to format phone number to Indonesian format (62 + digits)
+const formatPhoneNumber = (phone) => {
+  // Remove any non-digit characters
+  let cleaned = phone.replace(/\D/g, '');
+  
+  // Remove leading 0 if present
+  if (cleaned.startsWith('0')) {
+    cleaned = cleaned.substring(1);
+  }
+  
+  // Remove leading 62 if user entered it (we'll add it back)
+  if (cleaned.startsWith('62')) {
+    cleaned = cleaned.substring(2);
+  }
+  
+  // Limit to 12 digits (after 62)
+  cleaned = cleaned.substring(0, 12);
+  
+  // Always prepend 62
+  return '62' + cleaned;
+};
+
 const getTierColor = (tier) => {
   switch (tier?.toUpperCase()) {
     case 'GOLD':
@@ -16,7 +38,7 @@ const getTierColor = (tier) => {
 };
 
 // Quick Add Customer Form Component
-function QuickAddCustomer({ onClose, onSuccess }) {
+function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   const [formData, setFormData] = useState({
     name: '',
     whatsapp: '',
@@ -52,7 +74,22 @@ function QuickAddCustomer({ onClose, onSuccess }) {
       toast.warning('Nama dan Nomor WhatsApp harus diisi.');
       return;
     }
-    createMutation.mutate(formData);
+    
+    if (!storeId) {
+      toast.error('Store ID tidak ditemukan. Hubungi admin.');
+      return;
+    }
+    
+    // Format phone number and prepare data for API
+    const customerData = {
+      full_name: formData.name,
+      whatsapp_number: formatPhoneNumber(formData.whatsapp),
+      store_id: storeId,
+      initial_points: formData.initial_points || 0,
+    };
+    
+    console.log('📤 Creating customer:', customerData);
+    createMutation.mutate(customerData);
   };
 
   return (
@@ -95,14 +132,25 @@ function QuickAddCustomer({ onClose, onSuccess }) {
             <label className="block text-xs font-black text-slate-400 uppercase mb-2">
               Nomor WhatsApp Aktif
             </label>
-            <input
-              type="tel"
-              placeholder="08123456789"
-              value={formData.whatsapp}
-              onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
-              required
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-            />
+            <div className="flex">
+              <span className="inline-flex items-center px-4 py-3 bg-slate-100 border border-r-0 border-slate-200 rounded-l-2xl text-sm font-bold text-slate-600">
+                +62
+              </span>
+              <input
+                type="tel"
+                placeholder="81234567890"
+                value={formData.whatsapp}
+                onChange={(e) => {
+                  // Only allow digits, max 12 characters
+                  const value = e.target.value.replace(/\D/g, '').substring(0, 12);
+                  setFormData({ ...formData, whatsapp: value });
+                }}
+                maxLength={12}
+                required
+                className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-r-2xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+            <p className="text-xs text-slate-400 mt-1">Masukkan 9-12 digit setelah +62</p>
           </div>
 
           <div>
@@ -147,10 +195,13 @@ function QuickAddCustomer({ onClose, onSuccess }) {
   );
 }
 
-export default function CustomersView({ customers = [], ownerId, businessName }) {
+export default function CustomersView({ customers = [], ownerId, businessName, stores = [] }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
+  
+  // Get first store's ID for creating customers
+  const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
 
   // Filter customers
   const filteredCustomers = useMemo(() => {
@@ -343,6 +394,7 @@ export default function CustomersView({ customers = [], ownerId, businessName })
           onSuccess={() => {
             // Success handled in mutation
           }}
+          storeId={storeId}
         />
       )}
     </div>

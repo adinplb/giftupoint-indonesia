@@ -67,12 +67,148 @@ class MongoDB:
         random_part = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))
         return f"{prefix}{random_part}" if prefix else random_part
     
-    def _serialize_doc(self, doc: Dict) -> Dict:
-        """Convert MongoDB document to JSON-serializable format"""
+    def _serialize_doc(self, doc: Dict, collection: str = None) -> Dict:
+        """Convert MongoDB document to JSON-serializable format and add 'id' alias"""
         if doc is None:
             return None
         if '_id' in doc:
             doc['_id'] = str(doc['_id'])
+        
+        # Add 'id' alias for Pydantic schema compatibility
+        if collection:
+            id_field = self._get_id_field(collection)
+            if id_field in doc:
+                doc['id'] = doc[id_field]
+        else:
+            # Try to infer id field from common patterns
+            for field in ['user_id', 'store_id', 'customer_id', 'transaction_id', 
+                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id']:
+                if field in doc:
+                    doc['id'] = doc[field]
+                    break
+        
+        return doc
+    
+    def _get_id_field(self, collection: str) -> str:
+        """Get the ID field name for a collection"""
+        id_fields = {
+            'users': 'user_id',
+            'stores': 'store_id',
+            'customers': 'customer_id',
+            'transactions': 'transaction_id',
+            'rewards': 'reward_id',
+            'redemptions': 'redemption_id',
+            'point_rules': 'rule_id',
+            'broadcasts': 'broadcast_id',
+            'invoices': 'invoice_id'
+        }
+        return id_fields.get(collection, 'id')
+    
+    def _get_prefix(self, collection: str) -> str:
+        """Get ID prefix for a collection"""
+        prefixes = {
+            'users': 'user_',
+            'stores': 'store_',
+            'customers': 'cust_',
+            'transactions': 'txn_',
+            'rewards': 'rwd_',
+            'redemptions': 'rdm_',
+            'point_rules': 'rule_',
+            'broadcasts': 'bcast_',
+            'invoices': 'inv_'
+        }
+        return prefixes.get(collection, '')
+    
+    # ==================== GENERIC CRUD (Firestore-compatible) ====================
+    
+    async def create(self, collection: str, data: Dict) -> str:
+        """Generic create - returns document ID"""
+        id_field = self._get_id_field(collection)
+        prefix = self._get_prefix(collection)
+        
+        data[id_field] = self._generate_id(prefix)
+        data['created_at'] = datetime.utcnow()
+        data['updated_at'] = datetime.utcnow()
+        
+        await self.db[collection].insert_one(data)
+        return data[id_field]
+    
+    async def get(self, collection: str, doc_id: str) -> Optional[Dict]:
+        """Generic get by ID"""
+        id_field = self._get_id_field(collection)
+        doc = await self.db[collection].find_one({id_field: doc_id})
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc[id_field]  # Add 'id' alias for compatibility
+        return doc
+    
+    async def update(self, collection: str, doc_id: str, update_data: Dict) -> bool:
+        """Generic update"""
+        id_field = self._get_id_field(collection)
+        update_data['updated_at'] = datetime.utcnow()
+        result = await self.db[collection].update_one(
+            {id_field: doc_id},
+            {'$set': update_data}
+        )
+        return result.modified_count > 0
+    
+    async def delete(self, collection: str, doc_id: str) -> bool:
+        """Generic delete"""
+        id_field = self._get_id_field(collection)
+        result = await self.db[collection].delete_one({id_field: doc_id})
+        return result.deleted_count > 0
+    
+    async def query(self, collection: str, filters: List = None, order_by: str = None, limit: int = 100) -> List[Dict]:
+        """Generic query with filters"""
+        query = {}
+        
+        # Convert Firestore-style filters to MongoDB
+        if filters:
+            for f in filters:
+                if isinstance(f, tuple) and len(f) == 3:
+                    field, op, value = f
+                    if op == "==":
+                        query[field] = value
+                    elif op == "!=":
+                        query[field] = {"$ne": value}
+                    elif op == ">":
+                        query[field] = {"$gt": value}
+                    elif op == ">=":
+                        query[field] = {"$gte": value}
+                    elif op == "<":
+                        query[field] = {"$lt": value}
+                    elif op == "<=":
+                        query[field] = {"$lte": value}
+                    elif op == "in":
+                        query[field] = {"$in": value}
+        
+        cursor = self.db[collection].find(query)
+        
+        # Handle sorting
+        if order_by:
+            if order_by.startswith("-"):
+                cursor = cursor.sort(order_by[1:], -1)
+            else:
+                cursor = cursor.sort(order_by, 1)
+        
+        cursor = cursor.limit(limit)
+        docs = await cursor.to_list(length=limit)
+        
+        id_field = self._get_id_field(collection)
+        result = []
+        for doc in docs:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get(id_field)  # Add 'id' alias
+            result.append(doc)
+        
+        return result
+    
+    async def get_user_by_email(self, email: str) -> Optional[Dict]:
+        """Get user by email"""
+        doc = await self.db.users.find_one({'email': email.lower()})
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('user_id')
         return doc
     
     # ==================== USERS ====================
@@ -85,17 +221,16 @@ class MongoDB:
         
         result = await self.db.users.insert_one(user_data)
         user_data['_id'] = str(result.inserted_id)
+        user_data['id'] = user_data['user_id']  # Add 'id' alias
         return user_data
-    
-    async def get_user_by_email(self, email: str) -> Optional[Dict]:
-        """Get user by email"""
-        doc = await self.db.users.find_one({'email': email.lower()})
-        return self._serialize_doc(doc)
     
     async def get_user_by_id(self, user_id: str) -> Optional[Dict]:
         """Get user by ID"""
         doc = await self.db.users.find_one({'user_id': user_id})
-        return self._serialize_doc(doc)
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('user_id')
+        return doc
     
     async def update_user(self, user_id: str, update_data: Dict) -> bool:
         """Update user data"""
@@ -119,6 +254,7 @@ class MongoDB:
         
         result = await self.db.stores.insert_one(store_data)
         store_data['_id'] = str(result.inserted_id)
+        store_data['id'] = store_data['store_id']  # Add id alias
         return store_data
     
     async def get_store_by_id(self, store_id: str) -> Optional[Dict]:
@@ -129,6 +265,11 @@ class MongoDB:
     async def get_store_by_access_code(self, access_code: str) -> Optional[Dict]:
         """Get store by access code"""
         doc = await self.db.stores.find_one({'access_code': access_code})
+        return self._serialize_doc(doc)
+    
+    async def get_store_by_name(self, name: str) -> Optional[Dict]:
+        """Get store by name (case-insensitive)"""
+        doc = await self.db.stores.find_one({'name': {'$regex': f'^{name}$', '$options': 'i'}})
         return self._serialize_doc(doc)
     
     async def get_stores_by_owner(self, owner_id: str) -> List[Dict]:
@@ -163,6 +304,7 @@ class MongoDB:
         
         result = await self.db.customers.insert_one(customer_data)
         customer_data['_id'] = str(result.inserted_id)
+        customer_data['id'] = customer_data['customer_id']  # Add id alias
         return customer_data
     
     async def get_customer_by_id(self, customer_id: str) -> Optional[Dict]:
@@ -210,6 +352,96 @@ class MongoDB:
         result = await self.db.customers.delete_one({'customer_id': customer_id})
         return result.deleted_count > 0
     
+    async def create_or_add_membership(
+        self, 
+        whatsapp_number: str, 
+        full_name: str, 
+        store_id: str, 
+        owner_id: str,
+        email: Optional[str] = None
+    ) -> tuple:
+        """
+        MULTI-CARD FEATURE: Create customer or add new membership
+        
+        Flow:
+        1. Search for existing customer by whatsapp_number
+        2. If exists → Check if already has membership for this store
+           - If has membership → raise error (already registered)
+           - If no membership → add new membership
+        3. If not exists → Create new customer with first membership
+        
+        Returns: (customer_id, is_new_customer)
+        """
+        # Search for existing customer by phone
+        existing_customer = await self.db.customers.find_one({
+            'whatsapp_number': whatsapp_number
+        })
+        
+        if existing_customer:
+            # Customer exists - check if already has membership for this store
+            memberships = existing_customer.get('memberships', [])
+            
+            # Check for existing membership at this store
+            for m in memberships:
+                if m.get('store_id') == store_id:
+                    # Already a member at this store
+                    raise ValueError(f"Customer already registered at this store")
+            
+            # Add new membership for this store
+            new_membership = {
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'joined_at': datetime.utcnow()
+            }
+            
+            await self.db.customers.update_one(
+                {'customer_id': existing_customer['customer_id']},
+                {
+                    '$push': {'memberships': new_membership},
+                    '$set': {'updated_at': datetime.utcnow()}
+                }
+            )
+            
+            return (existing_customer['customer_id'], False)
+        
+        else:
+            # New customer - create with first membership
+            customer_id = self._generate_id('cust_')
+            
+            first_membership = {
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'joined_at': datetime.utcnow()
+            }
+            
+            customer_data = {
+                'customer_id': customer_id,
+                'whatsapp_number': whatsapp_number,
+                'full_name': full_name,
+                'email': email,
+                'memberships': [first_membership],
+                # Legacy fields for backward compatibility
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'created_at': datetime.utcnow(),
+                'updated_at': datetime.utcnow()
+            }
+            
+            await self.db.customers.insert_one(customer_data)
+            
+            return (customer_id, True)
+    
+    async def get_customer_by_whatsapp(self, whatsapp_number: str) -> Optional[Dict]:
+        """Get customer by WhatsApp number (across all stores)"""
+        doc = await self.db.customers.find_one({'whatsapp_number': whatsapp_number})
+        return self._serialize_doc(doc)
+    
     # ==================== TRANSACTIONS ====================
     
     async def create_transaction(self, transaction_data: Dict) -> Dict:
@@ -219,6 +451,7 @@ class MongoDB:
         
         result = await self.db.transactions.insert_one(transaction_data)
         transaction_data['_id'] = str(result.inserted_id)
+        transaction_data['id'] = transaction_data['transaction_id']  # Add id alias
         
         if 'customer_id' in transaction_data:
             await self.db.customers.update_one(
@@ -266,6 +499,7 @@ class MongoDB:
         
         result = await self.db.rewards.insert_one(reward_data)
         reward_data['_id'] = str(result.inserted_id)
+        reward_data['id'] = reward_data['reward_id']  # Add id alias
         return reward_data
     
     async def get_reward_by_id(self, reward_id: str) -> Optional[Dict]:
@@ -306,6 +540,7 @@ class MongoDB:
         
         result = await self.db.redemptions.insert_one(redemption_data)
         redemption_data['_id'] = str(result.inserted_id)
+        redemption_data['id'] = redemption_data['redemption_id']  # Add id alias
         
         if 'customer_id' in redemption_data and 'points_used' in redemption_data:
             await self.update_customer_points(
@@ -340,6 +575,7 @@ class MongoDB:
         
         result = await self.db.point_rules.insert_one(rule_data)
         rule_data['_id'] = str(result.inserted_id)
+        rule_data['id'] = rule_data['rule_id']  # Add id alias
         return rule_data
     
     async def get_point_rules_by_store(self, store_id: str) -> List[Dict]:
@@ -372,6 +608,7 @@ class MongoDB:
         
         result = await self.db.broadcasts.insert_one(broadcast_data)
         broadcast_data['_id'] = str(result.inserted_id)
+        broadcast_data['id'] = broadcast_data['broadcast_id']  # Add id alias
         return broadcast_data
     
     async def get_broadcasts_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
@@ -399,6 +636,7 @@ class MongoDB:
         
         result = await self.db.invoices.insert_one(invoice_data)
         invoice_data['_id'] = str(result.inserted_id)
+        invoice_data['id'] = invoice_data['invoice_id']  # Add id alias
         return invoice_data
     
     async def get_invoices_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
