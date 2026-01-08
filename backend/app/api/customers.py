@@ -56,13 +56,19 @@ async def create_customer(
             )
 
     # MULTI-CARD: Create customer or add new membership
-    customer_id, is_new_customer = await db.create_or_add_membership(
-        whatsapp_number=customer_data.whatsapp_number,
-        full_name=customer_data.full_name,
-        store_id=customer_data.store_id,
-        owner_id=owner_id,
-        email=customer_data.email
-    )
+    try:
+        customer_id, is_new_customer = await db.create_or_add_membership(
+            whatsapp_number=customer_data.whatsapp_number,
+            full_name=customer_data.full_name,
+            store_id=customer_data.store_id,
+            owner_id=owner_id,
+            email=customer_data.email
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
 
     # Get updated customer data
     created_customer = await db.get("customers", customer_id)

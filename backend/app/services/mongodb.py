@@ -352,6 +352,96 @@ class MongoDB:
         result = await self.db.customers.delete_one({'customer_id': customer_id})
         return result.deleted_count > 0
     
+    async def create_or_add_membership(
+        self, 
+        whatsapp_number: str, 
+        full_name: str, 
+        store_id: str, 
+        owner_id: str,
+        email: Optional[str] = None
+    ) -> tuple:
+        """
+        MULTI-CARD FEATURE: Create customer or add new membership
+        
+        Flow:
+        1. Search for existing customer by whatsapp_number
+        2. If exists → Check if already has membership for this store
+           - If has membership → raise error (already registered)
+           - If no membership → add new membership
+        3. If not exists → Create new customer with first membership
+        
+        Returns: (customer_id, is_new_customer)
+        """
+        # Search for existing customer by phone
+        existing_customer = await self.db.customers.find_one({
+            'whatsapp_number': whatsapp_number
+        })
+        
+        if existing_customer:
+            # Customer exists - check if already has membership for this store
+            memberships = existing_customer.get('memberships', [])
+            
+            # Check for existing membership at this store
+            for m in memberships:
+                if m.get('store_id') == store_id:
+                    # Already a member at this store
+                    raise ValueError(f"Customer already registered at this store")
+            
+            # Add new membership for this store
+            new_membership = {
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'joined_at': datetime.utcnow()
+            }
+            
+            await self.db.customers.update_one(
+                {'customer_id': existing_customer['customer_id']},
+                {
+                    '$push': {'memberships': new_membership},
+                    '$set': {'updated_at': datetime.utcnow()}
+                }
+            )
+            
+            return (existing_customer['customer_id'], False)
+        
+        else:
+            # New customer - create with first membership
+            customer_id = self._generate_id('cust_')
+            
+            first_membership = {
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'joined_at': datetime.utcnow()
+            }
+            
+            customer_data = {
+                'customer_id': customer_id,
+                'whatsapp_number': whatsapp_number,
+                'full_name': full_name,
+                'email': email,
+                'memberships': [first_membership],
+                # Legacy fields for backward compatibility
+                'store_id': store_id,
+                'owner_id': owner_id,
+                'total_points': 0,
+                'total_transactions': 0,
+                'created_at': datetime.utcnow(),
+                'updated_at': datetime.utcnow()
+            }
+            
+            await self.db.customers.insert_one(customer_data)
+            
+            return (customer_id, True)
+    
+    async def get_customer_by_whatsapp(self, whatsapp_number: str) -> Optional[Dict]:
+        """Get customer by WhatsApp number (across all stores)"""
+        doc = await self.db.customers.find_one({'whatsapp_number': whatsapp_number})
+        return self._serialize_doc(doc)
+    
     # ==================== TRANSACTIONS ====================
     
     async def create_transaction(self, transaction_data: Dict) -> Dict:
