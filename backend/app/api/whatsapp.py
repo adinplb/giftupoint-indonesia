@@ -37,6 +37,100 @@ class SendDeactivationRequest(BaseModel):
     business_name: str
 
 
+class BroadcastPointRuleRequest(BaseModel):
+    store_id: str
+    business_name: str
+    rule_description: str
+    multiplier: float
+    start_date: str
+    end_date: str
+
+
+@router.post("/broadcast-point-rule", status_code=status.HTTP_200_OK)
+async def broadcast_point_rule(
+    request: BroadcastPointRuleRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Broadcast new point rule to all customers of a store (UTILITY message)
+    
+    This sends a WhatsApp message informing customers about a new point rule
+    (e.g., double points promotion).
+    """
+    
+    # Verify access
+    if current_user["role"] == "owner":
+        store = await db.get("stores", request.store_id)
+        if not store or store.get("owner_id") != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    elif current_user["role"] == "cashier":
+        user = await db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != request.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    
+    # Get all customers for this store
+    store_customers = await db.get_customers_by_store(request.store_id)
+    
+    if not store_customers:
+        return {
+            "message": "No customers found for this store",
+            "success_count": 0,
+            "total_count": 0
+        }
+    
+    # Send WhatsApp messages
+    success_count = 0
+    failed_customers = []
+    
+    # Prepare the message
+    multiplier_text = f"{int(request.multiplier)}x" if request.multiplier > 1 else "normal"
+    message = f"""🎉 *Promo Poin Spesial!*
+
+Halo dari *{request.business_name}*!
+
+📣 *{request.rule_description}*
+
+✨ Poin: *{multiplier_text}* lipat
+📅 Periode: {request.start_date} - {request.end_date}
+
+Yuk belanja dan kumpulkan poin lebih banyak! 🛍️
+
+_Pesan ini dikirim otomatis oleh GiftuPoint_"""
+    
+    for customer in store_customers:
+        phone = customer.get("phone") or customer.get("whatsapp_number")
+        if not phone:
+            continue
+            
+        try:
+            result = await whatsapp_service.send_text_message(
+                to=phone,
+                message=message
+            )
+            
+            if result:
+                success_count += 1
+            else:
+                failed_customers.append(customer.get("name", "Unknown"))
+                
+        except Exception as e:
+            logger.error(f"Failed to send point rule to {customer.get('name', 'Unknown')}: {str(e)}")
+            failed_customers.append(customer.get("name", "Unknown"))
+    
+    return {
+        "message": f"Point rule broadcast sent to {success_count}/{len(store_customers)} customers",
+        "success_count": success_count,
+        "total_count": len(store_customers),
+        "failed_customers": failed_customers if failed_customers else []
+    }
+
+
 @router.post("/broadcast-rewards", status_code=status.HTTP_200_OK)
 async def broadcast_rewards_catalog(
     request: BroadcastRewardsRequest,

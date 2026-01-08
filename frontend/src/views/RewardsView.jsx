@@ -127,6 +127,8 @@ export default function RewardsView({ rewards = [], ownerId }) {
     const updatedRules = [...pointRules, newRule];
     setPointRules(updatedRules);
     localStorage.setItem('pointRules', JSON.stringify(updatedRules));
+    
+    toast.success('Aturan poin baru berhasil ditambahkan!');
 
     // Trigger WhatsApp broadcast to all customers about new point rule
     try {
@@ -139,6 +141,7 @@ export default function RewardsView({ rewards = [], ownerId }) {
         end_date: newRule.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       });
       console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
+      toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
     } catch (error) {
       console.error('❌ Failed to send WhatsApp broadcast:', error);
       // Don't block rule creation if WhatsApp fails
