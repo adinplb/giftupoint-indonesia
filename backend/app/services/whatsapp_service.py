@@ -25,13 +25,20 @@ class WhatsAppService:
     def __init__(self):
         self.account_sid = os.getenv("TWILIO_ACCOUNT_SID")
         self.auth_token = os.getenv("TWILIO_AUTH_TOKEN")
-        self.whatsapp_number = os.getenv("TWILIO_WHATSAPP_NUMBER", "whatsapp:+6285123342224")
+        
+        # Get WhatsApp number and ensure it has whatsapp: prefix
+        raw_number = os.getenv("TWILIO_WHATSAPP_NUMBER", "+6285123342224")
+        if not raw_number.startswith("whatsapp:"):
+            self.whatsapp_number = f"whatsapp:{raw_number}"
+        else:
+            self.whatsapp_number = raw_number
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
             self.client = None
         else:
             self.client = Client(self.account_sid, self.auth_token)
+            logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
 
     def _format_whatsapp_number(self, phone: str) -> str:
         """Format phone number for WhatsApp"""
