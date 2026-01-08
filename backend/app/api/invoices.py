@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
 from ..models.schemas import MonthlyInvoice, MonthlyInvoiceResponse, TransactionFee
 from ..core.security import get_current_user, require_role
-from ..services.database import db
+from ..services.mongodb import db
 from datetime import datetime
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])

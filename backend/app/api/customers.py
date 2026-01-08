@@ -9,7 +9,7 @@ from ..models.schemas import (
     MerchantMembership
 )
 from ..core.security import get_current_user
-from ..services.database import db
+from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
