@@ -198,6 +198,68 @@ async def register_cashier(data: CashierRegistration):
     )
 
 
+@router.post("/login-cashier")
+async def login_cashier_by_token(access_code: str):
+    """
+    Login as cashier using store access code
+    - Used by existing cashiers to login with just the access code
+    - Returns access token and user info
+    """
+    
+    # Find store by access code
+    store = await db.get_store_by_access_code(access_code)
+    
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
+        )
+    
+    # Find a cashier associated with this store
+    # Query users with role=cashier and store_id matching
+    cashiers = await db.query("users", {"store_id": store["store_id"], "role": "cashier"})
+    
+    if not cashiers:
+        # No cashier found - maybe we should create a generic one or return helpful error
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tidak ada kasir terdaftar untuk toko ini. Silakan daftar sebagai kasir baru terlebih dahulu."
+        )
+    
+    # Use the first active cashier found
+    cashier = None
+    for c in cashiers:
+        if c.get("is_active", True):
+            cashier = c
+            break
+    
+    if not cashier:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Akun kasir tidak aktif. Hubungi owner."
+        )
+    
+    # Generate access token
+    access_token = create_access_token(cashier["id"])
+    
+    # Return login response with user info
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {
+            "id": cashier["id"],
+            "user_id": cashier.get("user_id", cashier["id"]),
+            "email": cashier.get("email"),
+            "full_name": cashier.get("full_name"),
+            "role": "cashier",
+            "store_id": store["store_id"],
+            "owner_id": store["owner_id"],
+            "store_name": store.get("name")
+        },
+        "access_code": access_code
+    }
+
+
 @router.post("/admin", response_model=AdminLoginResponse)
 async def admin_login(data: AdminLogin):
     """
