@@ -3,7 +3,7 @@ from typing import List, Optional
 from ..models.schemas import TransactionCreate, TransactionCreateManual, TransactionResponse
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
-from ..services.whatsapp import whatsapp_service
+from ..services.whatsapp_service import whatsapp_service
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 

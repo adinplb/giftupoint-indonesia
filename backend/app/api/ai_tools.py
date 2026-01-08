@@ -4,7 +4,7 @@ from ..models.schemas import AIMessageGenerateRequest, AIMessageGenerateResponse
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.ai_generator import ai_generator
-from ..services.whatsapp import whatsapp_service
+from ..services.whatsapp_service import whatsapp_service
 
 router = APIRouter(prefix="/ai-tools", tags=["AI Tools"])
 
