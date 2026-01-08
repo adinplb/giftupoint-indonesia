@@ -5,6 +5,24 @@ import { customersAPI, storesAPI, transactionsAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
 
+// Helper function to format phone number to international format (Indonesia)
+const formatPhoneNumber = (phone) => {
+  // Remove any non-digit characters
+  let cleaned = phone.replace(/\D/g, '');
+  
+  // If starts with 0, replace with 62 (Indonesia country code)
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.substring(1);
+  }
+  
+  // If doesn't start with country code, add 62
+  if (!cleaned.startsWith('62') && cleaned.length <= 12) {
+    cleaned = '62' + cleaned;
+  }
+  
+  return cleaned;
+};
+
 export default function Customers() {
   const [showSendPoints, setShowSendPoints] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -63,10 +81,10 @@ export default function Customers() {
 
       // New customer - create customer with initial points (single API call, single WhatsApp message)
       const customerData = {
-        whatsapp_number: data.phone_number,
+        whatsapp_number: formatPhoneNumber(data.phone_number),
         full_name: data.customer_name,
         store_id: storeId,
-        initial_points: parseInt(data.points),
+        initial_points: parseInt(data.points) || 0,
         points_description: data.description || `Welcome bonus from ${storeName}`
       };
 
