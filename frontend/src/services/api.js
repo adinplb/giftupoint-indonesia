@@ -69,6 +69,7 @@ export const customersAPI = {
   getOne: (id) => api.get(`/customers/${id}`),
   create: (data) => api.post('/customers', data),
   update: (id, data) => api.put(`/customers/${id}`, data),
+  delete: (id) => api.delete(`/customers/${id}`),
   searchByWhatsApp: (whatsappNumber) => api.get(`/customers/search/by-whatsapp?whatsapp_number=${whatsappNumber}`),
   getPointsBreakdown: (id) => api.get(`/customers/${id}/points-breakdown`),
 };

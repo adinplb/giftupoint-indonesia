@@ -370,10 +370,20 @@ export default function CashierDashboard() {
       {isDeactivateModalOpen && (
         <DeactivateConfirmationModal
           customer={customerToDeactivate}
-          onConfirm={() => {
-            setCustomers(prev => prev.filter(c => c.id !== customerToDeactivate?.id));
-            setDeactivateModalOpen(false);
-            setCustomerToDeactivate(null);
+          onConfirm={async () => {
+            try {
+              // Call API to delete customer from database
+              await customersAPI.delete(customerToDeactivate?.id);
+              
+              // Update local state
+              setCustomers(prev => prev.filter(c => c.id !== customerToDeactivate?.id));
+              setDeactivateModalOpen(false);
+              setCustomerToDeactivate(null);
+              toast.success(`Keanggotaan ${customerToDeactivate?.name} berhasil dinonaktifkan`);
+            } catch (error) {
+              console.error('Failed to deactivate customer:', error);
+              toast.error(error.response?.data?.detail || 'Gagal menonaktifkan keanggotaan');
+            }
           }}
           onClose={() => {
             setDeactivateModalOpen(false);

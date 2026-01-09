@@ -334,6 +334,59 @@ async def deactivate_customer(
     return CustomerResponse(**updated_customer)
 
 
+@router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
+async def delete_customer(
+    customer_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Permanently delete a customer
+    Only cashiers can delete customers (owners are read-only)
+    """
+    
+    # Only cashiers can delete customers
+    if current_user.get("role") == "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Owners cannot delete customers. Only cashiers can remove customers."
+        )
+
+    customer = await db.get("customers", customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    # Verify cashier has access to this customer's store
+    cashier_store_id = current_user.get("store_id")
+    if not cashier_store_id:
+        user = await db.get("users", current_user["user_id"])
+        cashier_store_id = user.get("store_id") if user else None
+    
+    # Check if customer has membership at cashier's store
+    customer_store_ids = [m.get("store_id") for m in customer.get("memberships", [])]
+    if not customer_store_ids:
+        customer_store_ids = [customer.get("store_id")]
+    
+    if cashier_store_id not in customer_store_ids:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Customer is not registered at your store."
+        )
+
+    # Delete the customer
+    deleted = await db.delete("customers", customer_id)
+    
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete customer"
+        )
+
+    return {"message": f"Customer {customer.get('full_name')} has been permanently deleted"}
+
+
 @router.post("/{customer_id}/reactivate", response_model=CustomerResponse)
 async def reactivate_customer(
     customer_id: str,
