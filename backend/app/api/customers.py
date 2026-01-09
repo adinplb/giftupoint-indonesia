@@ -68,8 +68,12 @@ async def create_customer(
     This enables ONE customer to have loyalty cards from MULTIPLE merchants!
     """
     
+    print(f"📝 Create customer request from user: {current_user.get('user_id')}, role: {current_user.get('role')}")
+    print(f"   User store_id from token: {current_user.get('store_id')}")
+    print(f"   Request store_id: {customer_data.store_id}")
+    
     # Only cashiers can create customers - owners are read-only
-    if current_user["role"] == "owner":
+    if current_user.get("role") == "owner":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Owners cannot create customers. Only cashiers can register new customers."
@@ -86,11 +90,18 @@ async def create_customer(
     owner_id = store["owner_id"]
 
     # Check cashier has access to this store
-    user = await db.get("users", current_user["user_id"])
-    if not user or user.get("store_id") != customer_data.store_id:
+    # First try from current_user (from token), then from database
+    cashier_store_id = current_user.get("store_id")
+    if not cashier_store_id:
+        user = await db.get("users", current_user["user_id"])
+        cashier_store_id = user.get("store_id") if user else None
+        print(f"   Fetched store_id from DB: {cashier_store_id}")
+    
+    if not cashier_store_id or cashier_store_id != customer_data.store_id:
+        print(f"❌ Access denied: cashier_store_id={cashier_store_id}, request_store_id={customer_data.store_id}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail=f"Access denied. Your store: {cashier_store_id}, requested: {customer_data.store_id}"
         )
 
     # MULTI-CARD: Create customer or add new membership
