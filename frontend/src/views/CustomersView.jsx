@@ -188,17 +188,46 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   );
 }
 
-export default function CustomersView({ customers = [], ownerId, businessName, stores = [] }) {
+export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
   
   // Get first store's ID for creating customers
   const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
+  const storeIds = stores?.map(s => s.id || s.store_id) || [];
+
+  // Transform customers to extract membership data
+  const transformedCustomers = useMemo(() => {
+    return customers.map(c => {
+      // Find the first membership that belongs to one of the owner's stores
+      const membership = c.memberships?.find(m => storeIds.includes(m.store_id)) || c.memberships?.[0] || {};
+      
+      // Aggregate total points across all memberships if multiple
+      const totalPointsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_points || 0), 0) || 0;
+      const totalVisitsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_transactions || 0), 0) || 0;
+      
+      // Get the highest tier across all memberships
+      const tierPriority = { 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
+      const highestTier = c.memberships?.reduce((highest, m) => {
+        const mTier = (m.tier || 'BRONZE').toUpperCase();
+        return tierPriority[mTier] > tierPriority[highest] ? mTier : highest;
+      }, 'BRONZE') || 'BRONZE';
+      
+      return {
+        ...c,
+        // Use aggregated data from memberships if available
+        total_points: totalPointsAllStores || c.total_points || 0,
+        total_visits: totalVisitsAllStores || c.total_transactions || c.total_visits || 0,
+        tier: highestTier || c.tier || 'BRONZE',
+        last_visit: membership.last_visit || c.updated_at || c.last_visit,
+      };
+    });
+  }, [customers, storeIds]);
 
   // Filter customers - use correct API field names
   const filteredCustomers = useMemo(() => {
-    return customers.filter((c) => {
+    return transformedCustomers.filter((c) => {
       // Get name from either field name (API uses full_name)
       const customerName = c.full_name || c.name || '';
       const customerPhone = c.whatsapp_number || c.whatsapp || c.phone || '';
@@ -209,17 +238,17 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       const matchesTier = tierFilter === 'ALL' || c.tier?.toUpperCase() === tierFilter;
       return matchesSearch && matchesTier;
     });
-  }, [customers, searchTerm, tierFilter]);
+  }, [transformedCustomers, searchTerm, tierFilter]);
 
-  // Calculate stats
+  // Calculate stats from transformed customers
   const stats = useMemo(() => {
     return {
-      total: customers.length,
-      gold: customers.filter((c) => c.tier?.toUpperCase() === 'GOLD').length,
-      silver: customers.filter((c) => c.tier?.toUpperCase() === 'SILVER').length,
-      totalPoints: customers.reduce((sum, c) => sum + (c.total_points || 0), 0),
+      total: transformedCustomers.length,
+      gold: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'GOLD').length,
+      silver: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'SILVER').length,
+      totalPoints: transformedCustomers.reduce((sum, c) => sum + (c.total_points || 0), 0),
     };
-  }, [customers]);
+  }, [transformedCustomers]);
 
   return (
     <div className="space-y-8">
@@ -280,13 +309,16 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 {tier}
               </button>
             ))}
-            <button
-              onClick={() => setShowAddCustomer(true)}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Tambah Pelanggan
-            </button>
+            {/* Only show Add button for non-owners (cashiers) */}
+            {!isOwner && (
+              <button
+                onClick={() => setShowAddCustomer(true)}
+                className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah Pelanggan
+              </button>
+            )}
           </div>
         </div>
 
@@ -373,15 +405,20 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                   : 'Belum ada pelanggan'}
               </p>
               <p className="text-sm text-slate-400 mt-2">
-                Tambahkan pelanggan pertama Anda untuk memulai program loyalitas
+                {isOwner 
+                  ? 'Kasir dapat menambahkan pelanggan baru saat transaksi'
+                  : 'Tambahkan pelanggan pertama Anda untuk memulai program loyalitas'
+                }
               </p>
-              <button
-                onClick={() => setShowAddCustomer(true)}
-                className="mt-6 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all inline-flex items-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Tambah Pelanggan Pertama
-              </button>
+              {!isOwner && (
+                <button
+                  onClick={() => setShowAddCustomer(true)}
+                  className="mt-6 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all inline-flex items-center gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  Tambah Pelanggan Pertama
+                </button>
+              )}
             </div>
           )}
         </div>

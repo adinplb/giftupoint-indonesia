@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
-import { customersAPI, rewardsAPI, pointRulesAPI } from '../services/api';
+import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -19,7 +19,16 @@ export default function CashierDashboard() {
   const logout = useAuthStore((state) => state.logout);
   const toast = useToast();
 
-  const [view, setView] = useState('new'); // 'new' | 'registered' | 'rules'
+  // Persist view state in localStorage to survive page refresh
+  const [view, setView] = useState(() => {
+    const savedView = localStorage.getItem('cashierView');
+    return savedView || 'new';
+  }); // 'new' | 'registered' | 'rules'
+
+  // Save view to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('cashierView', view);
+  }, [view]);
   const [customers, setCustomers] = useState([]);
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);
@@ -39,13 +48,23 @@ export default function CashierDashboard() {
   const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
   const [customerForNotification, setCustomerForNotification] = useState(null);
 
-  // Load Point Rules from API
+  // Load Point Rules from API (only active ones)
   useEffect(() => {
     const fetchPointRules = async () => {
       try {
         if (user?.store_id) {
-          const response = await pointRulesAPI.getAll({ store_id: user.store_id });
-          setPointRules(response.data || []);
+          const response = await pointRulesAPI.getAll({ store_id: user.store_id, is_active: true });
+          const rules = response.data || [];
+          // Transform API response to match component format
+          const transformedRules = rules.map(rule => ({
+            id: rule.id,
+            description: rule.name, // API uses 'name', component uses 'description'
+            multiplier: rule.points_awarded || 1,
+            startDate: rule.valid_from ? new Date(rule.valid_from).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
+            endDate: rule.valid_until ? new Date(rule.valid_until).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
+            createdAt: rule.created_at,
+          }));
+          setPointRules(transformedRules);
         }
       } catch (error) {
         console.error('Error loading point rules:', error);
@@ -93,12 +112,12 @@ export default function CashierDashboard() {
     fetchCustomers();
   }, [user?.store_id]);
 
-  // Fetch rewards from API
+  // Fetch rewards from API (only active ones)
   useEffect(() => {
     const fetchRewards = async () => {
       try {
         if (user?.store_id) {
-          const response = await rewardsAPI.getAll({ store_id: user.store_id });
+          const response = await rewardsAPI.getAll({ store_id: user.store_id, is_active: true });
           const apiRewards = response.data || [];
           // Transform to match component format
           const transformedRewards = apiRewards.map(r => ({
@@ -185,32 +204,79 @@ export default function CashierDashboard() {
     }
   };
 
-  const handleSavePoints = (totalSpend, calculatedPoints) => {
+  const handleSavePoints = async (totalSpend, calculatedPoints) => {
     if (!selectedCustomer) return;
-    setCustomers(customers.map(c =>
-      c.id === selectedCustomer.id
-        ? {
-            ...c,
-            totalPoints: c.totalPoints + calculatedPoints,
-            totalVisits: c.totalVisits + 1,
-            lastVisit: new Date().toLocaleString('id-ID')
-          }
-        : c
-    ));
-    setInputModalOpen(false);
-    toast.success(`${calculatedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+    
+    try {
+      // Call API to create transaction and persist to MongoDB
+      const transactionData = {
+        customer_id: selectedCustomer.id,
+        store_id: user?.store_id,
+        transaction_amount: totalSpend,
+        description: `Transaksi kasir: Rp ${totalSpend.toLocaleString('id-ID')}`
+      };
+      
+      console.log('📤 Creating transaction:', transactionData);
+      const response = await transactionsAPI.create(transactionData);
+      console.log('✅ Transaction created:', response.data);
+      
+      // Update local state with response data
+      const earnedPoints = response.data?.points_earned || calculatedPoints;
+      setCustomers(customers.map(c =>
+        c.id === selectedCustomer.id
+          ? {
+              ...c,
+              totalPoints: c.totalPoints + earnedPoints,
+              totalVisits: c.totalVisits + 1,
+              lastVisit: new Date().toLocaleString('id-ID')
+            }
+          : c
+      ));
+      
+      setInputModalOpen(false);
+      toast.success(`${earnedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+      
+      // Refresh customers to get latest data from server
+      await refreshCustomers();
+    } catch (error) {
+      console.error('❌ Failed to create transaction:', error);
+      const message = error.response?.data?.detail || 'Gagal menyimpan transaksi';
+      toast.error(message);
+    }
   };
 
-  const handleRedeemReward = (reward) => {
+  const handleRedeemReward = async (reward) => {
     if (!selectedCustomer) return;
-    setCustomers(customers.map(c =>
-      c.id === selectedCustomer.id
-        ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
-        : c
-    ));
-    setRewardForSuccess(reward);
-    setRedeemModalOpen(false);
-    setScannerOpen(true);
+    
+    try {
+      // Call API to create redemption and persist to MongoDB
+      const redemptionData = {
+        customer_id: selectedCustomer.id,
+        reward_id: reward.id,
+        store_id: user?.store_id,
+      };
+      
+      console.log('📤 Creating redemption:', redemptionData);
+      const response = await redemptionsAPI.create(redemptionData);
+      console.log('✅ Redemption created:', response.data);
+      
+      // Update local state
+      setCustomers(customers.map(c =>
+        c.id === selectedCustomer.id
+          ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
+          : c
+      ));
+      setRewardForSuccess(reward);
+      setRedeemModalOpen(false);
+      setScannerOpen(true);
+      
+      // Refresh customers to get latest data from server
+      await refreshCustomers();
+    } catch (error) {
+      console.error('❌ Failed to create redemption:', error);
+      const message = error.response?.data?.detail || 'Gagal menukar reward';
+      toast.error(message);
+    }
   };
 
   const renderContent = () => {
@@ -314,10 +380,20 @@ export default function CashierDashboard() {
       {isDeactivateModalOpen && (
         <DeactivateConfirmationModal
           customer={customerToDeactivate}
-          onConfirm={() => {
-            setCustomers(prev => prev.filter(c => c.id !== customerToDeactivate?.id));
-            setDeactivateModalOpen(false);
-            setCustomerToDeactivate(null);
+          onConfirm={async () => {
+            try {
+              // Call API to delete customer from database
+              await customersAPI.delete(customerToDeactivate?.id);
+              
+              // Update local state
+              setCustomers(prev => prev.filter(c => c.id !== customerToDeactivate?.id));
+              setDeactivateModalOpen(false);
+              setCustomerToDeactivate(null);
+              toast.success(`Keanggotaan ${customerToDeactivate?.name} berhasil dinonaktifkan`);
+            } catch (error) {
+              console.error('Failed to deactivate customer:', error);
+              toast.error(error.response?.data?.detail || 'Gagal menonaktifkan keanggotaan');
+            }
           }}
           onClose={() => {
             setDeactivateModalOpen(false);

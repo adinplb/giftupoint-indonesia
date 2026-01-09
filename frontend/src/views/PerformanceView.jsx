@@ -5,19 +5,44 @@ export default function PerformanceView({ stats, transactions = [] }) {
   // Calculate transaction trend for the last 7 days
   const chartData = useMemo(() => {
     const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const stats = new Array(7).fill(0);
+    
+    // Get today and create array for last 7 days
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Create array of last 7 days with their counts
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      last7Days.push({
+        date: date,
+        dayIndex: date.getDay(),
+        day: days[date.getDay()],
+        count: 0
+      });
+    }
 
+    // Count transactions for each of the last 7 days
     transactions?.forEach(tx => {
       try {
-        const date = new Date(tx.created_at || tx.date);
-        const dayIndex = date.getDay();
-        stats[dayIndex] += 1;
+        const txDate = new Date(tx.created_at || tx.date);
+        txDate.setHours(0, 0, 0, 0);
+        
+        // Find matching day in our 7-day array
+        const matchingDay = last7Days.find(d => 
+          d.date.getTime() === txDate.getTime()
+        );
+        
+        if (matchingDay) {
+          matchingDay.count += 1;
+        }
       } catch (e) {
         // Skip invalid dates
       }
     });
 
-    return stats.map((count, i) => ({ day: days[i], count }));
+    return last7Days.map(d => ({ day: d.day, count: d.count }));
   }, [transactions]);
 
   const maxCount = Math.max(...chartData.map(d => d.count), 1);
@@ -90,18 +115,19 @@ export default function PerformanceView({ stats, transactions = [] }) {
         </div>
 
         {/* Bar Chart */}
-        <div className="flex items-end justify-between h-48 gap-2 pt-4">
+        <div className="flex items-end justify-between gap-2 pt-4" style={{ height: '200px' }}>
           {chartData.map((data, i) => {
-            const height = (data.count / maxCount) * 100;
+            const heightPx = maxCount > 0 ? (data.count / maxCount) * 160 : 0; // 160px max height for bars
             return (
               <div
                 key={i}
-                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
+                className="flex-1 flex flex-col items-center gap-2 justify-end"
+                style={{ height: '100%' }}
               >
-                <div className="relative group w-full flex justify-center">
+                <div className="relative group w-full flex justify-center items-end" style={{ height: '160px' }}>
                   <div
                     className="w-full max-w-[40px] bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-t-xl transition-all duration-500 hover:from-emerald-400 hover:to-emerald-300 cursor-pointer shadow-lg"
-                    style={{ height: `${height}%`, minHeight: '4px' }}
+                    style={{ height: `${Math.max(heightPx, 4)}px` }}
                   >
                     {/* Tooltip */}
                     <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl">
@@ -189,7 +215,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-bold text-slate-800">
-                        Rp {(tx.total_amount || 0).toLocaleString('id-ID')}
+                        Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
                       </p>
                     </td>
                     <td className="px-6 py-4">

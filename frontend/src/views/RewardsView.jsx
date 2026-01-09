@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Gift, TrendingUp, Calendar, Trash2 } from 'lucide-react';
-import { rewardsAPI, whatsappAPI } from '../services/api';
+import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
@@ -49,11 +49,42 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     endDate: '',
   });
 
-  const [pointRules, setPointRules] = useState(() => {
-    // Load from localStorage
-    const saved = localStorage.getItem('pointRules');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [pointRules, setPointRules] = useState([]);
+  const [isLoadingRules, setIsLoadingRules] = useState(true);
+
+  // Fetch point rules from API on mount
+  useEffect(() => {
+    const fetchPointRules = async () => {
+      try {
+        setIsLoadingRules(true);
+        // Fetch only active point rules
+        const params = { is_active: true };
+        if (storeId) {
+          params.store_id = storeId;
+        }
+        const response = await pointRulesAPI.getAll(params);
+        const rules = response.data || [];
+        // Transform API response to match component format
+        const transformedRules = rules.map(rule => ({
+          id: rule.id,
+          description: rule.name, // API uses 'name', component uses 'description'
+          multiplier: rule.points_awarded || 1,
+          startDate: rule.valid_from,
+          endDate: rule.valid_until,
+          createdAt: rule.created_at,
+        }));
+        setPointRules(transformedRules);
+      } catch (error) {
+        console.error('Error fetching point rules:', error);
+        setPointRules([]);
+      } finally {
+        setIsLoadingRules(false);
+      }
+    };
+    
+    // Fetch for any user (owner or cashier)
+    fetchPointRules();
+  }, [storeId]);
 
   const queryClient = useQueryClient();
 
@@ -122,53 +153,77 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       return;
     }
 
-    const newRule = {
-      id: Date.now(),
-      description: pointRuleForm.description,
-      multiplier: Number(pointRuleForm.multiplier),
-      startDate: pointRuleForm.startDate,
-      endDate: pointRuleForm.endDate,
-      createdAt: new Date().toISOString(),
-    };
+    try {
+      // Create point rule via API
+      const ruleData = {
+        name: pointRuleForm.description, // API uses 'name'
+        rule_type: 'fixed', // Valid enum: fixed, percentage, tiered
+        min_transaction_amount: 0,
+        points_awarded: Number(pointRuleForm.multiplier),
+        is_active: true,
+        priority: 1,
+        valid_from: pointRuleForm.startDate ? new Date(pointRuleForm.startDate).toISOString() : null,
+        valid_until: pointRuleForm.endDate ? new Date(pointRuleForm.endDate).toISOString() : null,
+        store_id: storeId,
+      };
+      
+      const response = await pointRulesAPI.create(ruleData);
+      const newRule = response.data;
+      
+      // Add to local state with transformed format
+      const transformedRule = {
+        id: newRule.id,
+        description: newRule.name,
+        multiplier: newRule.points_awarded,
+        startDate: newRule.valid_from,
+        endDate: newRule.valid_until,
+        createdAt: newRule.created_at,
+      };
+      
+      setPointRules(prev => [...prev, transformedRule]);
+      toast.success('Aturan poin baru berhasil ditambahkan!');
 
-    const updatedRules = [...pointRules, newRule];
-    setPointRules(updatedRules);
-    localStorage.setItem('pointRules', JSON.stringify(updatedRules));
-    
-    toast.success('Aturan poin baru berhasil ditambahkan!');
-
-    // Trigger WhatsApp broadcast to all customers about new point rule
-    if (storeId) {
-      try {
-        await whatsappAPI.broadcastPointRule({
-          store_id: storeId,
-          business_name: storeName,
-          rule_description: newRule.description,
-          multiplier: newRule.multiplier,
-          start_date: newRule.startDate || new Date().toISOString().split('T')[0],
-          end_date: newRule.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        });
-        console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
-        toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
-      } catch (error) {
-        console.error('❌ Failed to send WhatsApp broadcast:', error);
-        // Don't block rule creation if WhatsApp fails
+      // Trigger WhatsApp broadcast to all customers about new point rule
+      if (storeId) {
+        try {
+          await whatsappAPI.broadcastPointRule({
+            store_id: storeId,
+            business_name: storeName,
+            rule_description: pointRuleForm.description,
+            multiplier: Number(pointRuleForm.multiplier),
+            start_date: pointRuleForm.startDate || new Date().toISOString().split('T')[0],
+            end_date: pointRuleForm.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          });
+          console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
+          toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
+        } catch (error) {
+          console.error('❌ Failed to send WhatsApp broadcast:', error);
+          // Don't block rule creation if WhatsApp fails
+        }
       }
-    }
 
-    setPointRuleForm({
-      description: '',
-      multiplier: '1',
-      startDate: '',
-      endDate: '',
-    });
+      setPointRuleForm({
+        description: '',
+        multiplier: '1',
+        startDate: '',
+        endDate: '',
+      });
+    } catch (error) {
+      console.error('Failed to create point rule:', error);
+      toast.error(error.response?.data?.detail || 'Gagal menambahkan aturan poin');
+    }
   };
 
-  const handleDeletePointRule = (ruleId) => {
+  const handleDeletePointRule = async (ruleId) => {
     if (confirm('Yakin ingin menghapus aturan poin ini?')) {
-      const updatedRules = pointRules.filter(r => r.id !== ruleId);
-      setPointRules(updatedRules);
-      localStorage.setItem('pointRules', JSON.stringify(updatedRules));
+      try {
+        await pointRulesAPI.delete(ruleId);
+        setPointRules(prev => prev.filter(r => r.id !== ruleId));
+        toast.success('Aturan poin berhasil dihapus');
+      } catch (error) {
+        console.error('Failed to delete point rule:', error);
+        toast.error(error.response?.data?.detail || 'Gagal menghapus aturan poin');
+      }
     }
   };
 
