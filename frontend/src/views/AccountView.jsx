@@ -57,7 +57,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
           </svg>
         </div>
         <div>
-          <h2 className="text-xl font-black text-slate-800">Profil Saya</h2>
+          <h2 className="text-xl font-black text-slate-800">My Profile</h2>
           <p className="text-sm text-slate-500">Kelola informasi akun Anda</p>
         </div>
       </div>

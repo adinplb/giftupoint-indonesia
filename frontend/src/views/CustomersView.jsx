@@ -256,7 +256,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
-            Total Pelanggan
+            Total Customers
           </p>
           <p className="text-3xl font-black text-slate-800 mt-2">{stats.total}</p>
         </div>
@@ -274,7 +274,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         </div>
         <div className="bg-emerald-600 p-6 rounded-3xl shadow-xl shadow-emerald-200 text-white">
           <p className="text-xs font-black text-emerald-100 uppercase tracking-widest">
-            Total Poin Beredar
+            Total Points
           </p>
           <p className="text-3xl font-black mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
         </div>

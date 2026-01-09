@@ -113,7 +113,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
       <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
           <div>
-            <h3 className="text-2xl font-black text-slate-800">Tren Transaksi</h3>
+            <h3 className="text-2xl font-black text-slate-800">Transaction Trend</h3>
             <p className="text-sm text-slate-500 mt-1">
               Data kunjungan pelanggan {period} hari terakhir
             </p>
@@ -206,7 +206,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
       {/* Recent Transactions */}
       <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
         <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="text-xl font-black text-slate-800">Transaksi Terbaru</h3>
+          <h3 className="text-xl font-black text-slate-800">Recent Transactions</h3>
           <p className="text-sm text-slate-500 mt-1">
             Aktivitas pelanggan terkini di toko Anda
           </p>
@@ -218,16 +218,16 @@ export default function PerformanceView({ stats, transactions = [] }) {
               <thead>
                 <tr className="bg-slate-50/50 text-left border-b border-slate-100">
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Tanggal
+                    Date
                   </th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Pelanggan
+                    Customer
                   </th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Nominal
+                    Amount
                   </th>
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Poin
+                    Points
                   </th>
                 </tr>
               </thead>

@@ -235,14 +235,10 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-3xl font-black text-slate-800">Reward & Loyalitas</h2>
+          <h2 className="text-3xl font-black text-slate-800">Reward & Loyalty</h2>
           <p className="text-slate-500 mt-1">
             Kelola katalog hadiah dan program loyalitas pelanggan Anda
           </p>
-        </div>
-        <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-3">
-          <div className="h-3 w-3 bg-emerald-500 rounded-full animate-pulse"></div>
-          <span className="font-bold text-slate-700">{activeRewards.length} Reward Aktif</span>
         </div>
       </div>
 
@@ -256,7 +252,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
-          🎁 Katalog Reward
+          🎁 Reward Catalog
         </button>
         <button
           onClick={() => setActiveTab('rules')}
@@ -266,7 +262,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
-          ⚙️ Aturan Poin
+          ⚙️ Point Rules
         </button>
       </div>
 
@@ -447,7 +443,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
         <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 text-white shadow-xl">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h4 className="text-lg font-bold">Tips Program Loyalitas</h4>
+              <h4 className="text-lg font-bold">Loyalty Program Tips</h4>
               <p className="text-sm text-indigo-100 mt-1">
                 Buat program yang menarik dan mudah dipahami
               </p>
@@ -475,7 +471,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
         <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xl">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h4 className="text-lg font-bold text-slate-800">Statistik Reward</h4>
+              <h4 className="text-lg font-bold text-slate-800">Reward Statistics</h4>
               <p className="text-sm text-slate-500 mt-1">Ringkasan program loyalitas Anda</p>
             </div>
             <div className="bg-emerald-50 p-2 rounded-xl">
@@ -509,7 +505,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           <div className="bg-indigo-600 p-6 text-white">
             <h3 className="text-xl font-bold flex items-center gap-2">
               <TrendingUp className="w-6 h-6" />
-              Buat Aturan Poin Baru
+              Create New Point Rule
             </h3>
             <p className="text-sm text-indigo-100 mt-1">
               Tentukan cara pelanggan mendapat poin dari transaksi
@@ -601,7 +597,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              Aturan Poin Aktif
+              Active Point Rules
             </h3>
             <p className="text-sm text-slate-300 mt-1">
               Daftar aturan yang sedang berjalan untuk kasir
@@ -664,6 +660,66 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+      )}
+
+      {/* Info Cards - Only for Rules Tab */}
+      {activeTab === 'rules' && (
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-3xl p-6 text-white shadow-xl">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h4 className="text-lg font-bold">Tips Point Rules</h4>
+              <p className="text-sm text-indigo-100 mt-1">
+                Strategi untuk meningkatkan engagement pelanggan
+              </p>
+            </div>
+            <div className="bg-white/20 p-2 rounded-xl">
+              <TrendingUp className="w-5 h-5" />
+            </div>
+          </div>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Gunakan multiplier 2x-3x untuk promo spesial di hari tertentu</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Buat aturan bonus untuk transaksi di atas nominal tertentu</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-indigo-200">•</span>
+              <span>Atur periode terbatas untuk menciptakan urgency pelanggan</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xl">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h4 className="text-lg font-bold text-slate-800">Point Rules Statistics</h4>
+              <p className="text-sm text-slate-500 mt-1">Ringkasan aturan poin Anda</p>
+            </div>
+            <div className="bg-indigo-50 p-2 rounded-xl">
+              <TrendingUp className="w-5 h-5 text-indigo-600" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-slate-50 p-4 rounded-2xl">
+              <p className="text-[10px] font-black text-slate-400 uppercase">Total Rules</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.length}</p>
+            </div>
+            <div className="bg-indigo-50 p-4 rounded-2xl">
+              <p className="text-[10px] font-black text-indigo-400 uppercase">Avg Multiplier</p>
+              <p className="text-2xl font-black text-indigo-600 mt-1">
+                {pointRules.length > 0 
+                  ? (pointRules.reduce((sum, r) => sum + (r.multiplier || 1), 0) / pointRules.length).toFixed(1)
+                  : '1.0'
+                }x
+              </p>
+            </div>
           </div>
         </div>
       </div>
