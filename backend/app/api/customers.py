@@ -154,7 +154,7 @@ async def get_customers(
                     detail="Access denied"
                 )
 
-        customers = await db.get_customers_by_store(store_id, limit=limit, offset=offset)
+        customers = await db.get_customers_by_store(store_id, limit=limit, skip=offset)
     else:
         # Owner can get all customers from all their stores
         if current_user["role"] != "owner":
