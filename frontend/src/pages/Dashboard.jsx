@@ -36,9 +36,11 @@ export default function Dashboard() {
     queryFn: () => storesAPI.getAll().then(res => res.data),
   });
 
-  const { data: customers } = useQuery({
+  const { data: customers, refetch: refetchCustomers } = useQuery({
     queryKey: ['customers'],
     queryFn: () => customersAPI.getAll().then(res => res.data),
+    staleTime: 0, // Always refetch on mount
+    refetchOnWindowFocus: true,
   });
 
   const { data: transactions } = useQuery({
@@ -95,6 +97,7 @@ export default function Dashboard() {
           />
         );
       case 'customers':
+        console.log('📊 Passing customers to CustomersView:', customers?.length, customers);
         return (
           <CustomersView
             customers={customers}

@@ -91,6 +91,15 @@ export const rewardsAPI = {
   delete: (id) => api.delete(`/rewards/${id}`),
 };
 
+// Point Rules API
+export const pointRulesAPI = {
+  getAll: (params) => api.get('/point-rules', { params }),
+  getOne: (id) => api.get(`/point-rules/${id}`),
+  create: (data) => api.post('/point-rules', data),
+  update: (id, data) => api.put(`/point-rules/${id}`, data),
+  delete: (id) => api.delete(`/point-rules/${id}`),
+};
+
 // Redemptions API
 export const redemptionsAPI = {
   getAll: (params) => api.get('/rewards/redemptions', { params }),

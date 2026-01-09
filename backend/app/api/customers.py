@@ -15,6 +15,43 @@ from ..services.whatsapp_service import whatsapp_service
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
+@router.get("/debug/all")
+async def debug_all_customers(current_user: dict = Depends(get_current_user)):
+    """DEBUG: Get ALL customers in database (for debugging only)"""
+    cursor = db.db.customers.find({})
+    all_customers = await cursor.to_list(length=100)
+    
+    # Get stores for current user
+    if current_user["role"] == "owner":
+        stores = await db.get_stores_by_owner(current_user["user_id"])
+    else:
+        user = await db.get("users", current_user["user_id"])
+        store = await db.get("stores", user.get("store_id")) if user else None
+        stores = [store] if store else []
+    
+    return {
+        "current_user_id": current_user["user_id"],
+        "current_user_role": current_user["role"],
+        "stores_count": len(stores),
+        "stores": [{
+            "id": s.get("id"),
+            "store_id": s.get("store_id"),
+            "name": s.get("name"),
+            "owner_id": s.get("owner_id")
+        } for s in stores],
+        "total_customers_in_db": len(all_customers),
+        "customers": [{
+            "id": c.get("id") or c.get("customer_id"),
+            "customer_id": c.get("customer_id"),
+            "full_name": c.get("full_name"),
+            "whatsapp_number": c.get("whatsapp_number"),
+            "store_id": c.get("store_id"),
+            "owner_id": c.get("owner_id"),
+            "memberships": c.get("memberships", [])
+        } for c in all_customers]
+    }
+
+
 @router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     customer_data: CustomerCreate,
@@ -154,7 +191,7 @@ async def get_customers(
                     detail="Access denied"
                 )
 
-        customers = await db.get_customers_by_store(store_id, limit=limit, offset=offset)
+        customers = await db.get_customers_by_store(store_id, limit=limit, skip=offset)
     else:
         # Owner can get all customers from all their stores
         if current_user["role"] != "owner":
@@ -165,17 +202,29 @@ async def get_customers(
 
         # Get all customers from all owner's stores
         stores = await db.get_stores_by_owner(current_user["user_id"])
-        all_customers = set()
+        print(f"📊 Owner {current_user['user_id']} has {len(stores)} stores")
+        print(f"📊 Store data: {[{k: s.get(k) for k in ['id', 'store_id', 'name', 'owner_id']} for s in stores]}")
+        
+        all_customers = []
+        seen_ids = set()
 
         for store in stores:
-            store_customers = await db.get_customers_by_store(store["id"])
-            all_customers.update([c["id"] for c in store_customers])
+            store_id = store.get("id") or store.get("store_id")
+            print(f"📍 Fetching customers for store_id: {store_id}")
+            store_customers = await db.get_customers_by_store(store_id, limit=500)
+            print(f"   Found {len(store_customers)} customers")
+            if store_customers:
+                print(f"   Customer IDs: {[c.get('id') or c.get('customer_id') for c in store_customers]}")
+            
+            for c in store_customers:
+                cust_id = c.get("id") or c.get("customer_id")
+                if cust_id and cust_id not in seen_ids:
+                    seen_ids.add(cust_id)
+                    all_customers.append(c)
 
-        customers = []
-        for customer_id in list(all_customers)[offset:offset + limit]:
-            customer = await db.get("customers", customer_id)
-            if customer:
-                customers.append(customer)
+        # Apply pagination
+        customers = all_customers[offset:offset + limit]
+        print(f"✅ Returning {len(customers)} customers (offset={offset}, limit={limit})")
 
     return [CustomerResponse(**customer) for customer in customers]
 
