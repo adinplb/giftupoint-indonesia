@@ -266,7 +266,7 @@ const LandingPage: React.FC = () => {
                   Daftar GiftuPoint Sekarang
               </button>
               <p className="text-emerald-400/60 text-[10px] mt-16 uppercase font-bold tracking-[0.4em]">
-                &copy; 2025 PT.NEXAOPS SOLUSI LOYALITAS DIGITAL
+                &copy; 2026 GiftuPoint by PT. Nexaops Solusi Digital
               </p>
           </div>
           <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-800/20 via-transparent to-transparent"></div>

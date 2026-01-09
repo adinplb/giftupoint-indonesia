@@ -13,8 +13,8 @@ export default function AccountView({ user, businessName, accessCode, onLogout }
           </svg>
         </div>
         <div>
-          <h2 className="text-xl font-black text-slate-800">Account & Staff</h2>
-          <p className="text-sm text-slate-500">Kelola akun dan tim kasir Anda</p>
+          <h2 className="text-xl font-black text-slate-800">Account</h2>
+          <p className="text-sm text-slate-500">Informasi akun dan pengaturan kasir</p>
         </div>
       </div>
 
@@ -23,10 +23,10 @@ export default function AccountView({ user, businessName, accessCode, onLogout }
         <div className="flex items-start justify-between mb-4">
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
-              Token Akses Kasir
+              🔑 Kode Akses Kasir
             </p>
             <p className="text-xs text-slate-300">
-              Bagikan token ini ke kasir Anda untuk login
+              Berikan kode ini kepada kasir untuk login ke sistem
             </p>
           </div>
           <div className="bg-emerald-500/10 p-2 rounded-xl flex-shrink-0 ml-3">
@@ -84,7 +84,7 @@ export default function AccountView({ user, businessName, accessCode, onLogout }
           <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
           </svg>
-          Informasi Penting
+          💡 Tips Keamanan
         </h4>
         <ul className="space-y-2 text-sm text-slate-700">
           <li className="flex items-start gap-2">
@@ -110,7 +110,7 @@ export default function AccountView({ user, businessName, accessCode, onLogout }
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
         </svg>
-        Logout
+        Keluar dari Akun
       </button>
     </div>
   );

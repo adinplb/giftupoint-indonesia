@@ -138,11 +138,11 @@ const GetStarted: React.FC = () => {
                         required
                         disabled={isLoading}
                         className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="e.g. Kopi Kenangan"
+                        placeholder="Misal: Kopi Nusantara"
                     />
                 </div>
                 <div>
-                    <RequiredLabel>Nama Pemilik</RequiredLabel>
+                    <RequiredLabel>Nama Lengkap Pemilik</RequiredLabel>
                     <input
                         type="text"
                         name="ownerName"
@@ -151,11 +151,11 @@ const GetStarted: React.FC = () => {
                         required
                         disabled={isLoading}
                         className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="e.g. Budi Santoso"
+                        placeholder="Misal: Budi Santoso"
                     />
                 </div>
                 <div>
-                    <RequiredLabel>Nomor HP Owner (WhatsApp Aktif)</RequiredLabel>
+                    <RequiredLabel>Nomor WhatsApp Aktif</RequiredLabel>
                     <div className="mt-1 relative">
                         <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                             <span className="text-gray-500">+62</span>
@@ -179,7 +179,7 @@ const GetStarted: React.FC = () => {
                     <p className="mt-1 text-xs text-gray-500">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
                 </div>
                 <div>
-                    <RequiredLabel>Email Aktif (untuk login)</RequiredLabel>
+                    <RequiredLabel>Email (untuk login)</RequiredLabel>
                     <input
                         type="email"
                         name="email"
@@ -266,7 +266,7 @@ const GetStarted: React.FC = () => {
                 disabled={isLoading}
                 className="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-transform transform active:scale-95 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
             >
-                {isLoading ? 'Memproses...' : 'Daftar dan Lanjutkan'}
+                {isLoading ? 'Mendaftarkan...' : 'Daftar Sekarang →'}
             </button>
 
             <div className="text-center">
@@ -283,9 +283,9 @@ const GetStarted: React.FC = () => {
           <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-8">
             <div className="text-center mb-6">
               <div className="text-6xl mb-4">🎉</div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-2">Registrasi Berhasil!</h3>
+              <h3 className="text-2xl font-bold text-gray-800 mb-2">Selamat! Akun Berhasil Dibuat 🎉</h3>
               <p className="text-gray-600">
-                Akun Anda telah dibuat. Berikut adalah kode akses untuk kasir Anda:
+                Berikut kode akses untuk kasir Anda:
               </p>
             </div>
 

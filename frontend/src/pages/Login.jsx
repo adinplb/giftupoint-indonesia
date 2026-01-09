@@ -32,6 +32,12 @@ const LoginCategoryButton = ({ label, isActive, onClick }) => (
   </button>
 );
 
+// Category labels
+const CATEGORY_LABELS = {
+  owner: 'Pemilik Bisnis',
+  kasir: 'Kasir'
+};
+
 export default function Login() {
   const navigate = useNavigate();
   const [category, setCategory] = useState('owner'); // 'owner' or 'kasir'
@@ -225,7 +231,7 @@ export default function Login() {
             {/* Category Toggle Buttons */}
             <div className="flex gap-2 mb-8">
                 <LoginCategoryButton
-                  label="Owner"
+                  label="Pemilik Bisnis"
                   isActive={category === 'owner'}
                   onClick={() => setCategory('owner')}
                 />
@@ -247,10 +253,10 @@ export default function Login() {
                       </p>
                     </div>
                   )}
-                  <RequiredLabel isDemo={isDemo}>Token Akses Kasir</RequiredLabel>
+                  <RequiredLabel isDemo={isDemo}>Kode Akses</RequiredLabel>
                   <input
                     type="text"
-                    placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan token dari Owner"}
+                    placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan kode dari pemilik bisnis"}
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-bold tracking-wider text-center focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
@@ -259,7 +265,7 @@ export default function Login() {
                   />
                   {isDemo && (
                     <p className="text-[10px] text-slate-400 mt-3 text-center italic">
-                      Mode Demo: Tidak perlu validasi, langsung klik "Masuk Sekarang"
+                      Mode Demo: Langsung klik "Masuk" tanpa kode
                     </p>
                   )}
                 </div>
@@ -275,7 +281,7 @@ export default function Login() {
                   disabled={isLoading}
                   className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 active:scale-95 transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
                 >
-                  {isLoading ? 'Memproses...' : 'Masuk Sekarang'}
+                  {isLoading ? 'Memproses...' : 'Masuk sebagai Kasir'}
                 </button>
               </form>
             ) : (
@@ -352,7 +358,7 @@ export default function Login() {
                   )}
                   {isDemo && (
                     <p className="text-[10px] text-slate-400 mt-2 italic text-center">
-                      Mode Demo: Tidak perlu validasi, langsung klik "Masuk Sekarang"
+                      Mode Demo: Langsung klik "Masuk" tanpa validasi
                     </p>
                   )}
                 </div>
@@ -368,7 +374,7 @@ export default function Login() {
                   disabled={isLoading}
                   className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 active:scale-95 transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
                 >
-                  {isLoading ? 'Memproses...' : 'Masuk Sekarang'}
+                  {isLoading ? 'Memproses...' : 'Masuk'}
                 </button>
               </form>
             )}

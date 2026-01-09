@@ -3,7 +3,7 @@ export default function SuccessView({ customer, reward, onDone }) {
     <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
       <div className="flex flex-col p-8 items-center justify-center text-center bg-gradient-to-br from-teal-500 to-green-500 rounded-xl shadow-2xl w-full max-w-sm transform transition-all duration-300 scale-95 opacity-0 animate-fade-in-scale">
         <div className="text-7xl mb-4">✅</div>
-        <h1 className="text-3xl font-extrabold text-white mb-2">VOUCHER VALID</h1>
+        <h1 className="text-3xl font-extrabold text-white mb-2">BERHASIL!</h1>
         <div className="bg-white bg-opacity-20 rounded-lg p-4 w-full">
           <p className="text-md text-green-100">Reward:</p>
           <p className="text-xl font-bold text-white mb-3">{reward.name}</p>

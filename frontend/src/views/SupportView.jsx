@@ -10,15 +10,15 @@ export default function SupportView() {
         </div>
         <div>
           <h2 className="text-xl font-black text-slate-800">Support Center</h2>
-          <p className="text-sm text-slate-500">Kami siap membantu Anda</p>
+          <p className="text-sm text-slate-500">Ada pertanyaan? Tim kami siap membantu!</p>
         </div>
       </div>
 
       {/* Contact Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-6 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-2xl text-white">
-          <h4 className="font-bold text-lg mb-2">WhatsApp Support</h4>
-          <p className="text-sm text-teal-50 mb-4">Hubungi tim support kami via WhatsApp untuk respon cepat</p>
+          <h4 className="font-bold text-lg mb-2">Chat via WhatsApp</h4>
+          <p className="text-sm text-teal-50 mb-4">Respon cepat dalam hitungan menit! 💬</p>
           <a
             href="https://wa.me/6281234567890"
             target="_blank"
@@ -33,8 +33,8 @@ export default function SupportView() {
         </div>
 
         <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200">
-          <h4 className="font-bold text-lg mb-2 text-slate-800">Email Support</h4>
-          <p className="text-sm text-slate-600 mb-4">Kirim email untuk pertanyaan detail</p>
+          <h4 className="font-bold text-lg mb-2 text-slate-800">Kirim Email</h4>
+          <p className="text-sm text-slate-600 mb-4">Untuk pertanyaan teknis atau detail lainnya</p>
           <a
             href="mailto:support@giftupoint.com"
             className="inline-flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-sm hover:bg-slate-700 transition-all"
@@ -49,7 +49,7 @@ export default function SupportView() {
 
       {/* FAQ Section */}
       <div className="bg-blue-50 border border-blue-100 rounded-2xl p-6">
-        <h4 className="font-bold text-slate-800 mb-4">FAQ - Pertanyaan Umum</h4>
+        <h4 className="font-bold text-slate-800 mb-4">❓ Pertanyaan yang Sering Ditanyakan</h4>
         <div className="space-y-3 text-sm">
           <details className="group bg-white rounded-xl p-4">
             <summary className="font-semibold text-slate-700 cursor-pointer list-none flex justify-between items-center">
