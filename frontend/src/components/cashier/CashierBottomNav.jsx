@@ -11,7 +11,7 @@ const NavButton = ({ label, icon, isActive, onClick }) => {
   );
 };
 
-export default function CashierBottomNav({ currentView, setView }) {
+export default function CashierBottomNav({ currentView, setView, onLogout }) {
   const navItems = [
     {
       id: 'new',
@@ -39,6 +39,16 @@ export default function CashierBottomNav({ currentView, setView }) {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
         </svg>
       )
+    },
+    {
+      id: 'logout',
+      label: 'Keluar',
+      icon: (
+        <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      ),
+      isLogout: true
     }
   ];
 
@@ -50,8 +60,8 @@ export default function CashierBottomNav({ currentView, setView }) {
             key={item.id}
             label={item.label}
             icon={item.icon}
-            isActive={currentView === item.id}
-            onClick={() => setView(item.id)}
+            isActive={!item.isLogout && currentView === item.id}
+            onClick={() => item.isLogout ? onLogout() : setView(item.id)}
           />
         ))}
       </div>

@@ -27,10 +27,18 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Only redirect on 401 if NOT on login page (login errors should stay on page)
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      const isLoginPage = window.location.pathname === '/login' || window.location.pathname === '/';
+      const isLoginRequest = error.config?.url?.includes('/auth/login') || 
+                             error.config?.url?.includes('/registration/login-cashier');
+      
+      // Don't redirect if it's a login request or already on login page
+      if (!isLoginPage && !isLoginRequest) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
