@@ -33,7 +33,6 @@ export default function DeactivateConfirmationModal({ customer, onConfirm, onClo
               <strong>Important:</strong> Pastikan pelanggan telah menyelesaikan transaksi terakhirnya
               sebelum melanjutkan, sesuai dengan kebijakan privasi.
             </p>
-            </p>
           </div>
         </div>
         <div className="bg-slate-50 px-6 py-4 grid grid-cols-2 gap-3 rounded-b-xl">
