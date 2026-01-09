@@ -45,6 +45,8 @@ class UserResponse(UserBase):
     id: str
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    business_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

@@ -80,6 +80,34 @@ export default function SupportView() {
           </details>
         </div>
       </div>
+
+      {/* Security Tips Section */}
+      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6">
+        <h4 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <svg className="w-5 h-5 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+          </svg>
+          Tips Keamanan Akun
+        </h4>
+        <ul className="space-y-3 text-sm text-slate-700">
+          <li className="flex items-start gap-3">
+            <span className="flex-shrink-0 w-5 h-5 bg-amber-200 text-amber-700 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+            <span><strong>Jaga Kerahasiaan Token:</strong> Token akses (Access Code) digunakan kasir untuk login. Hanya berikan kepada staff yang berwenang.</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex-shrink-0 w-5 h-5 bg-amber-200 text-amber-700 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+            <span><strong>Password Aman:</strong> Gunakan password yang kuat dan berbeda dari akun lainnya.</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex-shrink-0 w-5 h-5 bg-amber-200 text-amber-700 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+            <span><strong>Logout Setelah Selesai:</strong> Selalu logout dari perangkat bersama atau publik.</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex-shrink-0 w-5 h-5 bg-amber-200 text-amber-700 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+            <span><strong>Perbarui Data Kontak:</strong> Pastikan email dan nomor WhatsApp selalu up-to-date untuk menerima notifikasi penting.</span>
+          </li>
+        </ul>
+      </div>
     </div>
   );
 }

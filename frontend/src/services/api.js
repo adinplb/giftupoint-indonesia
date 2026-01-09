@@ -52,6 +52,7 @@ export const authAPI = {
   refresh: () => api.post('/auth/refresh'),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, newPassword) => api.post('/auth/reset-password', { token, new_password: newPassword }),
+  updateProfile: (data) => api.put('/auth/profile', data),
 };
 
 // Registration API (no login required)

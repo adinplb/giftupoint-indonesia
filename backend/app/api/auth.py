@@ -1,4 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Depends
+from pydantic import BaseModel
+from typing import Optional
 from ..models.schemas import (
     UserCreate, UserLogin, Token, UserResponse,
     ForgotPasswordRequest, ResetPasswordRequest, MessageResponse
@@ -10,6 +12,12 @@ from datetime import datetime, timedelta
 import secrets
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+class ProfileUpdate(BaseModel):
+    """Schema for profile update"""
+    whatsapp_number: Optional[str] = None
+    business_name: Optional[str] = None
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -229,3 +237,46 @@ async def reset_password(request: ResetPasswordRequest):
         message="Password berhasil diubah. Silakan login dengan password baru.",
         success=True
     )
+
+
+@router.put("/profile", response_model=UserResponse)
+async def update_profile(
+    profile_data: ProfileUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Update current user's profile"""
+    user = await db.get("users", current_user["user_id"])
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Build update data
+    update_data = {}
+    
+    if profile_data.whatsapp_number is not None:
+        # Validate and format WhatsApp number
+        whatsapp = profile_data.whatsapp_number.strip()
+        if whatsapp:
+            # Remove non-digits
+            whatsapp = ''.join(filter(str.isdigit, whatsapp))
+            # Ensure it starts with 62 (Indonesia)
+            if whatsapp.startswith('0'):
+                whatsapp = '62' + whatsapp[1:]
+            elif not whatsapp.startswith('62'):
+                whatsapp = '62' + whatsapp
+            update_data["whatsapp_number"] = whatsapp
+    
+    if profile_data.business_name is not None:
+        business_name = profile_data.business_name.strip()
+        if business_name:
+            update_data["business_name"] = business_name
+    
+    if update_data:
+        update_data["updated_at"] = datetime.utcnow()
+        await db.update("users", current_user["user_id"], update_data)
+    
+    # Return updated user
+    updated_user = await db.get("users", current_user["user_id"])
+    return UserResponse(**updated_user)

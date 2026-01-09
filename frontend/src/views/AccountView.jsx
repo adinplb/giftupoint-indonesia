@@ -1,105 +1,147 @@
+import { useState } from 'react';
 import { useToast } from '../components/Toast';
+import { authAPI } from '../services/api';
 
-export default function AccountView({ user, businessName, accessCode, onLogout }) {
+export default function AccountView({ user, businessName, onLogout, onUpdateUser }) {
   const toast = useToast();
+  const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSavePhone = async () => {
+    if (!phoneNumber.trim()) {
+      toast.error('Nomor WhatsApp tidak boleh kosong');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      // Format phone number
+      let formatted = phoneNumber.replace(/\D/g, '');
+      if (formatted.startsWith('0')) {
+        formatted = '62' + formatted.slice(1);
+      } else if (!formatted.startsWith('62')) {
+        formatted = '62' + formatted;
+      }
+
+      await authAPI.updateProfile({ whatsapp_number: formatted });
+      toast.success('Nomor WhatsApp berhasil diperbarui');
+      setIsEditingPhone(false);
+      if (onUpdateUser) {
+        onUpdateUser({ ...user, whatsapp_number: formatted });
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal menyimpan nomor');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Format phone for display
+  const formatPhoneDisplay = (phone) => {
+    if (!phone) return '-';
+    let formatted = phone.replace(/\D/g, '');
+    if (formatted.startsWith('62')) {
+      return '+' + formatted;
+    }
+    return phone;
+  };
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="h-12 w-12 bg-slate-800 text-white rounded-full flex items-center justify-center">
+        <div className="h-12 w-12 bg-emerald-600 text-white rounded-full flex items-center justify-center">
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
         </div>
         <div>
-          <h2 className="text-xl font-black text-slate-800">Account</h2>
-          <p className="text-sm text-slate-500">Informasi akun dan pengaturan kasir</p>
+          <h2 className="text-xl font-black text-slate-800">Profil Saya</h2>
+          <p className="text-sm text-slate-500">Kelola informasi akun Anda</p>
         </div>
       </div>
 
-      {/* Access Code Card */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-2xl">
-        <div className="flex items-start justify-between mb-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
-              🔑 Kode Akses Kasir
-            </p>
-            <p className="text-xs text-slate-300">
-              Berikan kode ini kepada kasir untuk login ke sistem
-            </p>
-          </div>
-          <div className="bg-emerald-500/10 p-2 rounded-xl flex-shrink-0 ml-3">
-            <svg className="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-            </svg>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-2xl md:text-3xl font-black tracking-widest text-emerald-400">
-            {accessCode || 'Loading...'}
-          </span>
-          <button
-            onClick={() => {
-              navigator.clipboard.writeText(accessCode || '');
-              toast.success('Token disalin ke clipboard!');
-            }}
-            className="p-2 bg-white/10 rounded-xl hover:bg-white/20 transition-all flex-shrink-0"
-            title="Salin token"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* Account Info Grid */}
+      {/* Profile Info */}
       <div className="space-y-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        {/* Business Name */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
             Nama Bisnis
           </p>
-          <p className="text-lg font-black text-slate-800 truncate" title={businessName}>{businessName}</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
-            Email Owner
+          <p className="text-lg font-black text-slate-800 truncate" title={businessName}>
+            {businessName}
           </p>
-          <p className="text-sm font-bold text-slate-800 break-all" title={user?.email || '-'}>{user?.email || '-'}</p>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
-            Tipe Akun
-          </p>
-          <span className="inline-flex px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-black uppercase">
-            {user?.role || 'Owner'}
-          </span>
-        </div>
-      </div>
 
-      {/* Info Section */}
-      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-6">
-        <h4 className="font-bold text-slate-800 mb-3 flex items-center gap-2">
-          <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
-          </svg>
-          💡 Tips Keamanan
-        </h4>
-        <ul className="space-y-2 text-sm text-slate-700">
-          <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
-            <span>Token akses digunakan oleh kasir untuk login ke sistem</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
-            <span>Jangan bagikan token ke orang yang tidak berkepentingan</span>
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-blue-500 mt-1">•</span>
-            <span>Untuk mengubah informasi akun, hubungi support kami</span>
-          </li>
-        </ul>
+        {/* Email */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+            Email
+          </p>
+          <p className="text-sm font-bold text-slate-800 break-all">
+            {user?.email || '-'}
+          </p>
+        </div>
+
+        {/* Phone - Editable */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+              Nomor WhatsApp
+            </p>
+            {!isEditingPhone && (
+              <button
+                onClick={() => setIsEditingPhone(true)}
+                className="text-xs text-emerald-600 font-bold hover:underline"
+              >
+                Ubah
+              </button>
+            )}
+          </div>
+          
+          {isEditingPhone ? (
+            <div className="space-y-3">
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                  <span className="text-slate-400 font-bold text-sm">+62</span>
+                </div>
+                <input
+                  type="tel"
+                  value={phoneNumber.replace(/^62/, '')}
+                  onChange={(e) => {
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 12);
+                    setPhoneNumber(val);
+                  }}
+                  placeholder="812xxxxxxxx"
+                  className="w-full pl-14 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleSavePhone}
+                  disabled={isSaving}
+                  className="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all disabled:bg-gray-400"
+                >
+                  {isSaving ? 'Menyimpan...' : 'Simpan'}
+                </button>
+                <button
+                  onClick={() => {
+                    setIsEditingPhone(false);
+                    setPhoneNumber(user?.whatsapp_number || user?.phone || '');
+                  }}
+                  className="px-4 py-2 text-slate-600 font-bold text-sm hover:bg-slate-100 rounded-xl transition-all"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm font-bold text-slate-800">
+              {formatPhoneDisplay(user?.whatsapp_number || user?.phone)}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Logout Button */}

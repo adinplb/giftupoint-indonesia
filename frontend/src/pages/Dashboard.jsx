@@ -21,6 +21,7 @@ import CashierDashboard from '../components/CashierDashboard';
 
 export default function Dashboard() {
   const user = useAuthStore((state) => state.user);
+  const updateUser = useAuthStore((state) => state.updateUser);
   const accessCode = useAuthStore((state) => state.accessCode);
   const logout = useAuthStore((state) => state.logout);
   const toast = useToast();
@@ -124,8 +125,8 @@ export default function Dashboard() {
           <AccountView
             user={user}
             businessName={businessName}
-            accessCode={storeAccessCode}
             onLogout={logout}
+            onUpdateUser={updateUser}
           />
         );
       default:
