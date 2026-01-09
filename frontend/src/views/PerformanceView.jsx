@@ -189,7 +189,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
                     </td>
                     <td className="px-6 py-4">
                       <p className="font-bold text-slate-800">
-                        Rp {(tx.total_amount || 0).toLocaleString('id-ID')}
+                        Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
                       </p>
                     </td>
                     <td className="px-6 py-4">

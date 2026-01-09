@@ -241,7 +241,20 @@ async def get_transactions(
 
     # Filter out transactions with missing id (corrupted data)
     valid_transactions = [t for t in transactions if t.get("id")]
-    return [TransactionResponse(**transaction) for transaction in valid_transactions]
+    
+    # Enrich transactions with customer names and phone numbers
+    enriched_transactions = []
+    for t in valid_transactions:
+        if t.get("customer_id"):
+            customer = await db.get("customers", t["customer_id"])
+            if customer:
+                if not t.get("customer_name"):
+                    t["customer_name"] = customer.get("full_name", "Unknown")
+                if not t.get("customer_whatsapp"):
+                    t["customer_whatsapp"] = customer.get("whatsapp_number") or customer.get("phone_number")
+        enriched_transactions.append(t)
+    
+    return [TransactionResponse(**transaction) for transaction in enriched_transactions]
 
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
