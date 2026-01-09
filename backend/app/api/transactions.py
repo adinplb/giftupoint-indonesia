@@ -239,7 +239,9 @@ async def get_transactions(
         limit=limit
     )
 
-    return [TransactionResponse(**transaction) for transaction in transactions]
+    # Filter out transactions with missing id (corrupted data)
+    valid_transactions = [t for t in transactions if t.get("id")]
+    return [TransactionResponse(**transaction) for transaction in valid_transactions]
 
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
