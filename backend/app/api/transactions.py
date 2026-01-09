@@ -79,9 +79,12 @@ async def create_transaction(
         "created_by": current_user["user_id"]
     }
 
-    transaction_id = await db.create_transaction(transaction_dict)
-    created_transaction = await db.get("transactions", transaction_id)
+    # create_transaction returns the full transaction dict, not just an ID
+    created_transaction = await db.create_transaction(transaction_dict)
     created_transaction["customer_name"] = customer["full_name"]
+    
+    # Get the transaction_id from the created transaction
+    transaction_id = created_transaction.get("transaction_id")
 
     # Calculate and create 2% transaction fee
     fee_amount = await db.calculate_transaction_fee(transaction_data.transaction_amount)
