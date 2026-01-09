@@ -37,7 +37,7 @@ export default function ManualRedeemView({
               type="text"
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Cari nama pelanggan atau nomor WA..."
+              placeholder="Search by name or WhatsApp number..."
               className="w-full pl-12 pr-6 py-3 bg-slate-50 rounded-xl border-2 border-transparent focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all font-semibold text-slate-800 placeholder:text-slate-400"
             />
             <div className="absolute left-4 top-1/2 -translate-y-1/2">
@@ -69,16 +69,16 @@ export default function ManualRedeemView({
                     Tier
                   </th>
                   <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Poin
+                    Points
                   </th>
                   <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Kunjungan
+                    Visits
                   </th>
                   <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Terakhir
+                    Last Visit
                   </th>
                   <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Aksi
+                    Actions
                   </th>
                 </tr>
               </thead>
@@ -115,7 +115,7 @@ export default function ManualRedeemView({
                         <button
                           onClick={() => onOpenInputModal(customer)}
                           className="p-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
-                          title="Tambah Poin"
+                          title="Add Points"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M12 4v16m8-8H4" />
@@ -124,7 +124,7 @@ export default function ManualRedeemView({
                         <button
                           onClick={() => onOpenRedeemModal(customer)}
                           className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-sm"
-                          title="Tukar Reward"
+                          title="Redeem Reward"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M5 13l4 4L19 7" />
@@ -133,7 +133,7 @@ export default function ManualRedeemView({
                         <button
                           onClick={() => onOpenNotificationModal(customer)}
                           className="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all shadow-sm"
-                          title="Kirim Promo"
+                          title="Send Promo"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -142,7 +142,7 @@ export default function ManualRedeemView({
                         <button
                           onClick={() => onOpenDeactivateModal(customer)}
                           className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all shadow-sm"
-                          title="Hapus Member"
+                          title="Delete Member"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -163,11 +163,11 @@ export default function ManualRedeemView({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <h3 className="text-xl font-black text-slate-400">Tidak ada member ditemukan</h3>
+          <h3 className="text-xl font-black text-slate-400">No Members Found</h3>
           <p className="text-slate-400 text-sm mt-2">
             {searchTerm
               ? `Tidak ada hasil untuk "${searchTerm}"`
-              : 'Belum ada member yang terdaftar. Tambahkan member baru di menu "Member Baru"'}
+              : 'Belum ada member yang terdaftar. Tambahkan member baru di menu "New Member"'}
           </p>
         </div>
       )}

@@ -22,7 +22,7 @@ export default function DeactivateConfirmationModal({ customer, onConfirm, onClo
               />
             </svg>
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Nonaktifkan Keanggotaan?</h3>
+          <h3 className="text-lg font-bold text-slate-900">Deactivate Membership?</h3>
           <div className="mt-2 text-sm text-slate-600">
             <p>
               Anda akan menonaktifkan keanggotaan untuk{' '}
@@ -30,8 +30,9 @@ export default function DeactivateConfirmationModal({ customer, onConfirm, onClo
               (nama, WhatsApp, poin) akan dihapus secara permanen.
             </p>
             <p className="mt-3 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 p-3 text-left">
-              <strong>Penting:</strong> Pastikan pelanggan telah menyelesaikan transaksi terakhirnya
+              <strong>Important:</strong> Pastikan pelanggan telah menyelesaikan transaksi terakhirnya
               sebelum melanjutkan, sesuai dengan kebijakan privasi.
+            </p>
             </p>
           </div>
         </div>
@@ -41,14 +42,14 @@ export default function DeactivateConfirmationModal({ customer, onConfirm, onClo
             className="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
             onClick={onClose}
           >
-            Batal
+            Cancel
           </button>
           <button
             type="button"
             className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
             onClick={onConfirm}
           >
-            Ya, Nonaktifkan
+            Yes, Deactivate
           </button>
         </div>
       </div>

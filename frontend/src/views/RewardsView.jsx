@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Gift, TrendingUp, Calendar, Trash2, Pencil, X } from 'lucide-react';
+import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight } from 'lucide-react';
 import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
@@ -61,8 +61,8 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     const fetchPointRules = async () => {
       try {
         setIsLoadingRules(true);
-        // Fetch only active point rules
-        const params = { is_active: true };
+        // Fetch all point rules (not just active) to support toggle
+        const params = {};
         if (storeId) {
           params.store_id = storeId;
         }
@@ -88,6 +88,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           startDate: rule.valid_from,
           endDate: rule.valid_until,
           createdAt: rule.created_at,
+          isActive: rule.is_active !== false,
         }));
         setPointRules(transformedRules);
       } catch (error) {
@@ -351,8 +352,32 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     });
   };
 
-  // Filter active rewards
-  const activeRewards = rewards.filter((r) => r.is_active !== false);
+  const handleToggleReward = async (rewardId, isActive) => {
+    try {
+      await rewardsAPI.update(rewardId, { is_active: isActive });
+      queryClient.invalidateQueries(['rewards']);
+      toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
+    } catch (error) {
+      console.error('Failed to toggle reward:', error);
+      toast.error(error.response?.data?.detail || 'Gagal mengubah status reward');
+    }
+  };
+
+  const handleTogglePointRule = async (ruleId, isActive) => {
+    try {
+      await pointRulesAPI.update(ruleId, { is_active: isActive });
+      setPointRules(prev => prev.map(r => 
+        r.id === ruleId ? { ...r, isActive } : r
+      ));
+      toast.success(isActive ? 'Aturan poin diaktifkan' : 'Aturan poin dinonaktifkan');
+    } catch (error) {
+      console.error('Failed to toggle point rule:', error);
+      toast.error(error.response?.data?.detail || 'Gagal mengubah status aturan poin');
+    }
+  };
+
+  // Show all rewards (not filtering by is_active anymore to support toggle)
+  const activeRewards = rewards;
 
   return (
     <div className="space-y-8">
@@ -503,27 +528,39 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               <div className="space-y-4">
                 {activeRewards.map((reward) => {
                   const status = getStatus(reward.start_date, reward.end_date);
+                  const isActive = reward.is_active !== false;
                   return (
                     <div
                       key={reward.id}
-                      className="p-5 border border-slate-200 rounded-2xl bg-slate-50/30 hover:bg-white transition-all hover:shadow-md"
+                      className={`p-5 border rounded-2xl transition-all hover:shadow-md ${
+                        isActive 
+                          ? 'border-slate-200 bg-slate-50/30 hover:bg-white' 
+                          : 'border-slate-100 bg-slate-50 opacity-60'
+                      }`}
                     >
                       <div className="flex justify-between items-start gap-4">
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-slate-800 text-lg truncate">
+                          <p className={`font-bold text-lg truncate ${isActive ? 'text-slate-800' : 'text-slate-400'}`}>
                             {reward.name}
                           </p>
                           {reward.description && (
-                            <p className="text-sm text-slate-600 mt-1 line-clamp-2">
+                            <p className={`text-sm mt-1 line-clamp-2 ${isActive ? 'text-slate-600' : 'text-slate-400'}`}>
                               {reward.description}
                             </p>
                           )}
                           <div className="mt-2 flex items-center gap-2">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.color}`}
-                            >
-                              {status.text}
-                            </span>
+                            {!isActive && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold border bg-slate-100 text-slate-400 border-slate-200">
+                                Nonaktif
+                              </span>
+                            )}
+                            {isActive && (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${status.color}`}
+                              >
+                                {status.text}
+                              </span>
+                            )}
                             {reward.start_date && reward.end_date && (
                               <span className="text-[9px] text-slate-400 flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
@@ -542,15 +579,32 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                         </div>
 
                         <div className="text-right flex flex-col items-end gap-2 ml-4">
-                          <div className="bg-white px-4 py-2 rounded-xl border border-emerald-100 text-center shadow-sm">
-                            <span className="block text-2xl font-black text-emerald-600 leading-none">
+                          <div className={`px-4 py-2 rounded-xl border text-center shadow-sm ${
+                            reward.is_active !== false 
+                              ? 'bg-white border-emerald-100' 
+                              : 'bg-slate-100 border-slate-200'
+                          }`}>
+                            <span className={`block text-2xl font-black leading-none ${
+                              reward.is_active !== false ? 'text-emerald-600' : 'text-slate-400'
+                            }`}>
                               {reward.points_required}
                             </span>
-                            <span className="text-[8px] font-bold text-emerald-400 uppercase tracking-wider">
+                            <span className={`text-[8px] font-bold uppercase tracking-wider ${
+                              reward.is_active !== false ? 'text-emerald-400' : 'text-slate-400'
+                            }`}>
                               Poin
                             </span>
                           </div>
                           <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => handleToggleReward(reward.id, reward.is_active === false)}
+                              className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors ${
+                                reward.is_active !== false ? 'text-emerald-500 hover:text-slate-400' : 'text-slate-300 hover:text-emerald-500'
+                              }`}
+                            >
+                              {reward.is_active !== false ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                              {reward.is_active !== false ? 'Aktif' : 'Nonaktif'}
+                            </button>
                             <button
                               onClick={() => handleEditReward(reward)}
                               className="text-[10px] font-bold text-slate-300 hover:text-amber-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
@@ -759,57 +813,72 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           </form>
         </div>
 
-        {/* Base Rate Card - Always Active */}
-        <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-6 text-white shadow-xl">
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">Aturan Dasar Selalu Aktif</span>
-              </div>
-              <p className="text-sm text-emerald-50">
-                Setiap transaksi Rp {((baseRule?.minAmount || 10000) / 1000).toLocaleString('id-ID')}K otomatis mendapatkan {baseRule?.pointsAwarded || 1} Poin Dasar.
-              </p>
-            </div>
-            <div className="ml-4 bg-white/20 rounded-2xl p-4 backdrop-blur-sm">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-100 text-center mb-1">Base Rate</p>
-              <p className="text-2xl font-black text-center leading-none">
-                {baseRule?.pointsAwarded || 1} <span className="text-sm font-bold">Poin</span>
-              </p>
-              <p className="text-xs text-emerald-100 text-center mt-1">/ {((baseRule?.minAmount || 10000) / 1000)}K</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Point Rules List (Bonus Multipliers) */}
+        {/* Point Rules List (includes Base Rate + Bonus Multipliers) */}
         <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
           <div className="bg-slate-800 p-6 text-white">
             <h3 className="text-xl font-bold flex items-center gap-2">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              Bonus Multipliers
+              Point Rules
             </h3>
             <p className="text-sm text-slate-300 mt-1">
-              Aturan tambahan untuk bonus poin di periode tertentu
+              Aturan dasar dan bonus poin untuk transaksi pelanggan
             </p>
           </div>
 
-          <div className="p-6">
+          <div className="p-6 space-y-4">
+            {/* Base Rate - Always Active, Not Editable */}
+            <div className="p-5 border-2 border-emerald-200 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50">
+              <div className="flex justify-between items-center gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                    <p className="font-bold text-emerald-800 text-sm">Aturan Dasar</p>
+                  </div>
+                  <p className="text-xs text-emerald-600">
+                    Setiap transaksi Rp {((baseRule?.minAmount || 10000) / 1000).toLocaleString('id-ID')}K = {baseRule?.pointsAwarded || 1} Poin
+                  </p>
+                  <div className="mt-2">
+                    <span className="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-700 border border-emerald-200">
+                      Selalu Aktif
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-emerald-500 text-white px-4 py-2 rounded-xl text-center shadow-sm">
+                  <span className="block text-lg font-black leading-none">
+                    {baseRule?.pointsAwarded || 1} Poin
+                  </span>
+                  <span className="text-[9px] font-bold text-emerald-100 uppercase">
+                    / {((baseRule?.minAmount || 10000) / 1000)}K
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bonus Multipliers */}
             {pointRules.length > 0 ? (
-              <div className="space-y-4">
+              <>
                 {pointRules.map((rule) => (
                   <div
                     key={rule.id}
-                    className="p-5 border border-slate-200 rounded-2xl bg-slate-50/30 hover:bg-white transition-all hover:shadow-md"
+                    className={`p-5 border rounded-2xl transition-all hover:shadow-md ${
+                      rule.isActive !== false 
+                        ? 'border-slate-200 bg-slate-50/30 hover:bg-white' 
+                        : 'border-slate-100 bg-slate-50 opacity-60'
+                    }`}
                   >
                     <div className="flex justify-between items-start gap-4">
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-slate-800 text-sm">
+                        <p className={`font-bold text-sm ${rule.isActive !== false ? 'text-slate-800' : 'text-slate-400'}`}>
                           {rule.description}
                         </p>
                         <div className="mt-2 flex items-center gap-2 flex-wrap">
-                          <span className="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-700 border border-indigo-200">
+                          <span className={`px-3 py-1 rounded-full text-xs font-black border ${
+                            rule.isActive !== false 
+                              ? 'bg-indigo-100 text-indigo-700 border-indigo-200' 
+                              : 'bg-slate-100 text-slate-400 border-slate-200'
+                          }`}>
                             {rule.multiplier}x Multiplier
                           </span>
                           {rule.startDate && rule.endDate && (
@@ -831,6 +900,15 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
                       <div className="flex items-center gap-3">
                         <button
+                          onClick={() => handleTogglePointRule(rule.id, !rule.isActive)}
+                          className={`text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors ${
+                            rule.isActive !== false ? 'text-emerald-500 hover:text-slate-400' : 'text-slate-300 hover:text-emerald-500'
+                          }`}
+                        >
+                          {rule.isActive !== false ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                          {rule.isActive !== false ? 'Aktif' : 'Nonaktif'}
+                        </button>
+                        <button
                           onClick={() => handleEditPointRule(rule)}
                           className="text-[10px] font-bold text-slate-300 hover:text-amber-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
                         >
@@ -848,16 +926,10 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                     </div>
                   </div>
                 ))}
-              </div>
+              </>
             ) : (
-              <div className="text-center py-12">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <TrendingUp className="w-8 h-8 text-slate-400" />
-                </div>
-                <p className="text-slate-500 font-semibold">Belum ada bonus multiplier</p>
-                <p className="text-sm text-slate-400 mt-2">
-                  Tambahkan multiplier untuk memberikan bonus poin ekstra di periode tertentu
-                </p>
+              <div className="text-center py-8 border-t border-slate-100 mt-4">
+                <p className="text-slate-400 text-sm">Belum ada bonus multiplier tambahan</p>
               </div>
             )}
           </div>
