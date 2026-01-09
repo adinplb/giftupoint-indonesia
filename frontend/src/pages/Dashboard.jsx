@@ -56,7 +56,7 @@ export default function Dashboard() {
 
   const { data: rewards } = useQuery({
     queryKey: ['rewards'],
-    queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),
+    queryFn: () => rewardsAPI.getAll().then(res => res.data),
   });
 
   const businessName = user?.store_name || user?.full_name || 'My Business';
