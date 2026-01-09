@@ -5,19 +5,44 @@ export default function PerformanceView({ stats, transactions = [] }) {
   // Calculate transaction trend for the last 7 days
   const chartData = useMemo(() => {
     const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const stats = new Array(7).fill(0);
+    
+    // Get today and create array for last 7 days
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Create array of last 7 days with their counts
+    const last7Days = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      last7Days.push({
+        date: date,
+        dayIndex: date.getDay(),
+        day: days[date.getDay()],
+        count: 0
+      });
+    }
 
+    // Count transactions for each of the last 7 days
     transactions?.forEach(tx => {
       try {
-        const date = new Date(tx.created_at || tx.date);
-        const dayIndex = date.getDay();
-        stats[dayIndex] += 1;
+        const txDate = new Date(tx.created_at || tx.date);
+        txDate.setHours(0, 0, 0, 0);
+        
+        // Find matching day in our 7-day array
+        const matchingDay = last7Days.find(d => 
+          d.date.getTime() === txDate.getTime()
+        );
+        
+        if (matchingDay) {
+          matchingDay.count += 1;
+        }
       } catch (e) {
         // Skip invalid dates
       }
     });
 
-    return stats.map((count, i) => ({ day: days[i], count }));
+    return last7Days.map(d => ({ day: d.day, count: d.count }));
   }, [transactions]);
 
   const maxCount = Math.max(...chartData.map(d => d.count), 1);

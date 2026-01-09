@@ -48,12 +48,12 @@ export default function CashierDashboard() {
   const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
   const [customerForNotification, setCustomerForNotification] = useState(null);
 
-  // Load Point Rules from API
+  // Load Point Rules from API (only active ones)
   useEffect(() => {
     const fetchPointRules = async () => {
       try {
         if (user?.store_id) {
-          const response = await pointRulesAPI.getAll({ store_id: user.store_id });
+          const response = await pointRulesAPI.getAll({ store_id: user.store_id, is_active: true });
           const rules = response.data || [];
           // Transform API response to match component format
           const transformedRules = rules.map(rule => ({
@@ -112,12 +112,12 @@ export default function CashierDashboard() {
     fetchCustomers();
   }, [user?.store_id]);
 
-  // Fetch rewards from API
+  // Fetch rewards from API (only active ones)
   useEffect(() => {
     const fetchRewards = async () => {
       try {
         if (user?.store_id) {
-          const response = await rewardsAPI.getAll({ store_id: user.store_id });
+          const response = await rewardsAPI.getAll({ store_id: user.store_id, is_active: true });
           const apiRewards = response.data || [];
           // Transform to match component format
           const transformedRewards = apiRewards.map(r => ({
