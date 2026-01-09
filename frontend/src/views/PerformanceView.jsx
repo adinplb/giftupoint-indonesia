@@ -115,18 +115,19 @@ export default function PerformanceView({ stats, transactions = [] }) {
         </div>
 
         {/* Bar Chart */}
-        <div className="flex items-end justify-between h-48 gap-2 pt-4">
+        <div className="flex items-end justify-between gap-2 pt-4" style={{ height: '200px' }}>
           {chartData.map((data, i) => {
-            const height = (data.count / maxCount) * 100;
+            const heightPx = maxCount > 0 ? (data.count / maxCount) * 160 : 0; // 160px max height for bars
             return (
               <div
                 key={i}
-                className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
+                className="flex-1 flex flex-col items-center gap-2 justify-end"
+                style={{ height: '100%' }}
               >
-                <div className="relative group w-full flex justify-center">
+                <div className="relative group w-full flex justify-center items-end" style={{ height: '160px' }}>
                   <div
                     className="w-full max-w-[40px] bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-t-xl transition-all duration-500 hover:from-emerald-400 hover:to-emerald-300 cursor-pointer shadow-lg"
-                    style={{ height: `${height}%`, minHeight: '4px' }}
+                    style={{ height: `${Math.max(heightPx, 4)}px` }}
                   >
                     {/* Tooltip */}
                     <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl">
