@@ -71,6 +71,7 @@ async def create_transaction(
     transaction_dict = {
         "customer_id": transaction_data.customer_id,
         "store_id": transaction_data.store_id,
+        "owner_id": owner_id,  # Critical for data isolation
         "transaction_amount": transaction_data.transaction_amount,
         "points_earned": points_earned,
         "transaction_type": "earn",
@@ -153,6 +154,7 @@ async def create_manual_transaction(
     transaction_dict = {
         "customer_id": transaction_data.customer_id,
         "store_id": transaction_data.store_id,
+        "owner_id": current_user["user_id"],  # Critical for data isolation
         "transaction_amount": 0,  # Manual adjustments have no transaction amount
         "points_earned": transaction_data.points_earned,
         "transaction_type": transaction_data.transaction_type,
@@ -231,13 +233,29 @@ async def get_transactions(
             user = await db.get("users", current_user["user_id"])
             if user and user.get("store_id"):
                 filters.append(("store_id", "==", user["store_id"]))
+        elif current_user["role"] == "owner":
+            # Owner can only see transactions from their own stores
+            # Get all store_ids belonging to this owner
+            owner_stores = await db.get_stores_by_owner(current_user["user_id"])
+            owner_store_ids = [s.get("id") or s.get("store_id") for s in owner_stores]
+            if not owner_store_ids:
+                return []  # Owner has no stores, return empty list
 
-    transactions = await db.query(
-        "transactions",
-        filters=filters if filters else None,
-        order_by="-created_at",
-        limit=limit
-    )
+    # Build query with store_id filter for owners
+    if current_user["role"] == "owner" and not store_id:
+        # Use $in query for multiple store_ids
+        cursor = db.db["transactions"].find(
+            {"store_id": {"$in": owner_store_ids}}
+        ).sort("created_at", -1).limit(limit)
+        transactions = await cursor.to_list(length=limit)
+        transactions = [db._serialize_doc(t, "transactions") for t in transactions]
+    else:
+        transactions = await db.query(
+            "transactions",
+            filters=filters if filters else None,
+            order_by="-created_at",
+            limit=limit
+        )
 
     # Filter out transactions with missing id (corrupted data)
     valid_transactions = [t for t in transactions if t.get("id")]
