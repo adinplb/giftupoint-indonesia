@@ -116,14 +116,15 @@ async def register_owner(data: OwnerRegistration):
     store = await db.create_store(store_data)
     store_id = store['store_id']
 
-    # Create default point rule (1% of transaction amount)
+    # Create default base point rule (1 point per Rp 10.000)
     default_rule = {
-        "name": "Point Default (1% dari transaksi)",
-        "rule_type": "percentage",
-        "min_transaction_amount": 0,
-        "points_awarded": 1,  # 1% of transaction
+        "name": "Default Rule",
+        "rule_type": "fixed",
+        "min_transaction_amount": 10000,  # Rp 10.000
+        "points_awarded": 1,  # 1 point per Rp 10.000
         "is_active": True,
-        "priority": 1,
+        "is_base_rule": True,  # Cannot be deleted
+        "priority": 0,  # Lowest priority (base rule)
         "store_id": store_id,
         "owner_id": user_id
     }

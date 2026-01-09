@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Gift, TrendingUp, Calendar, Trash2 } from 'lucide-react';
+import { Gift, TrendingUp, Calendar, Trash2, Pencil, X } from 'lucide-react';
 import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
@@ -34,6 +34,8 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const storeName = user?.store_name || stores?.[0]?.name || 'GiftuPoint';
   
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
+  const [editingRewardId, setEditingRewardId] = useState(null);
+  const [editingRuleId, setEditingRuleId] = useState(null);
   const [rewardForm, setRewardForm] = useState({
     name: '',
     points_required: '',
@@ -52,6 +54,8 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const [pointRules, setPointRules] = useState([]);
   const [isLoadingRules, setIsLoadingRules] = useState(true);
 
+  const [baseRule, setBaseRule] = useState(null);
+
   // Fetch point rules from API on mount
   useEffect(() => {
     const fetchPointRules = async () => {
@@ -64,8 +68,20 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
         }
         const response = await pointRulesAPI.getAll(params);
         const rules = response.data || [];
-        // Transform API response to match component format
-        const transformedRules = rules.map(rule => ({
+        // Separate base rule from bonus rules
+        const base = rules.find(rule => rule.is_base_rule);
+        const bonusRules = rules.filter(rule => !rule.is_base_rule);
+        
+        if (base) {
+          setBaseRule({
+            id: base.id,
+            minAmount: base.min_transaction_amount || 10000,
+            pointsAwarded: base.points_awarded || 1,
+          });
+        }
+        
+        // Transform API response to match component format (only bonus rules)
+        const transformedRules = bonusRules.map(rule => ({
           id: rule.id,
           description: rule.name, // API uses 'name', component uses 'description'
           multiplier: rule.points_awarded || 1,
@@ -109,6 +125,25 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     },
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => rewardsAPI.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['rewards']);
+      setEditingRewardId(null);
+      setRewardForm({
+        name: '',
+        points_required: '',
+        description: '',
+        start_date: '',
+        end_date: '',
+      });
+      toast.success('Reward berhasil diperbarui!');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.detail || 'Gagal memperbarui reward');
+    },
+  });
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!rewardForm.name || !rewardForm.points_required) {
@@ -123,6 +158,13 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       is_active: true,
     };
 
+    // Edit mode
+    if (editingRewardId) {
+      updateMutation.mutate({ id: editingRewardId, data });
+      return;
+    }
+
+    // Create mode
     createMutation.mutate(data);
 
     // Trigger WhatsApp broadcast to all customers about new reward
@@ -146,6 +188,28 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     }
   };
 
+  const handleEditReward = (reward) => {
+    setEditingRewardId(reward.id);
+    setRewardForm({
+      name: reward.name,
+      points_required: String(reward.points_required),
+      description: reward.description || '',
+      start_date: reward.start_date || '',
+      end_date: reward.end_date || '',
+    });
+  };
+
+  const handleCancelEditReward = () => {
+    setEditingRewardId(null);
+    setRewardForm({
+      name: '',
+      points_required: '',
+      description: '',
+      start_date: '',
+      end_date: '',
+    });
+  };
+
   const handleAddPointRule = async (e) => {
     e.preventDefault();
     if (!pointRuleForm.description || !pointRuleForm.multiplier) {
@@ -154,7 +218,47 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     }
 
     try {
-      // Create point rule via API
+      // Edit mode
+      if (editingRuleId) {
+        const ruleData = {
+          name: pointRuleForm.description,
+          rule_type: 'fixed',
+          min_transaction_amount: 0,
+          points_awarded: Number(pointRuleForm.multiplier),
+          is_active: true,
+          priority: 1,
+          valid_from: pointRuleForm.startDate ? new Date(pointRuleForm.startDate).toISOString() : null,
+          valid_until: pointRuleForm.endDate ? new Date(pointRuleForm.endDate).toISOString() : null,
+          store_id: storeId,
+        };
+        
+        const response = await pointRulesAPI.update(editingRuleId, ruleData);
+        const updatedRule = response.data;
+        
+        // Update local state
+        setPointRules(prev => prev.map(r => 
+          r.id === editingRuleId ? {
+            id: updatedRule.id,
+            description: updatedRule.name,
+            multiplier: updatedRule.points_awarded,
+            startDate: updatedRule.valid_from,
+            endDate: updatedRule.valid_until,
+            createdAt: updatedRule.created_at,
+          } : r
+        ));
+        
+        setEditingRuleId(null);
+        setPointRuleForm({
+          description: '',
+          multiplier: '1',
+          startDate: '',
+          endDate: '',
+        });
+        toast.success('Aturan poin berhasil diperbarui!');
+        return;
+      }
+
+      // Create mode - Create point rule via API
       const ruleData = {
         name: pointRuleForm.description, // API uses 'name'
         rule_type: 'fixed', // Valid enum: fixed, percentage, tiered
@@ -227,6 +331,26 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     }
   };
 
+  const handleEditPointRule = (rule) => {
+    setEditingRuleId(rule.id);
+    setPointRuleForm({
+      description: rule.description,
+      multiplier: String(rule.multiplier),
+      startDate: rule.startDate ? rule.startDate.split('T')[0] : '',
+      endDate: rule.endDate ? rule.endDate.split('T')[0] : '',
+    });
+  };
+
+  const handleCancelEditRule = () => {
+    setEditingRuleId(null);
+    setPointRuleForm({
+      description: '',
+      multiplier: '1',
+      startDate: '',
+      endDate: '',
+    });
+  };
+
   // Filter active rewards
   const activeRewards = rewards.filter((r) => r.is_active !== false);
 
@@ -269,23 +393,36 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       {/* Rewards Tab Content */}
       {activeTab === 'rewards' && (
       <div className="grid lg:grid-cols-2 gap-8">
-        {/* Add Reward Form */}
+        {/* Add/Edit Reward Form */}
         <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-emerald-600 p-6 text-white">
-            <h3 className="text-xl font-bold flex items-center gap-2">
-              <Gift className="w-6 h-6" />
-              Tambah Reward Baru
-            </h3>
-            <p className="text-sm text-emerald-100 mt-1">
-              Buat hadiah menarik untuk pelanggan setia Anda
-            </p>
+          <div className={`p-6 text-white ${editingRewardId ? 'bg-amber-600' : 'bg-emerald-600'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  {editingRewardId ? <Pencil className="w-6 h-6" /> : <Gift className="w-6 h-6" />}
+                  {editingRewardId ? 'Edit Reward' : 'Tambah Reward Baru'}
+                </h3>
+                <p className={`text-sm mt-1 ${editingRewardId ? 'text-amber-100' : 'text-emerald-100'}`}>
+                  {editingRewardId ? 'Perbarui detail reward yang ada' : 'Buat hadiah menarik untuk pelanggan setia Anda'}
+                </p>
+              </div>
+              {editingRewardId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditReward}
+                  className="p-2 hover:bg-white/20 rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6">
-            <div className="space-y-4 mb-6 bg-emerald-50 p-5 rounded-2xl border border-emerald-100">
+            <div className={`space-y-4 mb-6 p-5 rounded-2xl border ${editingRewardId ? 'bg-amber-50 border-amber-100' : 'bg-emerald-50 border-emerald-100'}`}>
               <div>
                 <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                  Nama Hadiah
+                  Nama Hadiah <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -299,7 +436,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
               <div>
                 <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                  Poin Dibutuhkan
+                  Poin Dibutuhkan <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -335,10 +472,16 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
             <button
               type="submit"
-              disabled={createMutation.isPending}
-              className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={createMutation.isPending || updateMutation.isPending}
+              className={`w-full py-3 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
+                editingRewardId 
+                  ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-200' 
+                  : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'
+              }`}
             >
-              {createMutation.isPending ? 'Menyimpan...' : 'Tambah ke Katalog'}
+              {createMutation.isPending || updateMutation.isPending 
+                ? 'Menyimpan...' 
+                : editingRewardId ? 'Simpan Perubahan' : 'Tambah ke Katalog'}
             </button>
           </form>
         </div>
@@ -407,14 +550,23 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                               Poin
                             </span>
                           </div>
-                          <button
-                            onClick={() => handleDelete(reward.id)}
-                            disabled={deleteMutation.isPending}
-                            className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            Hapus
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => handleEditReward(reward)}
+                              className="text-[10px] font-bold text-slate-300 hover:text-amber-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(reward.id)}
+                              disabled={deleteMutation.isPending}
+                              className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Hapus
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -500,23 +652,36 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       {/* Point Rules Tab Content */}
       {activeTab === 'rules' && (
       <div className="grid lg:grid-cols-2 gap-8">
-        {/* Add Point Rule Form */}
+        {/* Add/Edit Point Rule Form */}
         <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-indigo-600 p-6 text-white">
-            <h3 className="text-xl font-bold flex items-center gap-2">
-              <TrendingUp className="w-6 h-6" />
-              Create New Point Rule
-            </h3>
-            <p className="text-sm text-indigo-100 mt-1">
-              Tentukan cara pelanggan mendapat poin dari transaksi
-            </p>
+          <div className={`p-6 text-white ${editingRuleId ? 'bg-amber-600' : 'bg-indigo-600'}`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  {editingRuleId ? <Pencil className="w-6 h-6" /> : <TrendingUp className="w-6 h-6" />}
+                  {editingRuleId ? 'Edit Point Rule' : 'Create New Point Rule'}
+                </h3>
+                <p className={`text-sm mt-1 ${editingRuleId ? 'text-amber-100' : 'text-indigo-100'}`}>
+                  {editingRuleId ? 'Perbarui detail aturan poin' : 'Tentukan cara pelanggan mendapat poin dari transaksi'}
+                </p>
+              </div>
+              {editingRuleId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEditRule}
+                  className="p-2 hover:bg-white/20 rounded-xl transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <form onSubmit={handleAddPointRule} className="p-6">
-            <div className="space-y-4 mb-6 bg-indigo-50 p-5 rounded-2xl border border-indigo-100">
+            <div className={`space-y-4 mb-6 p-5 rounded-2xl border ${editingRuleId ? 'bg-amber-50 border-amber-100' : 'bg-indigo-50 border-indigo-100'}`}>
               <div>
                 <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                  Deskripsi Aturan
+                  Deskripsi Aturan <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -533,7 +698,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
               <div>
                 <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                  Multiplier Poin
+                  Multiplier Poin <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -583,24 +748,50 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
             <button
               type="submit"
-              className="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200"
+              className={`w-full py-3 text-white font-bold rounded-xl transition-all shadow-lg ${
+                editingRuleId 
+                  ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-200' 
+                  : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200'
+              }`}
             >
-              Tambah Aturan Poin
+              {editingRuleId ? 'Simpan Perubahan' : 'Tambah Aturan Poin'}
             </button>
           </form>
         </div>
 
-        {/* Point Rules List */}
+        {/* Base Rate Card - Always Active */}
+        <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-6 text-white shadow-xl">
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">Aturan Dasar Selalu Aktif</span>
+              </div>
+              <p className="text-sm text-emerald-50">
+                Setiap transaksi Rp {((baseRule?.minAmount || 10000) / 1000).toLocaleString('id-ID')}K otomatis mendapatkan {baseRule?.pointsAwarded || 1} Poin Dasar.
+              </p>
+            </div>
+            <div className="ml-4 bg-white/20 rounded-2xl p-4 backdrop-blur-sm">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-100 text-center mb-1">Base Rate</p>
+              <p className="text-2xl font-black text-center leading-none">
+                {baseRule?.pointsAwarded || 1} <span className="text-sm font-bold">Poin</span>
+              </p>
+              <p className="text-xs text-emerald-100 text-center mt-1">/ {((baseRule?.minAmount || 10000) / 1000)}K</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Point Rules List (Bonus Multipliers) */}
         <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
           <div className="bg-slate-800 p-6 text-white">
             <h3 className="text-xl font-bold flex items-center gap-2">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
-              Active Point Rules
+              Bonus Multipliers
             </h3>
             <p className="text-sm text-slate-300 mt-1">
-              Daftar aturan yang sedang berjalan untuk kasir
+              Aturan tambahan untuk bonus poin di periode tertentu
             </p>
           </div>
 
@@ -638,13 +829,22 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => handleDeletePointRule(rule.id)}
-                        className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Hapus
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => handleEditPointRule(rule)}
+                          className="text-[10px] font-bold text-slate-300 hover:text-amber-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDeletePointRule(rule.id)}
+                          className="text-[10px] font-bold text-slate-300 hover:text-red-500 uppercase tracking-widest flex items-center gap-1 transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Hapus
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -654,9 +854,9 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                 <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <TrendingUp className="w-8 h-8 text-slate-400" />
                 </div>
-                <p className="text-slate-500 font-semibold">Belum ada aturan poin</p>
+                <p className="text-slate-500 font-semibold">Belum ada bonus multiplier</p>
                 <p className="text-sm text-slate-400 mt-2">
-                  Tambahkan aturan poin pertama untuk memberikan bonus kepada pelanggan
+                  Tambahkan multiplier untuk memberikan bonus poin ekstra di periode tertentu
                 </p>
               </div>
             )}
@@ -708,7 +908,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-2xl">
-              <p className="text-[10px] font-black text-slate-400 uppercase">Total Rules</p>
+              <p className="text-[10px] font-black text-slate-400 uppercase">Bonus Aktif</p>
               <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.length}</p>
             </div>
             <div className="bg-indigo-50 p-4 rounded-2xl">
