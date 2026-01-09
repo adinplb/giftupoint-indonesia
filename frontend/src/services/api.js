@@ -69,6 +69,7 @@ export const customersAPI = {
   getOne: (id) => api.get(`/customers/${id}`),
   create: (data) => api.post('/customers', data),
   update: (id, data) => api.put(`/customers/${id}`, data),
+  delete: (id) => api.delete(`/customers/${id}`),
   searchByWhatsApp: (whatsappNumber) => api.get(`/customers/search/by-whatsapp?whatsapp_number=${whatsappNumber}`),
   getPointsBreakdown: (id) => api.get(`/customers/${id}/points-breakdown`),
 };
@@ -105,6 +106,8 @@ export const redemptionsAPI = {
   getAll: (params) => api.get('/rewards/redemptions', { params }),
   getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
+  validate: (redemptionId, data) => api.post(`/rewards/redemptions/${redemptionId}/validate`, data),
+  getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
 

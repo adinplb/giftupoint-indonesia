@@ -217,38 +217,73 @@ async def login_cashier_by_token(access_code: str):
     
     # Find a cashier associated with this store
     # Query users with role=cashier and store_id matching
-    cashiers = await db.query("users", {"store_id": store["store_id"], "role": "cashier"})
+    # Note: db.query expects list of tuples like [("field", "==", value)]
+    cashiers = await db.query("users", [
+        ("store_id", "==", store["store_id"]),
+        ("role", "==", "cashier")
+    ])
     
     if not cashiers:
-        # No cashier found - maybe we should create a generic one or return helpful error
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Tidak ada kasir terdaftar untuk toko ini. Silakan daftar sebagai kasir baru terlebih dahulu."
-        )
+        # No cashier found - auto-create a default cashier for this store
+        print(f"📝 No cashier found for store {store['store_id']}, creating default cashier...")
+        
+        # Get owner info
+        owner = await db.get_user_by_id(store["owner_id"])
+        owner_name = owner.get("full_name", "Owner") if owner else "Owner"
+        
+        # Generate email for default cashier
+        store_name_slug = store["name"].lower().replace(" ", "")[:10]
+        cashier_email = f"kasir.{store_name_slug}@giftupoint.com"
+        
+        # Check if this email already exists, add random number if so
+        existing = await db.get_user_by_email(cashier_email)
+        if existing:
+            random_num = random.randint(100, 999)
+            cashier_email = f"kasir.{store_name_slug}{random_num}@giftupoint.com"
+        
+        # Generate default password
+        default_password = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
+        hashed_password = get_password_hash(default_password)
+        
+        # Create default cashier user
+        user_data = {
+            "email": cashier_email,
+            "full_name": f"Kasir {store['name']}",
+            "phone_number": None,
+            "role": "cashier",
+            "is_active": True,
+            "hashed_password": hashed_password,
+            "owner_id": store["owner_id"],
+            "store_id": store["store_id"]
+        }
+        
+        cashier = await db.create_user(user_data)
+        print(f"✅ Created default cashier: {cashier.get('user_id')} for store {store['store_id']}")
+    else:
+        # Use the first active cashier found
+        cashier = None
+        for c in cashiers:
+            if c.get("is_active", True):
+                cashier = c
+                break
+        
+        if not cashier:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Akun kasir tidak aktif. Hubungi owner."
+            )
     
-    # Use the first active cashier found
-    cashier = None
-    for c in cashiers:
-        if c.get("is_active", True):
-            cashier = c
-            break
-    
-    if not cashier:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Akun kasir tidak aktif. Hubungi owner."
-        )
-    
-    # Generate access token
-    access_token = create_access_token(cashier["id"])
+    # Generate access token - use user_id, not id
+    cashier_user_id = cashier.get("user_id") or cashier.get("id")
+    access_token = create_access_token(cashier_user_id)
     
     # Return login response with user info
     return {
         "access_token": access_token,
         "token_type": "bearer",
         "user": {
-            "id": cashier["id"],
-            "user_id": cashier.get("user_id", cashier["id"]),
+            "id": cashier_user_id,
+            "user_id": cashier_user_id,
             "email": cashier.get("email"),
             "full_name": cashier.get("full_name"),
             "role": "cashier",

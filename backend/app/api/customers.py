@@ -59,6 +59,7 @@ async def create_customer(
 ):
     """
     Create a new customer (MULTI-CARD FEATURE)
+    Only cashiers can create customers. Owners have read-only access.
 
     Flow:
     1. If customer exists → Add new membership to existing customer
@@ -66,6 +67,17 @@ async def create_customer(
 
     This enables ONE customer to have loyalty cards from MULTIPLE merchants!
     """
+    
+    print(f"📝 Create customer request from user: {current_user.get('user_id')}, role: {current_user.get('role')}")
+    print(f"   User store_id from token: {current_user.get('store_id')}")
+    print(f"   Request store_id: {customer_data.store_id}")
+    
+    # Only cashiers can create customers - owners are read-only
+    if current_user.get("role") == "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Owners cannot create customers. Only cashiers can register new customers."
+        )
 
     # Verify store access
     store = await db.get("stores", customer_data.store_id)
@@ -77,32 +89,34 @@ async def create_customer(
 
     owner_id = store["owner_id"]
 
-    # Check access permissions
-    if current_user["role"] == "owner":
-        if owner_id != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-    else:
+    # Check cashier has access to this store
+    # First try from current_user (from token), then from database
+    cashier_store_id = current_user.get("store_id")
+    if not cashier_store_id:
         user = await db.get("users", current_user["user_id"])
-        if not user or user.get("store_id") != customer_data.store_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
+        cashier_store_id = user.get("store_id") if user else None
+        print(f"   Fetched store_id from DB: {cashier_store_id}")
+    
+    if not cashier_store_id or cashier_store_id != customer_data.store_id:
+        print(f"❌ Access denied: cashier_store_id={cashier_store_id}, request_store_id={customer_data.store_id}")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Access denied. Your store: {cashier_store_id}, requested: {customer_data.store_id}"
+        )
 
     # MULTI-CARD: Create customer or add new membership
     try:
-        print(f"📝 Creating customer: phone={customer_data.whatsapp_number}, store={customer_data.store_id}")
+        initial_points = customer_data.initial_points or 0
+        print(f"📝 Creating customer: phone={customer_data.whatsapp_number}, store={customer_data.store_id}, initial_points={initial_points}")
         customer_id, is_new_customer = await db.create_or_add_membership(
             whatsapp_number=customer_data.whatsapp_number,
             full_name=customer_data.full_name,
             store_id=customer_data.store_id,
             owner_id=owner_id,
-            email=customer_data.email
+            email=customer_data.email,
+            initial_points=initial_points
         )
-        print(f"✅ Customer created/updated: {customer_id}, is_new={is_new_customer}")
+        print(f"✅ Customer created/updated: {customer_id}, is_new={is_new_customer}, points={initial_points}")
     except ValueError as e:
         print(f"❌ Customer creation failed: {str(e)}")
         raise HTTPException(
@@ -318,6 +332,59 @@ async def deactivate_customer(
 
     updated_customer = await db.get("customers", customer_id)
     return CustomerResponse(**updated_customer)
+
+
+@router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
+async def delete_customer(
+    customer_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Permanently delete a customer
+    Only cashiers can delete customers (owners are read-only)
+    """
+    
+    # Only cashiers can delete customers
+    if current_user.get("role") == "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Owners cannot delete customers. Only cashiers can remove customers."
+        )
+
+    customer = await db.get("customers", customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    # Verify cashier has access to this customer's store
+    cashier_store_id = current_user.get("store_id")
+    if not cashier_store_id:
+        user = await db.get("users", current_user["user_id"])
+        cashier_store_id = user.get("store_id") if user else None
+    
+    # Check if customer has membership at cashier's store
+    customer_store_ids = [m.get("store_id") for m in customer.get("memberships", [])]
+    if not customer_store_ids:
+        customer_store_ids = [customer.get("store_id")]
+    
+    if cashier_store_id not in customer_store_ids:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Customer is not registered at your store."
+        )
+
+    # Delete the customer
+    deleted = await db.delete("customers", customer_id)
+    
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to delete customer"
+        )
+
+    return {"message": f"Customer {customer.get('full_name')} has been permanently deleted"}
 
 
 @router.post("/{customer_id}/reactivate", response_model=CustomerResponse)

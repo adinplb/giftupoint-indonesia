@@ -33,12 +33,19 @@ class WhatsAppService:
         else:
             self.whatsapp_number = raw_number
 
+        # Content Template SIDs (from Twilio Console → Content Editor)
+        self.template_welcome = os.getenv("TWILIO_TEMPLATE_WELCOME_CAROUSEL")
+        self.template_transaction = os.getenv("TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION")
+        self.template_voucher = os.getenv("TWILIO_TEMPLATE_VOUCHER_DELIVERY")
+        self.template_promo = os.getenv("TWILIO_TEMPLATE_PROMOTIONAL_OFFER")
+
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
             self.client = None
         else:
             self.client = Client(self.account_sid, self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
+            logger.info(f"Welcome template SID: {self.template_welcome}")
 
     def _format_whatsapp_number(self, phone: str) -> str:
         """Format phone number for WhatsApp"""
@@ -62,7 +69,7 @@ class WhatsAppService:
         initial_points: int
     ) -> bool:
         """
-        Send welcome message to new customer (UTILITY)
+        Send welcome message to new customer using approved Twilio template (UTILITY)
 
         Args:
             customer_phone: Customer WhatsApp number
@@ -79,8 +86,37 @@ class WhatsAppService:
 
         try:
             to_number = self._format_whatsapp_number(customer_phone)
+            
+            logger.info(f"Sending welcome message to {to_number} from {self.whatsapp_number}")
 
-            message_body = f"""🎉 *Selamat Datang di {business_name}!*
+            # Check if we have a template configured
+            if self.template_welcome and not self.template_welcome.startswith("HXxxxx"):
+                # Use approved content template
+                logger.info(f"Using template: {self.template_welcome}")
+                
+                # Content variables for welcome_customer_points template:
+                # {{1}} = Business name
+                # {{2}} = Customer name
+                # {{3}} = Tier (BRONZE, SILVER, GOLD, PLATINUM)
+                # {{4}} = Points
+                content_variables = json.dumps({
+                    "1": business_name,
+                    "2": customer_name,
+                    "3": "BRONZE",  # New customers start at BRONZE tier
+                    "4": str(initial_points)
+                })
+                
+                message = self.client.messages.create(
+                    from_=self.whatsapp_number,
+                    to=to_number,
+                    content_sid=self.template_welcome,
+                    content_variables=content_variables
+                )
+            else:
+                # Fallback to freeform message (only works within 24-hour window)
+                logger.warning("No template configured, using freeform message (may fail outside 24h window)")
+                
+                message_body = f"""🎉 *Selamat Datang di {business_name}!*
 
 Halo {customer_name},
 
@@ -90,7 +126,65 @@ Anda telah terdaftar sebagai member loyalty kami.
 Belanja terus untuk kumpulkan poin dan tukar dengan reward menarik!
 
 ---
-_Powered by NexaOps Rewards_"""
+_Powered by GiftuPoint_"""
+
+                message = self.client.messages.create(
+                    from_=self.whatsapp_number,
+                    to=to_number,
+                    body=message_body
+                )
+
+            logger.info(f"Welcome message sent to {customer_name} ({customer_phone}): SID {message.sid}, Status: {message.status}")
+            return True
+
+        except TwilioRestException as e:
+            logger.error(f"Failed to send welcome message: {e.msg} (Code: {e.code})")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending welcome message: {str(e)}")
+            return False
+
+    async def send_points_notification(
+        self,
+        customer_whatsapp: str,
+        customer_name: str,
+        points_earned: int,
+        total_points: int,
+        store_name: str
+    ) -> bool:
+        """
+        Send points earned notification to customer (UTILITY)
+
+        Args:
+            customer_whatsapp: Customer WhatsApp number
+            customer_name: Customer name
+            points_earned: Points earned from transaction
+            total_points: Customer's total points after transaction
+            store_name: Store name
+
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_whatsapp)
+
+            message_body = f"""✨ *Poin Berhasil Ditambahkan!*
+
+Halo {customer_name},
+
+Terima kasih telah berbelanja di *{store_name}*!
+
+🎁 Poin yang Anda peroleh: *+{points_earned} poin*
+💰 Total poin Anda: *{total_points} poin*
+
+Kumpulkan terus poin Anda dan tukarkan dengan hadiah menarik!
+
+---
+_Powered by GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -98,14 +192,14 @@ _Powered by NexaOps Rewards_"""
                 body=message_body
             )
 
-            logger.info(f"Welcome message sent to {customer_name} ({customer_phone}): SID {message.sid}")
+            logger.info(f"Points notification sent to {customer_name} ({customer_whatsapp}): +{points_earned} points, SID {message.sid}")
             return True
 
         except TwilioRestException as e:
-            logger.error(f"Failed to send welcome message: {e.msg}")
+            logger.error(f"Failed to send points notification: {e.msg}")
             return False
         except Exception as e:
-            logger.error(f"Unexpected error sending welcome message: {str(e)}")
+            logger.error(f"Unexpected error sending points notification: {str(e)}")
             return False
 
     def send_multi_merchant_info(

@@ -79,9 +79,12 @@ async def create_transaction(
         "created_by": current_user["user_id"]
     }
 
-    transaction_id = await db.create_transaction(transaction_dict)
-    created_transaction = await db.get("transactions", transaction_id)
+    # create_transaction returns the full transaction dict, not just an ID
+    created_transaction = await db.create_transaction(transaction_dict)
     created_transaction["customer_name"] = customer["full_name"]
+    
+    # Get the transaction_id from the created transaction
+    transaction_id = created_transaction.get("transaction_id")
 
     # Calculate and create 2% transaction fee
     fee_amount = await db.calculate_transaction_fee(transaction_data.transaction_amount)
@@ -236,7 +239,22 @@ async def get_transactions(
         limit=limit
     )
 
-    return [TransactionResponse(**transaction) for transaction in transactions]
+    # Filter out transactions with missing id (corrupted data)
+    valid_transactions = [t for t in transactions if t.get("id")]
+    
+    # Enrich transactions with customer names and phone numbers
+    enriched_transactions = []
+    for t in valid_transactions:
+        if t.get("customer_id"):
+            customer = await db.get("customers", t["customer_id"])
+            if customer:
+                if not t.get("customer_name"):
+                    t["customer_name"] = customer.get("full_name", "Unknown")
+                if not t.get("customer_whatsapp"):
+                    t["customer_whatsapp"] = customer.get("whatsapp_number") or customer.get("phone_number")
+        enriched_transactions.append(t)
+    
+    return [TransactionResponse(**transaction) for transaction in enriched_transactions]
 
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
