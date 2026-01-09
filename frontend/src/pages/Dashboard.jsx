@@ -251,40 +251,40 @@ export default function Dashboard() {
       {/* Account & Staff Modal */}
       {showAccount && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-slate-50 rounded-3xl shadow-2xl max-w-6xl w-full my-8 animate-in zoom-in duration-300">
-            <div className="p-6 border-b border-slate-200 flex justify-between items-center bg-white">
-              <div>
+          <div className="bg-slate-50 rounded-3xl shadow-2xl max-w-2xl w-full my-8 animate-in zoom-in duration-300 overflow-hidden">
+            <div className="p-6 border-b border-slate-200 flex justify-between items-center bg-white rounded-t-3xl">
+              <div className="min-w-0 flex-1">
                 <h3 className="font-black text-slate-800 text-xl">Account & Staff</h3>
                 <p className="text-sm text-slate-500 mt-1">Kelola akun dan tim kasir Anda</p>
               </div>
               <button
                 onClick={() => setShowAccount(false)}
-                className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
+                className="text-slate-400 hover:text-slate-600 text-2xl leading-none flex-shrink-0 ml-4"
               >
                 &times;
               </button>
             </div>
 
-            <div className="p-8 space-y-8">
+            <div className="p-6 md:p-8 space-y-6 max-h-[70vh] overflow-y-auto">
               {/* Access Code Card */}
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 rounded-3xl text-white shadow-2xl">
-                <div className="flex items-start justify-between mb-6">
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">
+              <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl text-white shadow-2xl">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">
                       Token Akses Kasir
                     </p>
-                    <p className="text-sm text-slate-300">
+                    <p className="text-xs text-slate-300">
                       Bagikan token ini ke kasir Anda untuk login
                     </p>
                   </div>
-                  <div className="bg-emerald-500/10 p-3 rounded-xl">
-                    <svg className="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="bg-emerald-500/10 p-2 rounded-xl flex-shrink-0 ml-3">
+                    <svg className="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-4xl font-black tracking-widest text-emerald-400">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-2xl md:text-3xl font-black tracking-widest text-emerald-400">
                     {storeAccessCode || 'Loading...'}
                   </span>
                   <button
@@ -292,7 +292,8 @@ export default function Dashboard() {
                       navigator.clipboard.writeText(storeAccessCode || '');
                       toast.success('Token disalin ke clipboard!');
                     }}
-                    className="p-3 bg-white/10 rounded-xl hover:bg-white/20 transition-all"
+                    className="p-2 bg-white/10 rounded-xl hover:bg-white/20 transition-all flex-shrink-0"
+                    title="Salin token"
                   >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
@@ -302,20 +303,20 @@ export default function Dashboard() {
               </div>
 
               {/* Account Info Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="space-y-4">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
                     Nama Bisnis
                   </p>
-                  <p className="text-xl font-black text-slate-800">{businessName}</p>
+                  <p className="text-lg font-black text-slate-800 truncate" title={businessName}>{businessName}</p>
                 </div>
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
                     Email Owner
                   </p>
-                  <p className="text-lg font-bold text-slate-800">{user?.email || '-'}</p>
+                  <p className="text-sm font-bold text-slate-800 break-all" title={user?.email || '-'}>{user?.email || '-'}</p>
                 </div>
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
                     Tipe Akun
                   </p>
