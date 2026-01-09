@@ -239,16 +239,17 @@ async def login_cashier_by_token(access_code: str):
             detail="Akun kasir tidak aktif. Hubungi owner."
         )
     
-    # Generate access token
-    access_token = create_access_token(cashier["id"])
+    # Generate access token - use user_id, not id
+    cashier_user_id = cashier.get("user_id") or cashier.get("id")
+    access_token = create_access_token(cashier_user_id)
     
     # Return login response with user info
     return {
         "access_token": access_token,
         "token_type": "bearer",
         "user": {
-            "id": cashier["id"],
-            "user_id": cashier.get("user_id", cashier["id"]),
+            "id": cashier_user_id,
+            "user_id": cashier_user_id,
             "email": cashier.get("email"),
             "full_name": cashier.get("full_name"),
             "role": "cashier",
