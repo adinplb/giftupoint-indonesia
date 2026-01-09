@@ -19,7 +19,16 @@ export default function CashierDashboard() {
   const logout = useAuthStore((state) => state.logout);
   const toast = useToast();
 
-  const [view, setView] = useState('new'); // 'new' | 'registered' | 'rules'
+  // Persist view state in localStorage to survive page refresh
+  const [view, setView] = useState(() => {
+    const savedView = localStorage.getItem('cashierView');
+    return savedView || 'new';
+  }); // 'new' | 'registered' | 'rules'
+
+  // Save view to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('cashierView', view);
+  }, [view]);
   const [customers, setCustomers] = useState([]);
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);

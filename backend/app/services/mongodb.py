@@ -371,7 +371,8 @@ class MongoDB:
         full_name: str, 
         store_id: str, 
         owner_id: str,
-        email: Optional[str] = None
+        email: Optional[str] = None,
+        initial_points: int = 0
     ) -> tuple:
         """
         MULTI-CARD FEATURE: Create customer or add new membership
@@ -400,12 +401,12 @@ class MongoDB:
                     # Already a member at this store
                     raise ValueError(f"Customer already registered at this store")
             
-            # Add new membership for this store
+            # Add new membership for this store with initial points
             new_membership = {
                 'store_id': store_id,
                 'owner_id': owner_id,
-                'total_points': 0,
-                'total_transactions': 0,
+                'total_points': initial_points,
+                'total_transactions': 1 if initial_points > 0 else 0,
                 'joined_at': datetime.utcnow()
             }
             
@@ -420,14 +421,14 @@ class MongoDB:
             return (existing_customer['customer_id'], False)
         
         else:
-            # New customer - create with first membership
+            # New customer - create with first membership and initial points
             customer_id = self._generate_id('cust_')
             
             first_membership = {
                 'store_id': store_id,
                 'owner_id': owner_id,
-                'total_points': 0,
-                'total_transactions': 0,
+                'total_points': initial_points,
+                'total_transactions': 1 if initial_points > 0 else 0,
                 'joined_at': datetime.utcnow()
             }
             
@@ -440,8 +441,8 @@ class MongoDB:
                 # Legacy fields for backward compatibility
                 'store_id': store_id,
                 'owner_id': owner_id,
-                'total_points': 0,
-                'total_transactions': 0,
+                'total_points': initial_points,
+                'total_transactions': 1 if initial_points > 0 else 0,
                 'created_at': datetime.utcnow(),
                 'updated_at': datetime.utcnow()
             }
