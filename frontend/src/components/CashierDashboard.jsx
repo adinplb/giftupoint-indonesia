@@ -341,28 +341,34 @@ export default function CashierDashboard() {
 }
 
 // POS Integration Modal Component
-function POSIntegrationModal({ customer, onSave, onClose, rules }) {
+function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const [spend, setSpend] = useState('');
   const [isScanningNominal, setIsScanningNominal] = useState(false);
 
   const calculatePreviewPoints = (amount) => {
+    if (!amount || isNaN(amount)) return 0;
+    
     // Base points: 1 point per 10K
     let points = Math.floor(amount / 10000);
 
-    // Apply tier multiplier
+    // Apply tier multiplier (handle both uppercase and lowercase tier values)
     const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5 };
-    const tierMult = tierMultipliers[customer.tier || 'BRONZE'];
+    const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
+    const tierMult = tierMultipliers[customerTier] || 1.0;
     points = Math.floor(points * tierMult);
 
-    // Apply point rules multiplier automatically
+    // Apply point rules multiplier automatically (with safe checks)
     let totalMultiplier = 1.0;
-    rules.forEach(rule => {
-      if (rule.multiplier) {
-        totalMultiplier = Math.max(totalMultiplier, Number(rule.multiplier));
-      }
-    });
+    if (Array.isArray(rules) && rules.length > 0) {
+      rules.forEach(rule => {
+        const mult = Number(rule?.multiplier);
+        if (!isNaN(mult) && mult > totalMultiplier) {
+          totalMultiplier = mult;
+        }
+      });
+    }
 
-    return Math.floor(points * totalMultiplier);
+    return Math.floor(points * totalMultiplier) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
