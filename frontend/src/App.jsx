@@ -3,6 +3,7 @@ import useAuthStore from './stores/authStore';
 
 // Pages
 import LandingPage from './pages/LandingPage';
+import AboutPage from './pages/AboutPage';
 import GetStarted from './pages/GetStarted';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -20,6 +21,7 @@ function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/get-started" element={<GetStarted />} />
         <Route path="/login" element={<Login />} />
         <Route path="/reset-password" element={<ResetPassword />} />

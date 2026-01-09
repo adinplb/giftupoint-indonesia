@@ -265,7 +265,20 @@ const LandingPage: React.FC = () => {
               >
                   Daftar GiftuPoint Sekarang
               </button>
-              <p className="text-emerald-400/60 text-[10px] mt-16 uppercase font-bold tracking-[0.4em]">
+              <div className="flex items-center justify-center gap-6 mt-8">
+                <button onClick={() => navigate('/about')} className="text-emerald-300 hover:text-white transition-colors font-medium">
+                  About Us
+                </button>
+                <span className="text-emerald-600">•</span>
+                <button onClick={() => navigate('/about')} className="text-emerald-300 hover:text-white transition-colors font-medium">
+                  Terms & Conditions
+                </button>
+                <span className="text-emerald-600">•</span>
+                <button onClick={() => navigate('/about')} className="text-emerald-300 hover:text-white transition-colors font-medium">
+                  Contact
+                </button>
+              </div>
+              <p className="text-emerald-400/60 text-[10px] mt-12 uppercase font-bold tracking-[0.4em]">
                 &copy; 2026 GiftuPoint by PT. Nexaops Solusi Digital
               </p>
           </div>
