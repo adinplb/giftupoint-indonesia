@@ -54,15 +54,8 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
       queryClient.invalidateQueries(['customers']);
       onSuccess?.(response.data);
 
-      // Open WhatsApp with welcome message
-      const sanitizedNumber = formData.whatsapp.replace(/\D/g, '');
-      let finalNumber = sanitizedNumber;
-      if (finalNumber.startsWith('0')) {
-        finalNumber = '62' + finalNumber.substring(1);
-      }
-      const message = `Selamat datang! Anda telah terdaftar sebagai pelanggan dan mendapatkan ${formData.initial_points} poin pertama. Terima kasih!`;
-      const url = `https://wa.me/${finalNumber}?text=${encodeURIComponent(message)}`;
-      window.open(url, '_blank');
+      // Welcome message is sent automatically via Twilio by the backend
+      toast.success('Pelanggan berhasil ditambahkan! Pesan WhatsApp terkirim via Twilio.');
 
       onClose();
     },
