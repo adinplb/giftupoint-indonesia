@@ -166,15 +166,18 @@ async def get_customers(
         # Get all customers from all owner's stores
         stores = await db.get_stores_by_owner(current_user["user_id"])
         print(f"📊 Owner {current_user['user_id']} has {len(stores)} stores")
+        print(f"📊 Store data: {[{k: s.get(k) for k in ['id', 'store_id', 'name', 'owner_id']} for s in stores]}")
         
         all_customers = []
         seen_ids = set()
 
         for store in stores:
             store_id = store.get("id") or store.get("store_id")
-            print(f"📍 Fetching customers for store: {store_id}")
-            store_customers = await db.get_customers_by_store(store_id)
+            print(f"📍 Fetching customers for store_id: {store_id}")
+            store_customers = await db.get_customers_by_store(store_id, limit=500)
             print(f"   Found {len(store_customers)} customers")
+            if store_customers:
+                print(f"   Customer IDs: {[c.get('id') or c.get('customer_id') for c in store_customers]}")
             
             for c in store_customers:
                 cust_id = c.get("id") or c.get("customer_id")
