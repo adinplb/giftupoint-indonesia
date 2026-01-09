@@ -91,7 +91,7 @@ async def register_owner(data: OwnerRegistration):
     verification_token = secrets.token_urlsafe(32)
     expires_at = datetime.utcnow() + timedelta(hours=24)
     
-    await db.collection("email_verifications").insert_one({
+    await db.db["email_verifications"].insert_one({
         "user_id": user_id,
         "email": data.email.lower(),
         "token": verification_token,
@@ -379,7 +379,7 @@ async def verify_email(token: str):
     Verify email address using token from email link
     """
     # Find valid verification token
-    verification = await db.collection("email_verifications").find_one({
+    verification = await db.db["email_verifications"].find_one({
         "token": token,
         "verified": False,
         "expires_at": {"$gt": datetime.utcnow()}
@@ -398,7 +398,7 @@ async def verify_email(token: str):
     })
     
     # Mark token as used
-    await db.collection("email_verifications").update_one(
+    await db.db["email_verifications"].update_one(
         {"_id": verification["_id"]},
         {"$set": {"verified": True, "verified_at": datetime.utcnow()}}
     )
@@ -434,13 +434,13 @@ async def resend_verification(request: ResendVerificationRequest):
     expires_at = datetime.utcnow() + timedelta(hours=24)
     
     # Invalidate old tokens
-    await db.collection("email_verifications").update_many(
+    await db.db["email_verifications"].update_many(
         {"user_id": user["user_id"], "verified": False},
         {"$set": {"verified": True, "invalidated": True}}
     )
     
     # Create new token
-    await db.collection("email_verifications").insert_one({
+    await db.db["email_verifications"].insert_one({
         "user_id": user["user_id"],
         "email": request.email.lower(),
         "token": verification_token,

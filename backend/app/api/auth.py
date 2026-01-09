@@ -165,7 +165,7 @@ async def forgot_password(request: ForgotPasswordRequest):
         expires_at = datetime.utcnow() + timedelta(hours=1)
         
         # Store reset token in database
-        await db.collection("password_resets").insert_one({
+        await db.db["password_resets"].insert_one({
             "user_id": user["id"],
             "email": request.email,
             "token": reset_token,
@@ -192,7 +192,7 @@ async def reset_password(request: ResetPasswordRequest):
     """Reset password using token from email"""
     
     # Find valid reset token
-    reset_record = await db.collection("password_resets").find_one({
+    reset_record = await db.db["password_resets"].find_one({
         "token": request.token,
         "used": False,
         "expires_at": {"$gt": datetime.utcnow()}
@@ -220,7 +220,7 @@ async def reset_password(request: ResetPasswordRequest):
     })
     
     # Mark token as used
-    await db.collection("password_resets").update_one(
+    await db.db["password_resets"].update_one(
         {"_id": reset_record["_id"]},
         {"$set": {"used": True, "used_at": datetime.utcnow()}}
     )
