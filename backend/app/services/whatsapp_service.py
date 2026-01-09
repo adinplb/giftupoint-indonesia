@@ -108,6 +108,64 @@ _Powered by NexaOps Rewards_"""
             logger.error(f"Unexpected error sending welcome message: {str(e)}")
             return False
 
+    async def send_points_notification(
+        self,
+        customer_whatsapp: str,
+        customer_name: str,
+        points_earned: int,
+        total_points: int,
+        store_name: str
+    ) -> bool:
+        """
+        Send points earned notification to customer (UTILITY)
+
+        Args:
+            customer_whatsapp: Customer WhatsApp number
+            customer_name: Customer name
+            points_earned: Points earned from transaction
+            total_points: Customer's total points after transaction
+            store_name: Store name
+
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_whatsapp)
+
+            message_body = f"""✨ *Poin Berhasil Ditambahkan!*
+
+Halo {customer_name},
+
+Terima kasih telah berbelanja di *{store_name}*!
+
+🎁 Poin yang Anda peroleh: *+{points_earned} poin*
+💰 Total poin Anda: *{total_points} poin*
+
+Kumpulkan terus poin Anda dan tukarkan dengan hadiah menarik!
+
+---
+_Powered by GiftuPoint_"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Points notification sent to {customer_name} ({customer_whatsapp}): +{points_earned} points, SID {message.sid}")
+            return True
+
+        except TwilioRestException as e:
+            logger.error(f"Failed to send points notification: {e.msg}")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending points notification: {str(e)}")
+            return False
+
     def send_multi_merchant_info(
         self,
         customer_phone: str,

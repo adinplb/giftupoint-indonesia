@@ -501,6 +501,76 @@ class MongoDB:
         """Count transactions for a store"""
         return await self.db.transactions.count_documents({'store_id': store_id})
     
+    async def calculate_points_from_transaction(
+        self, 
+        transaction_amount: float, 
+        store_id: str, 
+        owner_id: str,
+        customer_total_points: int = 0
+    ) -> tuple:
+        """
+        Calculate points earned from a transaction based on point rules.
+        Returns (points_earned, applied_rule_id)
+        """
+        # Get active point rules for the owner/store
+        rules = await self.db.point_rules.find({
+            'owner_id': owner_id,
+            'is_active': True,
+            '$or': [
+                {'store_id': store_id},
+                {'store_id': None},
+                {'store_id': {'$exists': False}}
+            ]
+        }).sort('priority', -1).to_list(length=10)
+        
+        if not rules:
+            # Default: 1 point per 10,000 Rupiah
+            points = int(transaction_amount / 10000)
+            return (points, None)
+        
+        # Use the highest priority rule
+        rule = rules[0]
+        multiplier = rule.get('multiplier', 1)
+        base_points = rule.get('base_points', 0)
+        points_per_amount = rule.get('points_per_amount', 10000)  # Default: 1 point per 10k
+        
+        # Calculate points: (amount / points_per_amount) * multiplier + base_points
+        if points_per_amount > 0:
+            points = int((transaction_amount / points_per_amount) * multiplier) + base_points
+        else:
+            points = int(transaction_amount * multiplier / 10000) + base_points
+        
+        return (max(0, points), rule.get('rule_id'))
+    
+    async def calculate_transaction_fee(self, transaction_amount: float) -> float:
+        """Calculate 2% transaction fee"""
+        return round(transaction_amount * 0.02, 2)
+    
+    async def create_transaction_fee(
+        self,
+        transaction_id: str,
+        transaction_amount: float,
+        owner_id: str,
+        store_id: str
+    ) -> Dict:
+        """Create a transaction fee record"""
+        fee_amount = await self.calculate_transaction_fee(transaction_amount)
+        
+        fee_data = {
+            'fee_id': self._generate_id('fee_'),
+            'transaction_id': transaction_id,
+            'transaction_amount': transaction_amount,
+            'fee_amount': fee_amount,
+            'fee_percentage': 2.0,
+            'owner_id': owner_id,
+            'store_id': store_id,
+            'status': 'pending',
+            'created_at': datetime.utcnow()
+        }
+        
+        await self.db.transaction_fees.insert_one(fee_data)
+        return fee_data
+    
     # ==================== REWARDS ====================
     
     async def create_reward(self, reward_data: Dict) -> Dict:
