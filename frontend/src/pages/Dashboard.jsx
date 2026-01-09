@@ -13,6 +13,8 @@ import { useToast } from '../components/Toast';
 import PerformanceView from '../views/PerformanceView';
 import CustomersView from '../views/CustomersView';
 import RewardsView from '../views/RewardsView';
+import SupportView from '../views/SupportView';
+import AccountView from '../views/AccountView';
 
 // Cashier Components
 import CashierDashboard from '../components/CashierDashboard';
@@ -115,6 +117,17 @@ export default function Dashboard() {
             stores={stores}
           />
         );
+      case 'support':
+        return <SupportView />;
+      case 'account':
+        return (
+          <AccountView
+            user={user}
+            businessName={businessName}
+            accessCode={storeAccessCode}
+            onLogout={logout}
+          />
+        );
       default:
         return <PerformanceView stats={stats} transactions={transactions} />;
     }
@@ -159,11 +172,9 @@ export default function Dashboard() {
       <OwnerBottomNav
         currentView={currentView}
         onViewChange={setCurrentView}
-        onOpenSupport={() => setShowSupport(true)}
-        onOpenAccount={() => setShowAccount(true)}
       />
 
-      {/* Support Modal */}
+      {/* Support Modal - Desktop Only */}
       {showSupport && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full my-8 animate-in zoom-in duration-300">
@@ -248,7 +259,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Account & Staff Modal */}
+      {/* Account & Staff Modal - Desktop Only */}
       {showAccount && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-slate-50 rounded-3xl shadow-2xl max-w-2xl w-full my-8 animate-in zoom-in duration-300 overflow-hidden">

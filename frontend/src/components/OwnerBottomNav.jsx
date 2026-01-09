@@ -12,7 +12,7 @@ const NavButton = ({ icon: Icon, label, isActive, onClick }) => (
   </button>
 );
 
-export default function OwnerBottomNav({ currentView, onViewChange, onOpenSupport, onOpenAccount }) {
+export default function OwnerBottomNav({ currentView, onViewChange }) {
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-2xl shadow-slate-900/20">
       <div className="grid grid-cols-5 h-16">
@@ -38,13 +38,13 @@ export default function OwnerBottomNav({ currentView, onViewChange, onOpenSuppor
           icon={HelpCircle}
           label="Support"
           isActive={currentView === 'support'}
-          onClick={onOpenSupport}
+          onClick={() => onViewChange('support')}
         />
         <NavButton
           icon={Settings}
           label="Account"
           isActive={currentView === 'account'}
-          onClick={onOpenAccount}
+          onClick={() => onViewChange('account')}
         />
       </div>
     </nav>
