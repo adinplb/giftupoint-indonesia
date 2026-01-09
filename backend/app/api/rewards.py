@@ -59,18 +59,35 @@ async def get_rewards(
     current_user: dict = Depends(get_current_user)
 ):
     """Get rewards available for a store"""
-
-    filters = [("owner_id", "==", current_user["user_id"])]
-
-    if is_active is not None:
-        filters.append(("is_active", "==", is_active))
-
+    
+    user_role = current_user.get("role", "owner")
+    
     if store_id:
-        # Get store-specific + global rewards
-        rewards = await db.get_rewards_for_store(store_id, current_user["user_id"])
+        # For cashiers: verify they have access to this store
+        if user_role == "cashier":
+            if current_user.get("store_id") != store_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied to this store"
+                )
+        
+        # Get rewards for the specific store
+        rewards = await db.get_rewards_by_store(store_id, active_only=(is_active == True))
     else:
-        # Get all rewards for owner
-        rewards = await db.query("rewards", filters=filters)
+        # Get all rewards for owner (cashiers should always pass store_id)
+        if user_role == "cashier":
+            # Use cashier's assigned store
+            cashier_store_id = current_user.get("store_id")
+            if cashier_store_id:
+                rewards = await db.get_rewards_by_store(cashier_store_id, active_only=(is_active == True))
+            else:
+                rewards = []
+        else:
+            # Owner: get all their rewards
+            filters = [("owner_id", "==", current_user["user_id"])]
+            if is_active is not None:
+                filters.append(("is_active", "==", is_active))
+            rewards = await db.query("rewards", filters=filters)
 
     return [RewardResponse(**reward) for reward in rewards]
 
