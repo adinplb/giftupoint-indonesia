@@ -15,6 +15,43 @@ from ..services.whatsapp_service import whatsapp_service
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
+@router.get("/debug/all")
+async def debug_all_customers(current_user: dict = Depends(get_current_user)):
+    """DEBUG: Get ALL customers in database (for debugging only)"""
+    cursor = db.db.customers.find({})
+    all_customers = await cursor.to_list(length=100)
+    
+    # Get stores for current user
+    if current_user["role"] == "owner":
+        stores = await db.get_stores_by_owner(current_user["user_id"])
+    else:
+        user = await db.get("users", current_user["user_id"])
+        store = await db.get("stores", user.get("store_id")) if user else None
+        stores = [store] if store else []
+    
+    return {
+        "current_user_id": current_user["user_id"],
+        "current_user_role": current_user["role"],
+        "stores_count": len(stores),
+        "stores": [{
+            "id": s.get("id"),
+            "store_id": s.get("store_id"),
+            "name": s.get("name"),
+            "owner_id": s.get("owner_id")
+        } for s in stores],
+        "total_customers_in_db": len(all_customers),
+        "customers": [{
+            "id": c.get("id") or c.get("customer_id"),
+            "customer_id": c.get("customer_id"),
+            "full_name": c.get("full_name"),
+            "whatsapp_number": c.get("whatsapp_number"),
+            "store_id": c.get("store_id"),
+            "owner_id": c.get("owner_id"),
+            "memberships": c.get("memberships", [])
+        } for c in all_customers]
+    }
+
+
 @router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     customer_data: CustomerCreate,
