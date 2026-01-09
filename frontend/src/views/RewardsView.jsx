@@ -693,7 +693,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               <p className="text-[10px] font-black text-emerald-400 uppercase">Status Aktif</p>
               <p className="text-2xl font-black text-emerald-600 mt-1">
                 {
-                  activeRewards.filter((r) => getStatus(r.start_date, r.end_date).text === 'Aktif')
+                  activeRewards.filter((r) => r.is_active !== false && getStatus(r.start_date, r.end_date).text === 'Aktif')
                     .length
                 }
               </p>
