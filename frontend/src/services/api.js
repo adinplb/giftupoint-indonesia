@@ -42,6 +42,8 @@ export const authAPI = {
   register: (userData) => api.post('/auth/register', userData),
   getMe: () => api.get('/auth/me'),
   refresh: () => api.post('/auth/refresh'),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (token, newPassword) => api.post('/auth/reset-password', { token, new_password: newPassword }),
 };
 
 // Registration API (no login required)
@@ -52,6 +54,8 @@ export const registrationAPI = {
   loginCashierByToken: (accessCode) => api.post('/registration/login-cashier', null, {
     params: { access_code: accessCode }
   }),
+  verifyEmail: (token) => api.get('/registration/verify-email', { params: { token } }),
+  resendVerification: (email) => api.post('/registration/resend-verification', { email }),
 };
 
 // Stores API

@@ -25,6 +25,7 @@ class UserBase(BaseModel):
     role: UserRole
     phone_number: Optional[str] = None
     is_active: bool = True
+    email_verified: bool = False
 
 
 class UserCreate(UserBase):
@@ -61,6 +62,26 @@ class Token(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
     access_code: Optional[str] = None
+
+
+# ============= PASSWORD RESET SCHEMAS =============
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(..., min_length=6, description="Minimum 6 characters")
+
+
+class MessageResponse(BaseModel):
+    message: str
+    success: bool = True
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 # ============= STORE SCHEMAS =============
@@ -638,6 +659,7 @@ class OwnerRegistration(BaseModel):
     coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name")
     whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
     email: EmailStr = Field(..., description="Active email address")
+    password: Optional[str] = Field(None, min_length=6, description="Password for login (optional, defaults to WhatsApp number)")
 
 
 class OwnerRegistrationResponse(BaseModel):

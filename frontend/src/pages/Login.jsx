@@ -10,6 +10,13 @@ const isDemoMode = () => {
   return hostname.includes('demo.') || hostname === 'localhost' || hostname === '127.0.0.1';
 };
 
+// Required field label component
+const RequiredLabel = ({ children, isDemo }) => (
+  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
+    {children} {!isDemo && <span className="text-red-500">*</span>}
+  </label>
+);
+
 // Login Category Button Component
 const LoginCategoryButton = ({ label, isActive, onClick }) => (
   <button
@@ -32,9 +39,35 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [token, setToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
+  const [showEmailNotVerified, setShowEmailNotVerified] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [resendingSent, setResendingSent] = useState(false);
   const isDemo = isDemoMode();
 
-  const { register, handleSubmit, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors }, getValues } = useForm();
+
+  // Handle forgot password
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    if (!forgotPasswordEmail) {
+      setError('Masukkan email Anda');
+      return;
+    }
+    setIsLoading(true);
+    setError('');
+    
+    try {
+      await authAPI.forgotPassword(forgotPasswordEmail);
+      setForgotPasswordSent(true);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Gagal mengirim email reset password');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Demo mode login (bypass validation)
   const demoLogin = (role) => {
@@ -101,7 +134,28 @@ export default function Login() {
 
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Email atau password salah');
+      const errorDetail = err.response?.data?.detail;
+      if (errorDetail === 'EMAIL_NOT_VERIFIED') {
+        setUnverifiedEmail(data.email);
+        setShowEmailNotVerified(true);
+      } else {
+        setError(errorDetail || 'Email atau password salah');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle resend verification email
+  const handleResendVerification = async () => {
+    setIsLoading(true);
+    setError('');
+    
+    try {
+      await registrationAPI.resendVerification(unverifiedEmail);
+      setResendingSent(true);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Gagal mengirim email verifikasi');
     } finally {
       setIsLoading(false);
     }
@@ -187,9 +241,7 @@ export default function Login() {
                       </p>
                     </div>
                   )}
-                  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
-                    Token Akses Kasir {isDemo && '(Opsional)'}
-                  </label>
+                  <RequiredLabel isDemo={isDemo}>Token Akses Kasir</RequiredLabel>
                   <input
                     type="text"
                     placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan token dari Owner"}
@@ -238,9 +290,7 @@ export default function Login() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
-                    Email {isDemo && '(Opsional)'}
-                  </label>
+                  <RequiredLabel isDemo={isDemo}>Email</RequiredLabel>
                   <input
                     type={isDemo ? "text" : "email"}
                     {...register('email', { required: !isDemo })}
@@ -254,9 +304,7 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
-                    Password {isDemo && '(Opsional)'}
-                  </label>
+                  <RequiredLabel isDemo={isDemo}>Password</RequiredLabel>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
@@ -285,12 +333,29 @@ export default function Login() {
                   {errors.password && !isDemo && (
                     <p className="text-xs text-red-500 mt-1">Password wajib diisi</p>
                   )}
+                  {!isDemo && (
+                    <div className="text-right mt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotPassword(true)}
+                        className="text-xs text-emerald-600 hover:underline font-medium"
+                      >
+                        Lupa Password?
+                      </button>
+                    </div>
+                  )}
                   {isDemo && (
                     <p className="text-[10px] text-slate-400 mt-2 italic text-center">
                       Mode Demo: Tidak perlu validasi, langsung klik "Masuk Sekarang"
                     </p>
                   )}
                 </div>
+
+                {!isDemo && (
+                  <p className="text-xs text-slate-400">
+                    <span className="text-red-500">*</span> Wajib diisi
+                  </p>
+                )}
 
                 <button
                   type="submit"
@@ -321,6 +386,166 @@ export default function Login() {
             </Link>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotPassword && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            {!forgotPasswordSent ? (
+              <>
+                <div className="text-center mb-6">
+                  <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-2xl font-black text-slate-800">Lupa Password?</h3>
+                  <p className="text-slate-500 mt-2 text-sm">
+                    Masukkan email yang terdaftar. Kami akan mengirim link untuk reset password.
+                  </p>
+                </div>
+
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  {error && (
+                    <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100">
+                      {error}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
+                      Email <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={forgotPasswordEmail}
+                      onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                      className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                      placeholder="Masukkan email Anda"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowForgotPassword(false);
+                        setForgotPasswordEmail('');
+                        setError('');
+                      }}
+                      className="flex-1 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl hover:bg-slate-200 transition-all"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="flex-1 bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition-all disabled:bg-gray-400"
+                    >
+                      {isLoading ? 'Mengirim...' : 'Kirim Link'}
+                    </button>
+                  </div>
+                </form>
+              </>
+            ) : (
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-black text-slate-800 mb-2">Email Terkirim!</h3>
+                <p className="text-slate-500 text-sm mb-6">
+                  Silakan cek email <span className="font-bold text-slate-700">{forgotPasswordEmail}</span> untuk link reset password. 
+                  Jika tidak muncul, cek folder spam.
+                </p>
+                <button
+                  onClick={() => {
+                    setShowForgotPassword(false);
+                    setForgotPasswordSent(false);
+                    setForgotPasswordEmail('');
+                  }}
+                  className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all"
+                >
+                  Kembali ke Login
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Email Not Verified Modal */}
+      {showEmailNotVerified && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            {!resendingSent ? (
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-black text-slate-800 mb-2">Email Belum Diverifikasi</h3>
+                <p className="text-slate-500 text-sm mb-6">
+                  Silakan cek email <span className="font-bold text-slate-700">{unverifiedEmail}</span> untuk link verifikasi.
+                  Klik link tersebut untuk mengaktifkan akun Anda.
+                </p>
+
+                {error && (
+                  <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100 mb-4">
+                    {error}
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <button
+                    onClick={handleResendVerification}
+                    disabled={isLoading}
+                    className="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl hover:bg-emerald-700 transition-all disabled:bg-gray-400"
+                  >
+                    {isLoading ? 'Mengirim...' : 'Kirim Ulang Email Verifikasi'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowEmailNotVerified(false);
+                      setUnverifiedEmail('');
+                      setError('');
+                    }}
+                    className="w-full bg-slate-100 text-slate-600 font-bold py-3 rounded-xl hover:bg-slate-200 transition-all"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <h3 className="text-2xl font-black text-slate-800 mb-2">Email Terkirim!</h3>
+                <p className="text-slate-500 text-sm mb-6">
+                  Link verifikasi baru telah dikirim ke <span className="font-bold text-slate-700">{unverifiedEmail}</span>.
+                  Cek inbox atau folder spam Anda.
+                </p>
+                <button
+                  onClick={() => {
+                    setShowEmailNotVerified(false);
+                    setResendingSent(false);
+                    setUnverifiedEmail('');
+                  }}
+                  className="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all"
+                >
+                  Kembali ke Login
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
