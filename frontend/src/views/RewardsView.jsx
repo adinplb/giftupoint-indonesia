@@ -57,7 +57,12 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     const fetchPointRules = async () => {
       try {
         setIsLoadingRules(true);
-        const response = await pointRulesAPI.getAll({ store_id: storeId });
+        // Fetch only active point rules
+        const params = { is_active: true };
+        if (storeId) {
+          params.store_id = storeId;
+        }
+        const response = await pointRulesAPI.getAll(params);
         const rules = response.data || [];
         // Transform API response to match component format
         const transformedRules = rules.map(rule => ({
@@ -77,9 +82,8 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       }
     };
     
-    if (storeId) {
-      fetchPointRules();
-    }
+    // Fetch for any user (owner or cashier)
+    fetchPointRules();
   }, [storeId]);
 
   const queryClient = useQueryClient();
@@ -153,7 +157,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
       // Create point rule via API
       const ruleData = {
         name: pointRuleForm.description, // API uses 'name'
-        rule_type: 'multiplier',
+        rule_type: 'fixed', // Valid enum: fixed, percentage, tiered
         min_transaction_amount: 0,
         points_awarded: Number(pointRuleForm.multiplier),
         is_active: true,
