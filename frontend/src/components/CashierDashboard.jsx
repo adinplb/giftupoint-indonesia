@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
-import { customersAPI, rewardsAPI, pointRulesAPI } from '../services/api';
+import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -185,32 +185,79 @@ export default function CashierDashboard() {
     }
   };
 
-  const handleSavePoints = (totalSpend, calculatedPoints) => {
+  const handleSavePoints = async (totalSpend, calculatedPoints) => {
     if (!selectedCustomer) return;
-    setCustomers(customers.map(c =>
-      c.id === selectedCustomer.id
-        ? {
-            ...c,
-            totalPoints: c.totalPoints + calculatedPoints,
-            totalVisits: c.totalVisits + 1,
-            lastVisit: new Date().toLocaleString('id-ID')
-          }
-        : c
-    ));
-    setInputModalOpen(false);
-    toast.success(`${calculatedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+    
+    try {
+      // Call API to create transaction and persist to MongoDB
+      const transactionData = {
+        customer_id: selectedCustomer.id,
+        store_id: user?.store_id,
+        transaction_amount: totalSpend,
+        description: `Transaksi kasir: Rp ${totalSpend.toLocaleString('id-ID')}`
+      };
+      
+      console.log('📤 Creating transaction:', transactionData);
+      const response = await transactionsAPI.create(transactionData);
+      console.log('✅ Transaction created:', response.data);
+      
+      // Update local state with response data
+      const earnedPoints = response.data?.points_earned || calculatedPoints;
+      setCustomers(customers.map(c =>
+        c.id === selectedCustomer.id
+          ? {
+              ...c,
+              totalPoints: c.totalPoints + earnedPoints,
+              totalVisits: c.totalVisits + 1,
+              lastVisit: new Date().toLocaleString('id-ID')
+            }
+          : c
+      ));
+      
+      setInputModalOpen(false);
+      toast.success(`${earnedPoints} poin berhasil ditambahkan ke ${selectedCustomer.name}!`);
+      
+      // Refresh customers to get latest data from server
+      await refreshCustomers();
+    } catch (error) {
+      console.error('❌ Failed to create transaction:', error);
+      const message = error.response?.data?.detail || 'Gagal menyimpan transaksi';
+      toast.error(message);
+    }
   };
 
-  const handleRedeemReward = (reward) => {
+  const handleRedeemReward = async (reward) => {
     if (!selectedCustomer) return;
-    setCustomers(customers.map(c =>
-      c.id === selectedCustomer.id
-        ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
-        : c
-    ));
-    setRewardForSuccess(reward);
-    setRedeemModalOpen(false);
-    setScannerOpen(true);
+    
+    try {
+      // Call API to create redemption and persist to MongoDB
+      const redemptionData = {
+        customer_id: selectedCustomer.id,
+        reward_id: reward.id,
+        store_id: user?.store_id,
+      };
+      
+      console.log('📤 Creating redemption:', redemptionData);
+      const response = await redemptionsAPI.create(redemptionData);
+      console.log('✅ Redemption created:', response.data);
+      
+      // Update local state
+      setCustomers(customers.map(c =>
+        c.id === selectedCustomer.id
+          ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
+          : c
+      ));
+      setRewardForSuccess(reward);
+      setRedeemModalOpen(false);
+      setScannerOpen(true);
+      
+      // Refresh customers to get latest data from server
+      await refreshCustomers();
+    } catch (error) {
+      console.error('❌ Failed to create redemption:', error);
+      const message = error.response?.data?.detail || 'Gagal menukar reward';
+      toast.error(message);
+    }
   };
 
   const renderContent = () => {

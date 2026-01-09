@@ -50,13 +50,25 @@ async def get_point_rules(
     if current_user["role"] == "owner":
         owner_id = current_user["user_id"]
     else:
-        # Cashier - get owner_id from their user record
-        user = await db.get("users", current_user["user_id"])
-        owner_id = user.get("owner_id") if user else None
+        # Cashier - get owner_id from their user record first
+        owner_id = current_user.get("owner_id")
+        if not owner_id:
+            # Fallback: look up from user record
+            user = await db.get("users", current_user["user_id"])
+            owner_id = user.get("owner_id") if user else None
+        if not owner_id:
+            # Last fallback: get from store
+            cashier_store_id = current_user.get("store_id")
+            if cashier_store_id:
+                store = await db.get("stores", cashier_store_id)
+                owner_id = store.get("owner_id") if store else None
 
     if not owner_id:
+        print(f"⚠️ Could not determine owner_id for user {current_user.get('user_id')}")
         return []
 
+    print(f"📋 Fetching point rules for owner_id: {owner_id}")
+    
     filters = [("owner_id", "==", owner_id)]
 
     if is_active is not None:
@@ -76,6 +88,7 @@ async def get_point_rules(
         # Get all rules for owner
         rules = await db.query("point_rules", filters=filters, order_by="-priority")
 
+    print(f"✅ Found {len(rules)} point rules")
     return [PointRuleResponse(**rule) for rule in rules]
 
 

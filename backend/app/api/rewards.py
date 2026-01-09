@@ -62,6 +62,22 @@ async def get_rewards(
     
     user_role = current_user.get("role", "owner")
     
+    # Determine owner_id for queries
+    if user_role == "owner":
+        owner_id = current_user["user_id"]
+    else:
+        # Cashier - get owner_id from their user record or store
+        owner_id = current_user.get("owner_id")
+        if not owner_id:
+            # Fallback: get from store
+            cashier_store_id = current_user.get("store_id")
+            if cashier_store_id:
+                store = await db.get("stores", cashier_store_id)
+                owner_id = store.get("owner_id") if store else None
+    
+    if not owner_id:
+        return []
+    
     if store_id:
         # For cashiers: verify they have access to this store
         if user_role == "cashier":
@@ -70,24 +86,17 @@ async def get_rewards(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Access denied to this store"
                 )
-        
-        # Get rewards for the specific store
-        rewards = await db.get_rewards_by_store(store_id, active_only=(is_active == True))
-    else:
-        # Get all rewards for owner (cashiers should always pass store_id)
-        if user_role == "cashier":
-            # Use cashier's assigned store
-            cashier_store_id = current_user.get("store_id")
-            if cashier_store_id:
-                rewards = await db.get_rewards_by_store(cashier_store_id, active_only=(is_active == True))
-            else:
-                rewards = []
-        else:
-            # Owner: get all their rewards
-            filters = [("owner_id", "==", current_user["user_id"])]
-            if is_active is not None:
-                filters.append(("is_active", "==", is_active))
-            rewards = await db.query("rewards", filters=filters)
+    
+    # Get rewards by owner_id (this covers both store-specific and global rewards)
+    filters = [("owner_id", "==", owner_id)]
+    if is_active is not None:
+        filters.append(("is_active", "==", is_active))
+    
+    rewards = await db.query("rewards", filters=filters)
+    
+    # If store_id is provided, filter to show store-specific + global rewards
+    if store_id:
+        rewards = [r for r in rewards if r.get("store_id") == store_id or r.get("store_id") is None]
 
     return [RewardResponse(**reward) for reward in rewards]
 
