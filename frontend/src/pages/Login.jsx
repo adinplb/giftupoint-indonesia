@@ -101,7 +101,7 @@ export default function Login() {
   // Production login (real validation)
   const onSubmit = async (data) => {
     setIsLoading(true);
-    setError('');
+    // Don't clear error here - only clear on success
 
     // Demo mode: bypass validation
     if (isDemo) {
@@ -118,6 +118,9 @@ export default function Login() {
       });
 
       const { access_token, user, access_code } = response.data;
+
+      // Clear error on success
+      setError('');
 
       localStorage.setItem('token', access_token);
       localStorage.setItem('user', JSON.stringify(user));
@@ -164,7 +167,7 @@ export default function Login() {
   const handleTokenSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    setError('');
+    // Don't clear error here - only clear on success
 
     // Demo mode: bypass validation
     if (isDemo) {
@@ -177,6 +180,9 @@ export default function Login() {
     try {
       const response = await registrationAPI.loginCashierByToken(token);
       const { access_token, user } = response.data;
+
+      // Clear error on success
+      setError('');
 
       localStorage.setItem('token', access_token);
       localStorage.setItem('user', JSON.stringify(user));
