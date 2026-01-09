@@ -94,11 +94,16 @@ class WhatsAppService:
                 # Use approved content template
                 logger.info(f"Using template: {self.template_welcome}")
                 
-                # Content variables for the template (adjust based on your template structure)
+                # Content variables for welcome_customer_points template:
+                # {{1}} = Business name
+                # {{2}} = Customer name
+                # {{3}} = Tier (BRONZE, SILVER, GOLD, PLATINUM)
+                # {{4}} = Points
                 content_variables = json.dumps({
-                    "1": customer_name,
-                    "2": business_name,
-                    "3": str(initial_points)
+                    "1": business_name,
+                    "2": customer_name,
+                    "3": "BRONZE",  # New customers start at BRONZE tier
+                    "4": str(initial_points)
                 })
                 
                 message = self.client.messages.create(
