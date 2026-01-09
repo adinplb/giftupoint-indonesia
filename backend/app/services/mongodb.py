@@ -81,8 +81,10 @@ class MongoDB:
                 doc['id'] = doc[id_field]
         else:
             # Try to infer id field from common patterns
-            for field in ['user_id', 'store_id', 'customer_id', 'transaction_id', 
-                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id']:
+            # IMPORTANT: customer_id must come BEFORE store_id because customer documents
+            # have both fields (store_id is a legacy field)
+            for field in ['user_id', 'customer_id', 'transaction_id', 
+                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id', 'store_id']:
                 if field in doc:
                     doc['id'] = doc[field]
                     break
@@ -318,14 +320,25 @@ class MongoDB:
         return self._serialize_doc(doc)
     
     async def get_customers_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
-        """Get all customers for a store with pagination"""
-        cursor = self.db.customers.find({'store_id': store_id}).skip(skip).limit(limit).sort('created_at', -1)
+        """Get all customers for a store with pagination (supports multi-card memberships)"""
+        # Search in both legacy store_id field AND memberships array
+        cursor = self.db.customers.find({
+            '$or': [
+                {'store_id': store_id},
+                {'memberships.store_id': store_id}
+            ]
+        }).skip(skip).limit(limit).sort('created_at', -1)
         customers = await cursor.to_list(length=limit)
         return [self._serialize_doc(c) for c in customers]
     
     async def count_customers_by_store(self, store_id: str) -> int:
-        """Count customers for a store"""
-        return await self.db.customers.count_documents({'store_id': store_id})
+        """Count customers for a store (supports multi-card memberships)"""
+        return await self.db.customers.count_documents({
+            '$or': [
+                {'store_id': store_id},
+                {'memberships.store_id': store_id}
+            ]
+        })
     
     async def update_customer(self, customer_id: str, update_data: Dict) -> bool:
         """Update customer data"""

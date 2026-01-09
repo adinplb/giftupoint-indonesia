@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
+import { customersAPI, rewardsAPI, pointRulesAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -38,46 +39,137 @@ export default function CashierDashboard() {
   const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
   const [customerForNotification, setCustomerForNotification] = useState(null);
 
-  // Load Point Rules from localStorage (created by owner)
+  // Load Point Rules from API
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('pointRules');
-      const rules = saved ? JSON.parse(saved) : [];
-      setPointRules(rules);
-    } catch (error) {
-      console.error('Error loading point rules:', error);
-      setPointRules([]);
-    }
-  }, [view]); // Reload when view changes
+    const fetchPointRules = async () => {
+      try {
+        if (user?.store_id) {
+          const response = await pointRulesAPI.getAll({ store_id: user.store_id });
+          setPointRules(response.data || []);
+        }
+      } catch (error) {
+        console.error('Error loading point rules:', error);
+        setPointRules([]);
+      }
+    };
+    fetchPointRules();
+  }, [user?.store_id, view]); // Reload when view changes
 
   const businessName = user?.store_name || 'Kopi Kenangan Demo';
   const ownerId = user?.user_id || 'owner-123';
 
-  // Mock rewards data
+  // Fetch customers from API
   useEffect(() => {
-    setRewards([
-      { id: 1, name: 'Gratis Kopi Reguler', pointsRequired: 50, ownerId },
-      { id: 2, name: 'Diskon 20%', pointsRequired: 100, ownerId },
-      { id: 3, name: 'Gratis Pastry', pointsRequired: 75, ownerId }
-    ]);
-  }, [ownerId]);
-
-  const handleAddCustomer = (data) => {
-    const newCustomer = {
-      id: Date.now(),
-      ownerId,
-      name: data.name,
-      whatsapp: data.whatsapp,
-      lastVisit: new Date().toLocaleString('id-ID'),
-      totalVisits: 1,
-      totalPoints: data.points,
-      tier: 'BRONZE',
-      transactionHistory: []
+    const fetchCustomers = async () => {
+      try {
+        if (user?.store_id) {
+          console.log('🔄 Fetching customers for store:', user.store_id);
+          const response = await customersAPI.getAll({ store_id: user.store_id });
+          const apiCustomers = response.data || [];
+          console.log('📥 Received customers:', apiCustomers.length);
+          
+          // Transform API response to match component format
+          const transformedCustomers = apiCustomers.map(c => {
+            // Find membership for this store
+            const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+            return {
+              id: c.id || c.customer_id,
+              ownerId: membership.owner_id || c.owner_id,
+              name: c.full_name,
+              whatsapp: c.whatsapp_number,
+              lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
+              totalVisits: membership.total_transactions || c.total_transactions || 0,
+              totalPoints: membership.total_points || c.total_points || 0,
+              tier: membership.tier || c.tier || 'BRONZE',
+              transactionHistory: []
+            };
+          });
+          setCustomers(transformedCustomers);
+        }
+      } catch (error) {
+        console.error('Error fetching customers:', error);
+      }
     };
-    setCustomers(prev => [newCustomer, ...prev]);
-    // Simulate welcome notification
-    toast.success(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);
-    setView('registered');
+    fetchCustomers();
+  }, [user?.store_id]);
+
+  // Fetch rewards from API
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        if (user?.store_id) {
+          const response = await rewardsAPI.getAll({ store_id: user.store_id });
+          const apiRewards = response.data || [];
+          // Transform to match component format
+          const transformedRewards = apiRewards.map(r => ({
+            id: r.id || r.reward_id,
+            name: r.name,
+            pointsRequired: r.points_required,
+            ownerId: r.owner_id
+          }));
+          setRewards(transformedRewards);
+        }
+      } catch (error) {
+        console.error('Error fetching rewards:', error);
+        // Fallback to empty array
+        setRewards([]);
+      }
+    };
+    fetchRewards();
+  }, [user?.store_id]);
+
+  // Function to refresh customers from API
+  const refreshCustomers = async () => {
+    try {
+      if (user?.store_id) {
+        const response = await customersAPI.getAll({ store_id: user.store_id });
+        const apiCustomers = response.data || [];
+        const transformedCustomers = apiCustomers.map(c => {
+          const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+          return {
+            id: c.id || c.customer_id,
+            ownerId: membership.owner_id || c.owner_id,
+            name: c.full_name,
+            whatsapp: c.whatsapp_number,
+            lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
+            totalVisits: membership.total_transactions || c.total_transactions || 0,
+            totalPoints: membership.total_points || c.total_points || 0,
+            tier: membership.tier || c.tier || 'BRONZE',
+            transactionHistory: []
+          };
+        });
+        setCustomers(transformedCustomers);
+      }
+    } catch (error) {
+      console.error('Error refreshing customers:', error);
+    }
+  };
+
+  const handleAddCustomer = async (data) => {
+    try {
+      // Format phone number
+      let phone = data.whatsapp.replace(/\D/g, '');
+      if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+      if (!phone.startsWith('62')) phone = '62' + phone;
+
+      // Call API to create customer
+      await customersAPI.create({
+        full_name: data.name,
+        whatsapp_number: phone,
+        store_id: user.store_id,
+        initial_points: data.points || 0
+      });
+
+      toast.success(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);
+      
+      // Refresh customers list from API
+      await refreshCustomers();
+      setView('registered');
+    } catch (error) {
+      console.error('Error adding customer:', error);
+      const message = error.response?.data?.detail || 'Gagal menambahkan pelanggan';
+      toast.error(message);
+    }
   };
 
   const handleScanResult = (result) => {
@@ -249,28 +341,34 @@ export default function CashierDashboard() {
 }
 
 // POS Integration Modal Component
-function POSIntegrationModal({ customer, onSave, onClose, rules }) {
+function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const [spend, setSpend] = useState('');
   const [isScanningNominal, setIsScanningNominal] = useState(false);
 
   const calculatePreviewPoints = (amount) => {
+    if (!amount || isNaN(amount)) return 0;
+    
     // Base points: 1 point per 10K
     let points = Math.floor(amount / 10000);
 
-    // Apply tier multiplier
+    // Apply tier multiplier (handle both uppercase and lowercase tier values)
     const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5 };
-    const tierMult = tierMultipliers[customer.tier || 'BRONZE'];
+    const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
+    const tierMult = tierMultipliers[customerTier] || 1.0;
     points = Math.floor(points * tierMult);
 
-    // Apply point rules multiplier automatically
+    // Apply point rules multiplier automatically (with safe checks)
     let totalMultiplier = 1.0;
-    rules.forEach(rule => {
-      if (rule.multiplier) {
-        totalMultiplier = Math.max(totalMultiplier, Number(rule.multiplier));
-      }
-    });
+    if (Array.isArray(rules) && rules.length > 0) {
+      rules.forEach(rule => {
+        const mult = Number(rule?.multiplier);
+        if (!isNaN(mult) && mult > totalMultiplier) {
+          totalMultiplier = mult;
+        }
+      });
+    }
 
-    return Math.floor(points * totalMultiplier);
+    return Math.floor(points * totalMultiplier) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;

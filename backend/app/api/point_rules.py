@@ -64,7 +64,14 @@ async def get_point_rules(
 
     if store_id:
         # Get store-specific + global rules
-        rules = await db.get_point_rules_for_store(store_id, owner_id)
+        store_filters = [
+            ("owner_id", "==", owner_id),
+        ]
+        if is_active is not None:
+            store_filters.append(("is_active", "==", is_active))
+        # Get rules for specific store OR global rules (store_id is None)
+        all_rules = await db.query("point_rules", filters=store_filters, order_by="-priority")
+        rules = [r for r in all_rules if r.get("store_id") == store_id or r.get("store_id") is None]
     else:
         # Get all rules for owner
         rules = await db.query("point_rules", filters=filters, order_by="-priority")

@@ -54,15 +54,8 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
       queryClient.invalidateQueries(['customers']);
       onSuccess?.(response.data);
 
-      // Open WhatsApp with welcome message
-      const sanitizedNumber = formData.whatsapp.replace(/\D/g, '');
-      let finalNumber = sanitizedNumber;
-      if (finalNumber.startsWith('0')) {
-        finalNumber = '62' + finalNumber.substring(1);
-      }
-      const message = `Selamat datang! Anda telah terdaftar sebagai pelanggan dan mendapatkan ${formData.initial_points} poin pertama. Terima kasih!`;
-      const url = `https://wa.me/${finalNumber}?text=${encodeURIComponent(message)}`;
-      window.open(url, '_blank');
+      // Welcome message is sent automatically via Twilio by the backend
+      toast.success('Pelanggan berhasil ditambahkan! Pesan WhatsApp terkirim via Twilio.');
 
       onClose();
     },
@@ -203,13 +196,16 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   // Get first store's ID for creating customers
   const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
 
-  // Filter customers
+  // Filter customers - use correct API field names
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const matchesSearch =
-        c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.whatsapp?.includes(searchTerm) ||
-        c.phone?.includes(searchTerm);
+      // Get name from either field name (API uses full_name)
+      const customerName = c.full_name || c.name || '';
+      const customerPhone = c.whatsapp_number || c.whatsapp || c.phone || '';
+      
+      const matchesSearch = !searchTerm || 
+        customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        customerPhone.includes(searchTerm);
       const matchesTier = tierFilter === 'ALL' || c.tier?.toUpperCase() === tierFilter;
       return matchesSearch && matchesTier;
     });
@@ -313,17 +309,20 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {filteredCustomers.map((customer) => (
+                {filteredCustomers.map((customer) => {
+                  const customerName = customer.full_name || customer.name || 'Unknown';
+                  const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
+                  return (
                   <tr key={customer.id} className="group hover:bg-slate-50/80 transition-all">
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 bg-gradient-to-br from-slate-200 to-slate-100 rounded-full flex items-center justify-center font-black text-slate-500">
-                          {customer.name?.charAt(0).toUpperCase() || 'C'}
+                          {customerName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <p className="font-bold text-slate-800 text-sm">{customer.name}</p>
+                          <p className="font-bold text-slate-800 text-sm">{customerName}</p>
                           <p className="text-[11px] text-slate-400">
-                            {customer.whatsapp || customer.phone || '-'}
+                            {customerPhone}
                           </p>
                         </div>
                       </div>
@@ -359,7 +358,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           ) : (
