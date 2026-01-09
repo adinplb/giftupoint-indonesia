@@ -81,8 +81,10 @@ class MongoDB:
                 doc['id'] = doc[id_field]
         else:
             # Try to infer id field from common patterns
-            for field in ['user_id', 'store_id', 'customer_id', 'transaction_id', 
-                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id']:
+            # IMPORTANT: customer_id must come BEFORE store_id because customer documents
+            # have both fields (store_id is a legacy field)
+            for field in ['user_id', 'customer_id', 'transaction_id', 
+                          'reward_id', 'redemption_id', 'rule_id', 'broadcast_id', 'invoice_id', 'store_id']:
                 if field in doc:
                     doc['id'] = doc[field]
                     break
