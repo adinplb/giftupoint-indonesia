@@ -217,7 +217,11 @@ async def login_cashier_by_token(access_code: str):
     
     # Find a cashier associated with this store
     # Query users with role=cashier and store_id matching
-    cashiers = await db.query("users", {"store_id": store["store_id"], "role": "cashier"})
+    # Note: db.query expects list of tuples like [("field", "==", value)]
+    cashiers = await db.query("users", [
+        ("store_id", "==", store["store_id"]),
+        ("role", "==", "cashier")
+    ])
     
     if not cashiers:
         # No cashier found - maybe we should create a generic one or return helpful error
