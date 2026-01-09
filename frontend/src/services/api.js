@@ -93,9 +93,12 @@ export const rewardsAPI = {
 
 // Redemptions API
 export const redemptionsAPI = {
+  getAll: (params) => api.get('/rewards/redemptions', { params }),
+  getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
   validate: (redemptionId, data) => api.post(`/rewards/redemptions/${redemptionId}/validate`, data),
   getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
+  updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
 
 // Point Rules API
@@ -105,14 +108,6 @@ export const pointRulesAPI = {
   create: (data) => api.post('/point-rules', data),
   update: (id, data) => api.put(`/point-rules/${id}`, data),
   delete: (id) => api.delete(`/point-rules/${id}`),
-};
-
-// Redemptions API
-export const redemptionsAPI = {
-  getAll: (params) => api.get('/rewards/redemptions', { params }),
-  getOne: (id) => api.get(`/rewards/redemptions/${id}`),
-  create: (data) => api.post('/rewards/redemptions', data),
-  updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
 
 // Broadcasts API
