@@ -54,7 +54,17 @@ export default function CashierDashboard() {
       try {
         if (user?.store_id) {
           const response = await pointRulesAPI.getAll({ store_id: user.store_id });
-          setPointRules(response.data || []);
+          const rules = response.data || [];
+          // Transform API response to match component format
+          const transformedRules = rules.map(rule => ({
+            id: rule.id,
+            description: rule.name, // API uses 'name', component uses 'description'
+            multiplier: rule.points_awarded || 1,
+            startDate: rule.valid_from ? new Date(rule.valid_from).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
+            endDate: rule.valid_until ? new Date(rule.valid_until).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
+            createdAt: rule.created_at,
+          }));
+          setPointRules(transformedRules);
         }
       } catch (error) {
         console.error('Error loading point rules:', error);
