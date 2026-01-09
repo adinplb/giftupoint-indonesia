@@ -165,17 +165,26 @@ async def get_customers(
 
         # Get all customers from all owner's stores
         stores = await db.get_stores_by_owner(current_user["user_id"])
-        all_customers = set()
+        print(f"📊 Owner {current_user['user_id']} has {len(stores)} stores")
+        
+        all_customers = []
+        seen_ids = set()
 
         for store in stores:
-            store_customers = await db.get_customers_by_store(store["id"])
-            all_customers.update([c["id"] for c in store_customers])
+            store_id = store.get("id") or store.get("store_id")
+            print(f"📍 Fetching customers for store: {store_id}")
+            store_customers = await db.get_customers_by_store(store_id)
+            print(f"   Found {len(store_customers)} customers")
+            
+            for c in store_customers:
+                cust_id = c.get("id") or c.get("customer_id")
+                if cust_id and cust_id not in seen_ids:
+                    seen_ids.add(cust_id)
+                    all_customers.append(c)
 
-        customers = []
-        for customer_id in list(all_customers)[offset:offset + limit]:
-            customer = await db.get("customers", customer_id)
-            if customer:
-                customers.append(customer)
+        # Apply pagination
+        customers = all_customers[offset:offset + limit]
+        print(f"✅ Returning {len(customers)} customers (offset={offset}, limit={limit})")
 
     return [CustomerResponse(**customer) for customer in customers]
 
