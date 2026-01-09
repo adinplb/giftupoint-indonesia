@@ -188,7 +188,7 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   );
 }
 
-export default function CustomersView({ customers = [], ownerId, businessName, stores = [] }) {
+export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -309,13 +309,16 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 {tier}
               </button>
             ))}
-            <button
-              onClick={() => setShowAddCustomer(true)}
-              className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Tambah Pelanggan
-            </button>
+            {/* Only show Add button for non-owners (cashiers) */}
+            {!isOwner && (
+              <button
+                onClick={() => setShowAddCustomer(true)}
+                className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah Pelanggan
+              </button>
+            )}
           </div>
         </div>
 
@@ -402,15 +405,20 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                   : 'Belum ada pelanggan'}
               </p>
               <p className="text-sm text-slate-400 mt-2">
-                Tambahkan pelanggan pertama Anda untuk memulai program loyalitas
+                {isOwner 
+                  ? 'Kasir dapat menambahkan pelanggan baru saat transaksi'
+                  : 'Tambahkan pelanggan pertama Anda untuk memulai program loyalitas'
+                }
               </p>
-              <button
-                onClick={() => setShowAddCustomer(true)}
-                className="mt-6 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all inline-flex items-center gap-2"
-              >
-                <Plus className="w-5 h-5" />
-                Tambah Pelanggan Pertama
-              </button>
+              {!isOwner && (
+                <button
+                  onClick={() => setShowAddCustomer(true)}
+                  className="mt-6 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all inline-flex items-center gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  Tambah Pelanggan Pertama
+                </button>
+              )}
             </div>
           )}
         </div>

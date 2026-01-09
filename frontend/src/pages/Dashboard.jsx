@@ -104,6 +104,7 @@ export default function Dashboard() {
             ownerId={user?.user_id}
             businessName={businessName}
             stores={stores}
+            isOwner={user?.role === 'owner'}
           />
         );
       case 'rewards':
