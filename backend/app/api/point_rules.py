@@ -46,30 +46,22 @@ async def get_point_rules(
 ):
     """Get point rules for a store or all stores"""
 
-    print(f"🔍 get_point_rules called by user: {current_user.get('user_id')}, role: {current_user.get('role')}")
-    print(f"🔍 current_user keys: {list(current_user.keys())}")
-    print(f"🔍 current_user owner_id: {current_user.get('owner_id')}, store_id: {current_user.get('store_id')}")
-
     # Get owner_id based on role
     if current_user["role"] == "owner":
         owner_id = current_user["user_id"]
     else:
         # Cashier - get owner_id from their user record first
         owner_id = current_user.get("owner_id")
-        print(f"🔍 Cashier initial owner_id from current_user: {owner_id}")
         
         if not owner_id:
             # Fallback: look up from user record
             user = await db.get("users", current_user["user_id"])
-            print(f"🔍 Fallback user lookup result: {user}")
             owner_id = user.get("owner_id") if user else None
         if not owner_id:
             # Last fallback: get from store
             cashier_store_id = current_user.get("store_id")
-            print(f"🔍 Last fallback: looking up store {cashier_store_id}")
             if cashier_store_id:
                 store = await db.get("stores", cashier_store_id)
-                print(f"🔍 Store lookup result: {store}")
                 owner_id = store.get("owner_id") if store else None
 
     if not owner_id:
