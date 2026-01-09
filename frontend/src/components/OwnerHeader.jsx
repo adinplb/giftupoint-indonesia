@@ -32,7 +32,7 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
             <div className="w-7 h-7 rounded-full bg-emerald-600 flex items-center justify-center">
               <User className="w-4 h-4 text-white" />
             </div>
-            <span className="hidden sm:block text-xs font-bold text-slate-900">Akun</span>
+            <span className="hidden sm:block text-xs font-bold text-slate-900">Account</span>
           </button>
         </div>
       </div>
