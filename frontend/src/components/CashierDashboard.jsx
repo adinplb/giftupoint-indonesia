@@ -91,13 +91,14 @@ export default function CashierDashboard() {
           const transformedCustomers = apiCustomers.map(c => {
             // Find membership for this store
             const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+            const visits = membership.total_transactions || c.total_transactions || 0;
             return {
               id: c.id || c.customer_id,
               ownerId: membership.owner_id || c.owner_id,
               name: c.full_name,
               whatsapp: c.whatsapp_number,
-              lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
-              totalVisits: membership.total_transactions || c.total_transactions || 0,
+              lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
+              totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
               totalPoints: membership.total_points || c.total_points || 0,
               tier: membership.tier || c.tier || 'BRONZE',
               transactionHistory: []
@@ -145,13 +146,14 @@ export default function CashierDashboard() {
         const apiCustomers = response.data || [];
         const transformedCustomers = apiCustomers.map(c => {
           const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+          const visits = membership.total_transactions || c.total_transactions || 0;
           return {
             id: c.id || c.customer_id,
             ownerId: membership.owner_id || c.owner_id,
             name: c.full_name,
             whatsapp: c.whatsapp_number,
-            lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
-            totalVisits: membership.total_transactions || c.total_transactions || 0,
+            lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
+            totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
             totalPoints: membership.total_points || c.total_points || 0,
             tier: membership.tier || c.tier || 'BRONZE',
             transactionHistory: []
@@ -228,7 +230,7 @@ export default function CashierDashboard() {
               ...c,
               totalPoints: c.totalPoints + earnedPoints,
               totalVisits: c.totalVisits + 1,
-              lastVisit: new Date().toLocaleString('id-ID')
+              lastVisit: new Date().toLocaleDateString('id-ID')
             }
           : c
       ));

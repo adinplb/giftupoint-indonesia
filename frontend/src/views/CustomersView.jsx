@@ -214,11 +214,14 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         return tierPriority[mTier] > tierPriority[highest] ? mTier : highest;
       }, 'BRONZE') || 'BRONZE';
       
+      // Calculate visits - at least 1 if customer exists
+      const visits = totalVisitsAllStores || c.total_transactions || c.total_visits || 0;
+      
       return {
         ...c,
         // Use aggregated data from memberships if available
         total_points: totalPointsAllStores || c.total_points || 0,
-        total_visits: totalVisitsAllStores || c.total_transactions || c.total_visits || 0,
+        total_visits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
         tier: highestTier || c.tier || 'BRONZE',
         last_visit: membership.last_visit || c.updated_at || c.last_visit,
       };
@@ -380,7 +383,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                           : 'Belum ada'}
                       </p>
                       <p className="text-[10px] text-slate-400 mt-0.5">
-                        {customer.total_visits || 0} Kunjungan
+                        {customer.total_visits} Kunjungan
                       </p>
                     </td>
                     <td className="px-6 py-5 text-right">

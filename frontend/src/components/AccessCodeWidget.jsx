@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Copy, Eye, EyeOff, RefreshCw, Key } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
@@ -9,11 +9,19 @@ export default function AccessCodeWidget({ storeId }) {
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [displayCode, setDisplayCode] = useState(accessCode);
   const toast = useToast();
 
-  const handleCopy = () => {
+  // Keep displayCode in sync with accessCode from store
+  useEffect(() => {
     if (accessCode) {
-      navigator.clipboard.writeText(accessCode);
+      setDisplayCode(accessCode);
+    }
+  }, [accessCode]);
+
+  const handleCopy = () => {
+    if (displayCode) {
+      navigator.clipboard.writeText(displayCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -32,9 +40,17 @@ export default function AccessCodeWidget({ storeId }) {
     setIsRegenerating(true);
     try {
       const response = await storesAPI.regenerateAccessCode(storeId);
-      const newCode = response.data.access_code;
-      setAccessCode(newCode);
-      toast.success('Kode akses baru berhasil di-generate!');
+      console.log('Regenerate response:', response.data);
+      // API returns StoreResponse which has access_code field
+      const newCode = response.data?.access_code || response.data?.store?.access_code;
+      if (newCode) {
+        setDisplayCode(newCode); // Update local display immediately
+        setAccessCode(newCode);  // Update store
+        toast.success('Kode akses baru berhasil di-generate!');
+      } else {
+        console.error('No access_code in response:', response.data);
+        toast.error('Response tidak mengandung kode akses');
+      }
     } catch (error) {
       console.error('Failed to regenerate access code:', error);
       toast.error('Gagal generate kode baru. Coba lagi.');
@@ -43,7 +59,7 @@ export default function AccessCodeWidget({ storeId }) {
     }
   };
 
-  if (!accessCode) return null;
+  if (!displayCode) return null;
 
   return (
     <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-lg shadow-lg p-6 border border-emerald-200">
@@ -63,7 +79,7 @@ export default function AccessCodeWidget({ storeId }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-2xl font-mono font-black text-emerald-700">
-              {showCode ? accessCode : '••••••••'}
+              {showCode ? displayCode : '••••••••'}
             </span>
             <button
               onClick={() => setShowCode(!showCode)}
