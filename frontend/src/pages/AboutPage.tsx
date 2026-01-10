@@ -191,9 +191,9 @@ const AboutPage: React.FC = () => {
             <div className="mb-12">
               <h3 className="text-2xl font-bold text-slate-800 mb-4">The Story</h3>
               <p className="text-slate-600 leading-relaxed mb-4">
-                Bermula dari pengalaman kami sendiri sebagai pemilik kedai kopi yang kesulitan mempertahankan 
-                pelanggan setia. Kami mencoba berbagai aplikasi loyalitas, namun pelanggan enggan mengunduh 
-                aplikasi baru. Dari situlah ide GiftuPoint lahir.
+                Bermula dari banyaknya pemilik usaha kecil dan menengah di Indonesia yang kesulitan 
+                mempertahankan pelanggan setia. Mereka mencoba berbagai aplikasi loyalitas, namun pelanggan 
+                enggan mengunduh aplikasi baru. Dari situlah ide GiftuPoint lahir.
               </p>
               <p className="text-slate-600 leading-relaxed mb-4">
                 Dengan memanfaatkan WhatsApp yang sudah ada di ponsel hampir setiap orang Indonesia, 
@@ -201,8 +201,8 @@ const AboutPage: React.FC = () => {
                 dan langsung mendapat notifikasi poin via WhatsApp.
               </p>
               <p className="text-slate-600 leading-relaxed">
-                Kini GiftuPoint telah membantu ratusan bisnis meningkatkan repeat customer rate 
-                hingga 45% dan membangun database pelanggan yang berharga.
+                Kini GiftuPoint siap membantu bisnis Anda meningkatkan repeat customer rate 
+                dan membangun database pelanggan yang berharga.
               </p>
             </div>
 
@@ -556,7 +556,7 @@ const AboutPage: React.FC = () => {
               <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
                 <MapPin className="w-8 h-8 text-emerald-600 mx-auto mb-3" />
                 <h4 className="font-bold text-slate-800 mb-1">Office</h4>
-                <p className="text-slate-600 text-sm">Jakarta, Indonesia</p>
+                <p className="text-slate-600 text-sm">Yogyakarta, Indonesia</p>
               </div>
             </div>
           </div>
@@ -585,9 +585,9 @@ const AboutPage: React.FC = () => {
               <h4 className="font-bold text-white mb-4">Quick Links</h4>
               <ul className="space-y-2 text-slate-400 text-sm">
                 <li><a href="/" className="hover:text-emerald-400 transition-colors">Home</a></li>
-                <li><button onClick={() => setActiveTab('about')} className="hover:text-emerald-400 transition-colors">About Us</button></li>
+                <li><button onClick={() => { setActiveTab('about'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">About Us</button></li>
                 <li><a href="/#pricing" className="hover:text-emerald-400 transition-colors">Pricing</a></li>
-                <li><button onClick={() => setActiveTab('support')} className="hover:text-emerald-400 transition-colors">Contact</button></li>
+                <li><button onClick={() => { setActiveTab('support'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Contact</button></li>
               </ul>
             </div>
 
@@ -595,9 +595,9 @@ const AboutPage: React.FC = () => {
             <div>
               <h4 className="font-bold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-slate-400 text-sm">
-                <li><button onClick={() => setActiveTab('terms')} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
-                <li><a href="#" className="hover:text-emerald-400 transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-emerald-400 transition-colors">Cookie Policy</a></li>
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Privacy Policy</button></li>
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Cookie Policy</button></li>
               </ul>
             </div>
 
