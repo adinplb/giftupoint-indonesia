@@ -23,7 +23,7 @@ class UserBase(BaseModel):
     email: EmailStr
     full_name: str
     role: UserRole
-    phone_number: Optional[str] = None
+    whatsapp_number: Optional[str] = None
     is_active: bool = True
     email_verified: bool = False
 
@@ -36,7 +36,7 @@ class UserCreate(UserBase):
 
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
-    phone_number: Optional[str] = None
+    whatsapp_number: Optional[str] = None
     is_active: Optional[bool] = None
     store_id: Optional[str] = None  # Allow updating store assignment
 
@@ -45,7 +45,6 @@ class UserResponse(UserBase):
     id: str
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
-    whatsapp_number: Optional[str] = None
     business_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime

@@ -19,12 +19,12 @@ const LandingPage: React.FC = () => {
     <div className="min-h-screen font-sans text-slate-800 bg-white scroll-smooth">
       {/* Header */}
       <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+        <div className="container mx-auto px-4 md:px-6 py-3 md:py-4 flex justify-between items-center">
             <div className="flex items-center cursor-pointer" onClick={() => { window.scrollTo({top: 0, behavior: 'smooth'}); history.replaceState(null, '', window.location.pathname); }}>
-                 <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 md:h-8 md:w-8 text-emerald-600 mr-1.5 md:mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
                 </svg>
-                <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
+                <h1 className="text-lg md:text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
             </div>
              <nav className="hidden md:flex items-center space-x-8">
                <a href="#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Features</a>
@@ -32,18 +32,19 @@ const LandingPage: React.FC = () => {
                <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">ROI Calculator</a>
                <button onClick={() => navigate('/about')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">About</button>
              </nav>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-1.5 sm:space-x-3">
               <button
                 onClick={() => navigate('/login')}
-                className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors"
+                className="text-emerald-600 font-bold py-1.5 sm:py-2 px-2 sm:px-4 hover:text-emerald-700 transition-colors text-sm sm:text-base"
               >
                 Login
               </button>
               <button
                 onClick={() => navigate('/get-started')}
-                className="bg-emerald-600 text-white font-bold py-2 px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md"
+                className="bg-emerald-600 text-white font-bold py-1.5 sm:py-2 px-3 sm:px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md text-sm sm:text-base"
               >
-                Get Started
+                <span className="hidden sm:inline">Get Started</span>
+                <span className="sm:hidden">Start</span>
               </button>
             </div>
         </div>
@@ -174,33 +175,33 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Section Pricing */}
-      <section id="pricing" className="py-24 bg-slate-900 text-white scroll-mt-20">
-          <div className="container mx-auto px-6 text-center">
-              <h2 className="text-4xl md:text-5xl font-black mb-8 italic">Fair Pricing: <span className="text-emerald-400">5% Per Success</span></h2>
-              <p className="text-xl text-slate-400 max-w-3xl mx-auto mb-16 leading-relaxed">
+      <section id="pricing" className="py-16 md:py-24 bg-slate-900 text-white scroll-mt-20">
+          <div className="container mx-auto px-4 md:px-6 text-center">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black mb-6 md:mb-8 italic">Fair Pricing: <span className="text-emerald-400">5% Per Success</span></h2>
+              <p className="text-base md:text-xl text-slate-400 max-w-3xl mx-auto mb-10 md:mb-16 leading-relaxed px-2">
                 Kami tidak membebankan biaya langganan bulanan tetap. Kami hanya mendapat keuntungan saat program loyalitas ini memberikan hasil nyata bagi bisnis Anda. Bayar hanya ketika pelanggan kembali bertransaksi.
               </p>
-              <div className="inline-flex flex-col items-center bg-emerald-600 px-12 py-8 rounded-3xl shadow-2xl shadow-emerald-900/50 transform hover:scale-105 transition-transform">
-                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Mulai Bisnis Anda Dengan</p>
-                  <p className="text-7xl font-black">Rp 0,-</p>
-                  <p className="text-sm mt-4 italic opacity-80">* Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
+              <div className="inline-flex flex-col items-center bg-emerald-600 px-6 sm:px-10 md:px-12 py-6 md:py-8 rounded-2xl md:rounded-3xl shadow-2xl shadow-emerald-900/50 transform hover:scale-105 transition-transform">
+                  <p className="text-xs sm:text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Mulai Bisnis Anda Dengan</p>
+                  <p className="text-4xl sm:text-5xl md:text-7xl font-black">Rp 0,-</p>
+                  <p className="text-xs sm:text-sm mt-3 md:mt-4 italic opacity-80">* Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
               </div>
           </div>
       </section>
 
       {/* Section ROI */}
-      <section id="roi" className="py-24 bg-slate-50 scroll-mt-20">
-           <div className="container mx-auto px-6">
-               <div className="text-center mb-16">
-                  <h2 className="text-4xl font-black text-slate-800 mb-4">ROI Calculator</h2>
-                  <p className="text-slate-500">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
+      <section id="roi" className="py-16 md:py-24 bg-slate-50 scroll-mt-20">
+           <div className="container mx-auto px-4 md:px-6">
+               <div className="text-center mb-10 md:mb-16">
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 mb-3 md:mb-4">ROI Calculator</h2>
+                  <p className="text-sm md:text-base text-slate-500 px-2">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
                </div>
-               <div className="grid md:grid-cols-2 gap-12 items-stretch max-w-6xl mx-auto">
-                   <div className="bg-white p-10 rounded-3xl shadow-xl flex flex-col border border-slate-100">
-                       <div className="mb-10">
-                          <label className="block text-sm font-black text-slate-700 mb-4 uppercase tracking-widest">Omzet Saat Ini (Bulan)</label>
-                          <div className="flex items-center gap-3 mb-4">
-                            <span className="text-lg font-bold text-slate-500">Rp</span>
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 items-stretch max-w-6xl mx-auto">
+                   <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-xl flex flex-col border border-slate-100">
+                       <div className="mb-6 md:mb-10">
+                          <label className="block text-xs sm:text-sm font-black text-slate-700 mb-3 md:mb-4 uppercase tracking-widest">Omzet Saat Ini (Bulan)</label>
+                          <div className="flex items-center gap-2 sm:gap-3 mb-4">
+                            <span className="text-sm sm:text-lg font-bold text-slate-500">Rp</span>
                             <input
                               type="text"
                               value={revenue.toLocaleString('id-ID')}
@@ -211,7 +212,7 @@ const LandingPage: React.FC = () => {
                                   setRevenue(numValue);
                                 }
                               }}
-                              className="flex-1 text-3xl font-black text-emerald-700 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3 focus:border-emerald-500 focus:outline-none"
+                              className="flex-1 text-xl sm:text-2xl md:text-3xl font-black text-emerald-700 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 focus:border-emerald-500 focus:outline-none"
                             />
                           </div>
                           <input
@@ -228,59 +229,59 @@ const LandingPage: React.FC = () => {
                             <span>Rp 500 Jt</span>
                           </div>
                        </div>
-                       <div className="space-y-4 mt-auto">
-                           <div className="p-5 bg-red-50 rounded-2xl border border-red-100 flex justify-between items-center">
-                               <span className="text-sm font-bold text-red-800">Repeat Rate Organik: ~20%</span>
-                               <span className="text-sm font-mono font-bold text-red-900">Rp {(revenue * 0.2).toLocaleString('id-ID')}</span>
+                       <div className="space-y-3 md:space-y-4 mt-auto">
+                           <div className="p-3 sm:p-4 md:p-5 bg-red-50 rounded-xl md:rounded-2xl border border-red-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2">
+                               <span className="text-xs sm:text-sm font-bold text-red-800">Repeat Rate Organik: ~20%</span>
+                               <span className="text-xs sm:text-sm font-mono font-bold text-red-900">Rp {(revenue * 0.2).toLocaleString('id-ID')}</span>
                            </div>
-                            <div className="p-5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                               <div className="flex justify-between items-center mb-2">
-                                  <span className="text-sm font-bold text-emerald-800">Repeat Rate GiftuPoint: ~45%</span>
-                                  <span className="text-sm font-mono font-bold text-emerald-900">Rp {(revenue * 0.45).toLocaleString('id-ID')}</span>
+                            <div className="p-3 sm:p-4 md:p-5 bg-emerald-50 rounded-xl md:rounded-2xl border border-emerald-100">
+                               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2 mb-2">
+                                  <span className="text-xs sm:text-sm font-bold text-emerald-800">Repeat Rate GiftuPoint: ~45%</span>
+                                  <span className="text-xs sm:text-sm font-mono font-bold text-emerald-900">Rp {(revenue * 0.45).toLocaleString('id-ID')}</span>
                                </div>
-                               <div className="pt-2 border-t border-emerald-200 flex justify-between items-center">
-                                  <span className="text-xs uppercase font-black text-emerald-600">Tambahan Omzet</span>
-                                  <span className="text-xl font-black text-emerald-700">+ Rp {monthlyAdditionalRevenue.toLocaleString('id-ID')}</span>
+                               <div className="pt-2 border-t border-emerald-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2">
+                                  <span className="text-[10px] sm:text-xs uppercase font-black text-emerald-600">Tambahan Omzet</span>
+                                  <span className="text-base sm:text-lg md:text-xl font-black text-emerald-700">+ Rp {monthlyAdditionalRevenue.toLocaleString('id-ID')}</span>
                                </div>
                            </div>
                        </div>
                    </div>
-                   <div className="bg-emerald-800 text-white p-10 rounded-3xl shadow-2xl relative overflow-hidden flex flex-col justify-between">
+                   <div className="bg-emerald-800 text-white p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-2xl relative overflow-hidden flex flex-col justify-between">
                         <div className="relative z-10">
-                          <h3 className="text-xs uppercase tracking-[0.2em] font-black opacity-80 mb-2">Estimasi Keuntungan Bersih Tambahan / Tahun</h3>
-                          <p className="text-5xl font-black mb-10 tracking-tight leading-none">Rp {netProfitAdditional.toLocaleString('id-ID')}</p>
+                          <h3 className="text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.2em] font-black opacity-80 mb-2">Estimasi Keuntungan Bersih Tambahan / Tahun</h3>
+                          <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black mb-6 md:mb-10 tracking-tight leading-none">Rp {netProfitAdditional.toLocaleString('id-ID')}</p>
 
-                          <div className="bg-white/10 p-8 rounded-2xl backdrop-blur-md border border-white/20">
-                              <p className="text-emerald-200 text-xs mb-2 uppercase font-black tracking-widest">Biaya Investasi (5%)</p>
-                              <p className="text-4xl font-black">Rp {annualCost.toLocaleString('id-ID')}</p>
-                              <div className="mt-6 pt-6 border-t border-white/10 flex justify-between items-end">
+                          <div className="bg-white/10 p-4 sm:p-6 md:p-8 rounded-xl md:rounded-2xl backdrop-blur-md border border-white/20">
+                              <p className="text-emerald-200 text-[10px] sm:text-xs mb-1 sm:mb-2 uppercase font-black tracking-widest">Biaya Investasi (5%)</p>
+                              <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black">Rp {annualCost.toLocaleString('id-ID')}</p>
+                              <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3 sm:gap-2">
                                   <div>
-                                    <span className="block text-[10px] font-black opacity-60 uppercase tracking-widest mb-1">ROI Score</span>
-                                    <span className="text-4xl font-black text-amber-400">4.2x</span>
+                                    <span className="block text-[9px] sm:text-[10px] font-black opacity-60 uppercase tracking-widest mb-1">ROI Score</span>
+                                    <span className="text-2xl sm:text-3xl md:text-4xl font-black text-amber-400">4.2x</span>
                                   </div>
-                                  <div className="text-right">
-                                     <p className="text-[10px] leading-tight opacity-70">Setiap Rp 1 biaya yang dikeluarkan<br/>menghasilkan Rp 4.2 pendapatan baru.</p>
+                                  <div className="sm:text-right">
+                                     <p className="text-[9px] sm:text-[10px] leading-tight opacity-70">Setiap Rp 1 biaya yang dikeluarkan<br/>menghasilkan Rp 4.2 pendapatan baru.</p>
                                   </div>
                               </div>
                           </div>
                         </div>
-                        <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-white/5 rounded-full"></div>
+                        <div className="absolute -bottom-20 -right-20 w-48 sm:w-64 h-48 sm:h-64 bg-white/5 rounded-full"></div>
                    </div>
                </div>
            </div>
       </section>
 
       {/* Footer CTA */}
-      <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
+      <section className="bg-emerald-900 text-center py-16 md:py-24 px-4 md:px-6 relative overflow-hidden">
           <div className="max-w-4xl mx-auto relative z-10">
-              <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white mb-2 tracking-tighter">Ready to Boost Retention?</h2>
-              <p className="text-2xl md:text-4xl lg:text-5xl font-black text-amber-400 mb-8">Zero Risk!</p>
-              <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
+              <h2 className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black text-white mb-2 tracking-tighter">Ready to Boost Retention?</h2>
+              <p className="text-xl sm:text-2xl md:text-4xl lg:text-5xl font-black text-amber-400 mb-6 md:mb-8">Zero Risk!</p>
+              <p className="text-emerald-100 text-base md:text-xl mb-8 md:mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
                 Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>
               <button
                 onClick={() => navigate('/get-started')}
-                className="bg-amber-400 text-emerald-900 font-black py-5 px-12 rounded-2xl text-2xl hover:bg-amber-300 transition-all shadow-2xl hover:-translate-y-2 active:scale-95"
+                className="bg-amber-400 text-emerald-900 font-black py-3 sm:py-4 md:py-5 px-8 sm:px-10 md:px-12 rounded-xl md:rounded-2xl text-lg sm:text-xl md:text-2xl hover:bg-amber-300 transition-all shadow-2xl hover:-translate-y-2 active:scale-95"
               >
                   Get Started Free
               </button>
@@ -289,26 +290,26 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-white py-16 px-6">
+      <footer className="bg-slate-900 text-white py-10 md:py-16 px-4 md:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-12 mb-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 mb-8 md:mb-12">
             {/* Brand */}
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="col-span-2 md:col-span-1">
+              <div className="flex items-center gap-2 mb-3 md:mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 md:h-7 md:w-7 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
                 </svg>
-                <span className="text-xl font-bold">GiftuPoint</span>
+                <span className="text-lg md:text-xl font-bold">GiftuPoint</span>
               </div>
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
                 Program loyalitas berbasis WhatsApp untuk bisnis F&B dan retail di Indonesia.
               </p>
             </div>
 
             {/* Quick Links */}
             <div>
-              <h4 className="font-bold text-white mb-4">Quick Links</h4>
-              <ul className="space-y-2 text-slate-400 text-sm">
+              <h4 className="font-bold text-white mb-3 md:mb-4 text-sm md:text-base">Quick Links</h4>
+              <ul className="space-y-1.5 md:space-y-2 text-slate-400 text-xs md:text-sm">
                 <li><a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="hover:text-emerald-400 transition-colors">Home</a></li>
                 <li><button onClick={() => navigate('/about?tab=about')} className="hover:text-emerald-400 transition-colors">About Us</button></li>
                 <li><a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="hover:text-emerald-400 transition-colors">Pricing</a></li>
@@ -318,8 +319,8 @@ const LandingPage: React.FC = () => {
 
             {/* Legal */}
             <div>
-              <h4 className="font-bold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-slate-400 text-sm">
+              <h4 className="font-bold text-white mb-3 md:mb-4 text-sm md:text-base">Legal</h4>
+              <ul className="space-y-1.5 md:space-y-2 text-slate-400 text-xs md:text-sm">
                 <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
                 <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Privacy Policy</button></li>
                 <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Cookie Policy</button></li>
@@ -327,9 +328,9 @@ const LandingPage: React.FC = () => {
             </div>
 
             {/* Newsletter */}
-            <div>
-              <h4 className="font-bold text-white mb-4">Newsletter</h4>
-              <p className="text-slate-400 text-sm mb-4">Dapatkan tips loyalitas dan update produk terbaru.</p>
+            <div className="col-span-2 md:col-span-1">
+              <h4 className="font-bold text-white mb-3 md:mb-4 text-sm md:text-base">Newsletter</h4>
+              <p className="text-slate-400 text-xs md:text-sm mb-3 md:mb-4">Dapatkan tips loyalitas dan update produk terbaru.</p>
               <form onSubmit={(e) => { e.preventDefault(); alert('Subscribed!'); }} className="flex gap-2">
                 <input
                   type="email"
@@ -351,8 +352,8 @@ const LandingPage: React.FC = () => {
           </div>
 
           {/* Bottom Bar */}
-          <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-slate-500 text-sm">
+          <div className="border-t border-slate-800 pt-6 md:pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-slate-500 text-xs md:text-sm text-center md:text-left">
               &copy; 2026 GiftuPoint by PT. Nexaops Solusi Digital. All rights reserved.
             </p>
             <div className="flex items-center gap-4">
