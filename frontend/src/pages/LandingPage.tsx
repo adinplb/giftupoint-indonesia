@@ -190,18 +190,19 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* Section ROI */}
-      <section id="roi" className="py-16 md:py-24 bg-slate-50 scroll-mt-20">
-           <div className="container mx-auto px-4 md:px-6">
-               <div className="text-center mb-10 md:mb-16">
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 mb-3 md:mb-4">ROI Calculator</h2>
-                  <p className="text-sm md:text-base text-slate-500 px-2">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
+      <section id="roi" className="py-12 sm:py-16 md:py-24 bg-slate-50 scroll-mt-20">
+           <div className="container mx-auto px-3 sm:px-4 md:px-6">
+               <div className="text-center mb-8 sm:mb-10 md:mb-16">
+                  <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-slate-800 mb-2 sm:mb-3 md:mb-4">ROI Calculator</h2>
+                  <p className="text-xs sm:text-sm md:text-base text-slate-500 px-2 max-w-md mx-auto">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
                </div>
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 items-stretch max-w-6xl mx-auto">
-                   <div className="bg-white p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-xl flex flex-col border border-slate-100">
-                       <div className="mb-6 md:mb-10">
-                          <label className="block text-xs sm:text-sm font-black text-slate-700 mb-3 md:mb-4 uppercase tracking-widest">Omzet Saat Ini (Bulan)</label>
-                          <div className="flex items-center gap-2 sm:gap-3 mb-4">
-                            <span className="text-sm sm:text-lg font-bold text-slate-500">Rp</span>
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 md:gap-12 items-stretch max-w-6xl mx-auto">
+                   {/* Input Card */}
+                   <div className="bg-white p-4 sm:p-6 md:p-8 lg:p-10 rounded-xl sm:rounded-2xl md:rounded-3xl shadow-xl flex flex-col border border-slate-100">
+                       <div className="mb-4 sm:mb-6 md:mb-10">
+                          <label className="block text-[10px] sm:text-xs md:text-sm font-black text-slate-700 mb-2 sm:mb-3 md:mb-4 uppercase tracking-wider sm:tracking-widest">Omzet Saat Ini (Bulan)</label>
+                          <div className="flex items-center gap-2 mb-3 sm:mb-4">
+                            <span className="text-xs sm:text-sm md:text-lg font-bold text-slate-500">Rp</span>
                             <input
                               type="text"
                               value={revenue.toLocaleString('id-ID')}
@@ -212,7 +213,7 @@ const LandingPage: React.FC = () => {
                                   setRevenue(numValue);
                                 }
                               }}
-                              className="flex-1 text-xl sm:text-2xl md:text-3xl font-black text-emerald-700 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-3 sm:px-4 py-2 sm:py-3 focus:border-emerald-500 focus:outline-none"
+                              className="flex-1 min-w-0 text-base sm:text-xl md:text-2xl lg:text-3xl font-black text-emerald-700 bg-emerald-50 border-2 border-emerald-200 rounded-lg sm:rounded-xl px-2 sm:px-3 md:px-4 py-2 sm:py-3 focus:border-emerald-500 focus:outline-none"
                             />
                           </div>
                           <input
@@ -222,50 +223,53 @@ const LandingPage: React.FC = () => {
                             step="5000000"
                             value={revenue}
                             onChange={(e) => setRevenue(Number(e.target.value))}
-                            className="w-full h-3 bg-emerald-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                            className="w-full h-2 sm:h-3 bg-emerald-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
                           />
-                          <div className="flex justify-between text-xs text-slate-400 mt-2">
+                          <div className="flex justify-between text-[10px] sm:text-xs text-slate-400 mt-1.5 sm:mt-2">
                             <span>Rp 10 Jt</span>
                             <span>Rp 500 Jt</span>
                           </div>
                        </div>
-                       <div className="space-y-3 md:space-y-4 mt-auto">
-                           <div className="p-3 sm:p-4 md:p-5 bg-red-50 rounded-xl md:rounded-2xl border border-red-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2">
-                               <span className="text-xs sm:text-sm font-bold text-red-800">Repeat Rate Organik: ~20%</span>
-                               <span className="text-xs sm:text-sm font-mono font-bold text-red-900">Rp {(revenue * 0.2).toLocaleString('id-ID')}</span>
-                           </div>
-                            <div className="p-3 sm:p-4 md:p-5 bg-emerald-50 rounded-xl md:rounded-2xl border border-emerald-100">
-                               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2 mb-2">
-                                  <span className="text-xs sm:text-sm font-bold text-emerald-800">Repeat Rate GiftuPoint: ~45%</span>
-                                  <span className="text-xs sm:text-sm font-mono font-bold text-emerald-900">Rp {(revenue * 0.45).toLocaleString('id-ID')}</span>
+                       <div className="space-y-2 sm:space-y-3 md:space-y-4 mt-auto">
+                           <div className="p-2.5 sm:p-3 md:p-4 lg:p-5 bg-red-50 rounded-lg sm:rounded-xl md:rounded-2xl border border-red-100">
+                               <div className="flex justify-between items-center gap-2">
+                                 <span className="text-[10px] sm:text-xs md:text-sm font-bold text-red-800">Repeat Rate Organik: ~20%</span>
+                                 <span className="text-[10px] sm:text-xs md:text-sm font-mono font-bold text-red-900 whitespace-nowrap">Rp {(revenue * 0.2).toLocaleString('id-ID')}</span>
                                </div>
-                               <div className="pt-2 border-t border-emerald-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-2">
-                                  <span className="text-[10px] sm:text-xs uppercase font-black text-emerald-600">Tambahan Omzet</span>
-                                  <span className="text-base sm:text-lg md:text-xl font-black text-emerald-700">+ Rp {monthlyAdditionalRevenue.toLocaleString('id-ID')}</span>
+                           </div>
+                            <div className="p-2.5 sm:p-3 md:p-4 lg:p-5 bg-emerald-50 rounded-lg sm:rounded-xl md:rounded-2xl border border-emerald-100">
+                               <div className="flex justify-between items-center gap-2 mb-2">
+                                  <span className="text-[10px] sm:text-xs md:text-sm font-bold text-emerald-800">Repeat Rate GiftuPoint: ~45%</span>
+                                  <span className="text-[10px] sm:text-xs md:text-sm font-mono font-bold text-emerald-900 whitespace-nowrap">Rp {(revenue * 0.45).toLocaleString('id-ID')}</span>
+                               </div>
+                               <div className="pt-2 border-t border-emerald-200 flex justify-between items-center gap-2">
+                                  <span className="text-[9px] sm:text-[10px] md:text-xs uppercase font-black text-emerald-600">Tambahan Omzet</span>
+                                  <span className="text-sm sm:text-base md:text-lg lg:text-xl font-black text-emerald-700 whitespace-nowrap">+ Rp {monthlyAdditionalRevenue.toLocaleString('id-ID')}</span>
                                </div>
                            </div>
                        </div>
                    </div>
-                   <div className="bg-emerald-800 text-white p-5 sm:p-8 md:p-10 rounded-2xl md:rounded-3xl shadow-2xl relative overflow-hidden flex flex-col justify-between">
+                   {/* Result Card */}
+                   <div className="bg-emerald-800 text-white p-4 sm:p-6 md:p-8 lg:p-10 rounded-xl sm:rounded-2xl md:rounded-3xl shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[280px] sm:min-h-[320px]">
                         <div className="relative z-10">
-                          <h3 className="text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.2em] font-black opacity-80 mb-2">Estimasi Keuntungan Bersih Tambahan / Tahun</h3>
-                          <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black mb-6 md:mb-10 tracking-tight leading-none">Rp {netProfitAdditional.toLocaleString('id-ID')}</p>
+                          <h3 className="text-[9px] sm:text-[10px] md:text-xs uppercase tracking-[0.1em] sm:tracking-[0.15em] md:tracking-[0.2em] font-black opacity-80 mb-1 sm:mb-2">Estimasi Keuntungan Bersih Tambahan / Tahun</h3>
+                          <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-black mb-4 sm:mb-6 md:mb-10 tracking-tight leading-none">Rp {netProfitAdditional.toLocaleString('id-ID')}</p>
 
-                          <div className="bg-white/10 p-4 sm:p-6 md:p-8 rounded-xl md:rounded-2xl backdrop-blur-md border border-white/20">
-                              <p className="text-emerald-200 text-[10px] sm:text-xs mb-1 sm:mb-2 uppercase font-black tracking-widest">Biaya Investasi (5%)</p>
-                              <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black">Rp {annualCost.toLocaleString('id-ID')}</p>
-                              <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3 sm:gap-2">
+                          <div className="bg-white/10 p-3 sm:p-4 md:p-6 lg:p-8 rounded-lg sm:rounded-xl md:rounded-2xl backdrop-blur-md border border-white/20">
+                              <p className="text-emerald-200 text-[9px] sm:text-[10px] md:text-xs mb-1 uppercase font-black tracking-wider sm:tracking-widest">Biaya Investasi (5%)</p>
+                              <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-black">Rp {annualCost.toLocaleString('id-ID')}</p>
+                              <div className="mt-3 sm:mt-4 md:mt-6 pt-3 sm:pt-4 md:pt-6 border-t border-white/10 flex justify-between items-end gap-2">
                                   <div>
-                                    <span className="block text-[9px] sm:text-[10px] font-black opacity-60 uppercase tracking-widest mb-1">ROI Score</span>
-                                    <span className="text-2xl sm:text-3xl md:text-4xl font-black text-amber-400">4.2x</span>
+                                    <span className="block text-[8px] sm:text-[9px] md:text-[10px] font-black opacity-60 uppercase tracking-wider sm:tracking-widest mb-0.5 sm:mb-1">ROI Score</span>
+                                    <span className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-amber-400">4.2x</span>
                                   </div>
-                                  <div className="sm:text-right">
-                                     <p className="text-[9px] sm:text-[10px] leading-tight opacity-70">Setiap Rp 1 biaya yang dikeluarkan<br/>menghasilkan Rp 4.2 pendapatan baru.</p>
+                                  <div className="text-right">
+                                     <p className="text-[8px] sm:text-[9px] md:text-[10px] leading-tight opacity-70">Setiap Rp 1 biaya yang dikeluarkan<br/>menghasilkan Rp 4.2 pendapatan baru.</p>
                                   </div>
                               </div>
                           </div>
                         </div>
-                        <div className="absolute -bottom-20 -right-20 w-48 sm:w-64 h-48 sm:h-64 bg-white/5 rounded-full"></div>
+                        <div className="absolute -bottom-16 -right-16 sm:-bottom-20 sm:-right-20 w-32 sm:w-48 md:w-64 h-32 sm:h-48 md:h-64 bg-white/5 rounded-full"></div>
                    </div>
                </div>
            </div>
