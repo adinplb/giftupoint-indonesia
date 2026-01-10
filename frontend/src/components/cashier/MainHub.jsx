@@ -83,7 +83,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
     <div className="max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200 border border-slate-100 overflow-hidden">
         <div className="p-8 pb-0">
-          <h3 className="text-2xl font-black text-slate-800 tracking-tight">Pelanggan Baru</h3>
+          <h3 className="text-2xl font-black text-slate-800 tracking-tight">New Customer</h3>
           <p className="text-sm text-slate-500 mt-1">Daftarkan member baru dalam hitungan detik.</p>
         </div>
 
@@ -92,7 +92,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
           <div className="grid grid-cols-1 gap-5">
             <div className="group">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
-                Nama Pelanggan
+                Customer Name
               </label>
               <input
                 type="text"
@@ -105,7 +105,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
             </div>
             <div className="group">
               <label className="block text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
-                Nomor WhatsApp
+                WhatsApp Number
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 flex items-center pl-5 pointer-events-none">
@@ -133,7 +133,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
           <div className="pt-6 border-t border-slate-100">
             <div className="flex justify-between items-end mb-4 px-1">
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                Input Transaksi
+                Transaction Amount
               </label>
               <button
                 type="button"
@@ -148,7 +148,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                   </svg>
                 )}
-                Scan Struk
+                Scan Receipt
               </button>
             </div>
 
@@ -171,10 +171,10 @@ export default function MainHub({ onAddCustomer, pointRules }) {
               <div className="flex justify-between items-center relative z-10">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-80 mb-1">
-                    Poin Didapat
+                    Points Earned
                   </p>
                   <p className="text-sm font-medium opacity-60">
-                    {calculatedPoints > 0 ? `+${calculatedPoints} Poin Loyalty` : 'Masukkan nominal...'}
+                    {calculatedPoints > 0 ? `+${calculatedPoints} Loyalty Points` : 'Masukkan nominal...'}
                   </p>
                 </div>
                 <div className="text-6xl font-black tracking-tighter animate-in zoom-in duration-300">
@@ -189,7 +189,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
             disabled={!name || !whatsapp || calculatedPoints === 0}
             className="w-full bg-slate-900 text-white font-black py-6 rounded-3xl shadow-xl shadow-slate-200 hover:bg-slate-800 transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:shadow-none disabled:text-slate-400 text-lg flex items-center justify-center gap-3"
           >
-            Daftar & Kirim Notifikasi
+            Register & Send Notification
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>

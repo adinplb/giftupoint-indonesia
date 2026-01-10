@@ -2,7 +2,7 @@ export default function PointRulesView({ rules }) {
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="text-center md:text-left px-4">
-        <h3 className="text-2xl font-black text-slate-800 tracking-tight">Aturan Poin Aktif</h3>
+        <h3 className="text-2xl font-black text-slate-800 tracking-tight">Active Point Rules</h3>
         <p className="text-sm text-slate-500 mt-1">
           Program loyalti yang sedang berjalan untuk pelanggan Anda.
         </p>
@@ -37,13 +37,13 @@ export default function PointRulesView({ rules }) {
                 <div className="flex items-center gap-4 pt-4 border-t border-slate-50">
                   <div>
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                      Berlaku Dari
+                      Valid From
                     </p>
                     <p className="text-xs font-bold text-slate-600">{rule.startDate}</p>
                   </div>
                   <div className="h-6 w-px bg-slate-100"></div>
                   <div>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Hingga</p>
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Until</p>
                     <p className="text-xs font-bold text-slate-600">{rule.endDate}</p>
                   </div>
                 </div>
@@ -60,7 +60,7 @@ export default function PointRulesView({ rules }) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
               </svg>
             </div>
-            <h4 className="text-xl font-black text-slate-800">Belum ada aturan poin khusus</h4>
+            <h4 className="text-xl font-black text-slate-800">No Special Point Rules</h4>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">
               Owner belum mengatur program poin tambahan. Hubungi owner untuk membuat promo menarik!
             </p>
@@ -71,14 +71,14 @@ export default function PointRulesView({ rules }) {
       {/* Default Rule Notice */}
       <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
         <div>
-          <h5 className="text-xl font-black tracking-tight">Aturan Dasar Selalu Aktif</h5>
+          <h5 className="text-xl font-black tracking-tight">Base Rule Always Active</h5>
           <p className="text-slate-400 text-sm mt-1">
             Setiap transaksi Rp 10.000 otomatis mendapatkan 1 Poin Dasar.
           </p>
         </div>
         <div className="bg-white/10 px-6 py-4 rounded-2xl border border-white/10 text-center">
           <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Base Rate</p>
-          <p className="text-2xl font-black">1 Poin / 10K</p>
+          <p className="text-2xl font-black">1 Point / 10K</p>
         </div>
       </div>
     </div>

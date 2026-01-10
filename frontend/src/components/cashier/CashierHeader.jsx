@@ -12,7 +12,7 @@ export default function CashierHeader({ businessName }) {
             <div>
               <h1 className="text-lg font-black text-slate-800 leading-none">{businessName}</h1>
               <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mt-1">
-                Terminal Kasir Aktif
+                Cashier Terminal Active
               </p>
             </div>
           </div>
@@ -21,7 +21,7 @@ export default function CashierHeader({ businessName }) {
             <div className="hidden sm:flex items-center px-4 py-2 bg-slate-50 rounded-full border border-slate-100">
               <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-2"></span>
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                Sistem Online
+                System Online
               </span>
             </div>
           </div>

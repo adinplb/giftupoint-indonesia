@@ -25,6 +25,7 @@ class UserBase(BaseModel):
     role: UserRole
     phone_number: Optional[str] = None
     is_active: bool = True
+    email_verified: bool = False
 
 
 class UserCreate(UserBase):
@@ -44,6 +45,8 @@ class UserResponse(UserBase):
     id: str
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    business_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -61,6 +64,26 @@ class Token(BaseModel):
     token_type: str = "bearer"
     user: UserResponse
     access_code: Optional[str] = None
+
+
+# ============= PASSWORD RESET SCHEMAS =============
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(..., min_length=6, description="Minimum 6 characters")
+
+
+class MessageResponse(BaseModel):
+    message: str
+    success: bool = True
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 # ============= STORE SCHEMAS =============
@@ -86,6 +109,7 @@ class StoreUpdate(BaseModel):
 class StoreResponse(StoreBase):
     id: str
     owner_id: str
+    access_code: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -115,9 +139,10 @@ class MerchantMembership(BaseModel):
     """
     store_id: str  # Store ID
     owner_id: str  # Owner/Merchant ID
-    points: int = 0  # Points with this merchant
+    points: int = 0  # Points with this merchant (legacy)
+    total_points: int = 0  # Total points with this merchant
     tier: CustomerTier = CustomerTier.BRONZE
-    total_visits: int = 0
+    total_transactions: int = 0  # Number of transactions/visits at this store
     total_spent: int = 0
     joined_at: Optional[datetime] = None
 
@@ -153,6 +178,7 @@ class CustomerCreate(CustomerBase):
 class CustomerUpdate(BaseModel):
     full_name: Optional[str] = None
     email: Optional[EmailStr] = None
+    whatsapp_number: Optional[str] = None
     is_active: Optional[bool] = None
 
 
@@ -638,6 +664,7 @@ class OwnerRegistration(BaseModel):
     coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name")
     whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
     email: EmailStr = Field(..., description="Active email address")
+    password: Optional[str] = Field(None, min_length=6, description="Password for login (optional, defaults to WhatsApp number)")
 
 
 class OwnerRegistrationResponse(BaseModel):

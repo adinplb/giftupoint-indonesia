@@ -406,7 +406,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()
             }
             
@@ -428,7 +428,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()
             }
             
@@ -442,7 +442,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'created_at': datetime.utcnow(),
                 'updated_at': datetime.utcnow()
             }
@@ -468,6 +468,7 @@ class MongoDB:
         transaction_data['id'] = transaction_data['transaction_id']  # Add id alias
         
         if 'customer_id' in transaction_data:
+            # Update customer-level totals
             await self.db.customers.update_one(
                 {'customer_id': transaction_data['customer_id']},
                 {
@@ -478,6 +479,24 @@ class MongoDB:
                     '$set': {'updated_at': datetime.utcnow()}
                 }
             )
+            
+            # Also update the membership-level totals for the specific store
+            if 'store_id' in transaction_data:
+                await self.db.customers.update_one(
+                    {
+                        'customer_id': transaction_data['customer_id'],
+                        'memberships.store_id': transaction_data['store_id']
+                    },
+                    {
+                        '$inc': {
+                            'memberships.$.total_transactions': 1,
+                            'memberships.$.total_points': transaction_data.get('points_earned', 0)
+                        },
+                        '$set': {
+                            'memberships.$.last_visit': datetime.utcnow()
+                        }
+                    }
+                )
         
         return transaction_data
     

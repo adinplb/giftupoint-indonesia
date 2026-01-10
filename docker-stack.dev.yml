@@ -39,6 +39,12 @@ services:
       - TWILIO_TEMPLATE_VOUCHER_DELIVERY=${TWILIO_TEMPLATE_VOUCHER_DELIVERY:-}
       - TWILIO_TEMPLATE_PROMOTIONAL_OFFER=${TWILIO_TEMPLATE_PROMOTIONAL_OFFER:-}
       
+      # Email Service (Resend)
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - EMAIL_FROM=${EMAIL_FROM:-no-reply@giftupoint.com}
+      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-GiftuPoint}
+      - FRONTEND_URL=${FRONTEND_URL:-https://dev.giftupoint.com}
+      
       # CORS (allow dev domain)
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://dev.giftupoint.com}
       

@@ -175,6 +175,15 @@ const useAuthStore = create((set) => ({
     localStorage.setItem('user', JSON.stringify(user));
     set({ user });
   },
+
+  setAccessCode: (accessCode) => {
+    if (accessCode) {
+      localStorage.setItem('accessCode', accessCode);
+    } else {
+      localStorage.removeItem('accessCode');
+    }
+    set({ accessCode });
+  },
 }));
 
 export default useAuthStore;

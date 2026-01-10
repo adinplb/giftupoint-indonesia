@@ -1,10 +1,23 @@
 from fastapi import APIRouter, HTTPException, status, Depends
-from ..models.schemas import UserCreate, UserLogin, Token, UserResponse
+from pydantic import BaseModel
+from typing import Optional
+from ..models.schemas import (
+    UserCreate, UserLogin, Token, UserResponse,
+    ForgotPasswordRequest, ResetPasswordRequest, MessageResponse
+)
 from ..core.security import create_access_token, verify_password, get_password_hash, get_current_user
 from ..services.mongodb import db
-from datetime import datetime
+from ..services.email_service import send_password_reset_email
+from datetime import datetime, timedelta
+import secrets
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+class ProfileUpdate(BaseModel):
+    """Schema for profile update"""
+    whatsapp_number: Optional[str] = None
+    business_name: Optional[str] = None
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -91,6 +104,13 @@ async def login(credentials: UserLogin):
             detail="User account is inactive"
         )
 
+    # Check email verification for owners
+    if user.get("role") == "owner" and not user.get("email_verified", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="EMAIL_NOT_VERIFIED"
+        )
+
     # Create access token
     access_token = create_access_token(user["id"])
 
@@ -137,3 +157,126 @@ async def refresh_token(current_user: dict = Depends(get_current_user)):
     access_token = create_access_token(user["id"])
     user_response = UserResponse(**user)
     return Token(access_token=access_token, user=user_response)
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+async def forgot_password(request: ForgotPasswordRequest):
+    """
+    Request password reset email.
+    Always returns success to prevent email enumeration.
+    """
+    user = await db.get_user_by_email(request.email)
+    
+    if user:
+        # Generate reset token
+        reset_token = secrets.token_urlsafe(32)
+        expires_at = datetime.utcnow() + timedelta(hours=1)
+        
+        # Store reset token in database
+        await db.db["password_resets"].insert_one({
+            "user_id": user["id"],
+            "email": request.email,
+            "token": reset_token,
+            "expires_at": expires_at,
+            "used": False,
+            "created_at": datetime.utcnow()
+        })
+        
+        # Send reset email
+        result = await send_password_reset_email(request.email, reset_token)
+        if not result.get("success"):
+            # Log error but don't expose to user
+            print(f"Failed to send reset email: {result.get('error')}")
+    
+    # Always return success to prevent email enumeration
+    return MessageResponse(
+        message="Jika email terdaftar, link reset password akan dikirim.",
+        success=True
+    )
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+async def reset_password(request: ResetPasswordRequest):
+    """Reset password using token from email"""
+    
+    # Find valid reset token
+    reset_record = await db.db["password_resets"].find_one({
+        "token": request.token,
+        "used": False,
+        "expires_at": {"$gt": datetime.utcnow()}
+    })
+    
+    if not reset_record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token tidak valid atau sudah kadaluarsa"
+        )
+    
+    # Get user
+    user = await db.get("users", reset_record["user_id"])
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User tidak ditemukan"
+        )
+    
+    # Update password
+    hashed_password = get_password_hash(request.new_password)
+    await db.update("users", reset_record["user_id"], {
+        "hashed_password": hashed_password,
+        "updated_at": datetime.utcnow()
+    })
+    
+    # Mark token as used
+    await db.db["password_resets"].update_one(
+        {"_id": reset_record["_id"]},
+        {"$set": {"used": True, "used_at": datetime.utcnow()}}
+    )
+    
+    return MessageResponse(
+        message="Password berhasil diubah. Silakan login dengan password baru.",
+        success=True
+    )
+
+
+@router.put("/profile", response_model=UserResponse)
+async def update_profile(
+    profile_data: ProfileUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+    """Update current user's profile"""
+    user = await db.get("users", current_user["user_id"])
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    # Build update data
+    update_data = {}
+    
+    if profile_data.whatsapp_number is not None:
+        # Validate and format WhatsApp number
+        whatsapp = profile_data.whatsapp_number.strip()
+        if whatsapp:
+            # Remove non-digits
+            whatsapp = ''.join(filter(str.isdigit, whatsapp))
+            # Ensure it starts with 62 (Indonesia)
+            if whatsapp.startswith('0'):
+                whatsapp = '62' + whatsapp[1:]
+            elif not whatsapp.startswith('62'):
+                whatsapp = '62' + whatsapp
+            update_data["whatsapp_number"] = whatsapp
+    
+    if profile_data.business_name is not None:
+        business_name = profile_data.business_name.strip()
+        if business_name:
+            update_data["business_name"] = business_name
+    
+    if update_data:
+        update_data["updated_at"] = datetime.utcnow()
+        await db.update("users", current_user["user_id"], update_data)
+    
+    # Return updated user
+    updated_user = await db.get("users", current_user["user_id"])
+    return UserResponse(**updated_user)
