@@ -113,6 +113,17 @@ const GetStarted: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col justify-center items-center p-4">
+      {/* Logo Header */}
+      <div 
+        className="flex items-center cursor-pointer mb-8" 
+        onClick={() => navigate('/')}
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+        </svg>
+        <h1 className="text-3xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
+      </div>
+
       <div className="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8">
         <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-gray-800">Daftar GiftuPoint</h1>

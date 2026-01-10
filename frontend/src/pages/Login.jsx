@@ -213,13 +213,16 @@ export default function Login() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
       <div className="w-full max-w-md">
         <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-600 rounded-3xl shadow-xl shadow-emerald-200 mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div 
+              className="inline-flex items-center justify-center cursor-pointer mb-4"
+              onClick={() => navigate('/')}
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
                 </svg>
+                <h1 className="text-3xl font-black text-slate-800 tracking-tighter">GiftuPoint</h1>
             </div>
-            <h1 className="text-3xl font-black text-slate-800 tracking-tighter">GiftuPoint</h1>
-            <p className="text-slate-500 mt-2">Masuk ke pusat kendali bisnis Anda</p>
+            <p className="text-slate-500">Masuk ke pusat kendali bisnis Anda</p>
             {isDemo && (
               <span className="inline-block mt-2 px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
                 🎮 Mode Demo

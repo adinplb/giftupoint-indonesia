@@ -273,7 +273,8 @@ const LandingPage: React.FC = () => {
       {/* Footer CTA */}
       <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
           <div className="max-w-4xl mx-auto relative z-10">
-              <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white mb-8 tracking-tighter whitespace-nowrap">Ready to Boost Retention? Zero Risk!</h2>
+              <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white mb-2 tracking-tighter">Ready to Boost Retention?</h2>
+              <p className="text-2xl md:text-4xl lg:text-5xl font-black text-amber-400 mb-8">Zero Risk!</p>
               <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
                 Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>
