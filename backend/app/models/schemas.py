@@ -109,6 +109,7 @@ class StoreUpdate(BaseModel):
 class StoreResponse(StoreBase):
     id: str
     owner_id: str
+    access_code: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
