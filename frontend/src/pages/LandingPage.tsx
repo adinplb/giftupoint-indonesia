@@ -27,9 +27,8 @@ const LandingPage: React.FC = () => {
                 <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
             </div>
              <nav className="hidden md:flex items-center space-x-8">
-               <a href="#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Features</a>
+               <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Home</a>
                <a href="#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Pricing</a>
-               <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">ROI Calculator</a>
                <button onClick={() => navigate('/about')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">About</button>
              </nav>
             <div className="flex items-center space-x-3">
@@ -61,7 +60,7 @@ const LandingPage: React.FC = () => {
             <p className="text-lg md:text-xl text-emerald-100 max-w-2xl mx-auto mb-10">
                 Elevate Your Customer Experience With Seamless WhatsApp Rewards.
                 <br className="hidden md:block" />
-                No App Download. No Complicated Login. Real-time Notifications.
+                Tanpa Download Aplikasi. Tanpa Login Ribet. Notifikasi Real-time.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
                 <button onClick={() => navigate('/get-started')} className="bg-white text-emerald-800 font-bold py-4 px-8 rounded-full text-lg hover:bg-emerald-50 transition-transform transform hover:scale-105 shadow-xl">
@@ -181,9 +180,9 @@ const LandingPage: React.FC = () => {
                 Kami tidak membebankan biaya langganan bulanan tetap. Kami hanya mendapat keuntungan saat program loyalitas ini memberikan hasil nyata bagi bisnis Anda. Bayar hanya ketika pelanggan kembali bertransaksi.
               </p>
               <div className="inline-flex flex-col items-center bg-emerald-600 px-12 py-8 rounded-3xl shadow-2xl shadow-emerald-900/50 transform hover:scale-105 transition-transform">
-                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Start Your Business With</p>
+                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Mulai Bisnis Anda Dengan</p>
                   <p className="text-7xl font-black">Rp 0,-</p>
-                  <p className="text-sm mt-4 italic opacity-80">* Zero risk. No hidden fees.</p>
+                  <p className="text-sm mt-4 italic opacity-80">* Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
               </div>
           </div>
       </section>

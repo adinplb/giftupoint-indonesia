@@ -69,15 +69,12 @@ const AboutPage: React.FC = () => {
             <button onClick={() => navigate('/')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
               Home
             </button>
-            <button onClick={() => setActiveTab('about')} className={`font-semibold transition-colors ${activeTab === 'about' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
-              About Us
-            </button>
-            <button onClick={() => setActiveTab('terms')} className={`font-semibold transition-colors ${activeTab === 'terms' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
-              Terms
-            </button>
-            <button onClick={() => setActiveTab('support')} className={`font-semibold transition-colors ${activeTab === 'support' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
-              Support
-            </button>
+            <a href="/#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+              Pricing
+            </a>
+            <span className="font-semibold text-emerald-600">
+              About
+            </span>
           </nav>
           <div className="flex items-center space-x-3">
             <button onClick={() => navigate('/login')} className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors">
@@ -111,6 +108,32 @@ const AboutPage: React.FC = () => {
           >
             Support
           </button>
+        </div>
+      </div>
+
+      {/* Desktop Tab Navigation */}
+      <div className="hidden md:block bg-slate-50 border-b border-slate-200">
+        <div className="container mx-auto px-6">
+          <div className="flex gap-8">
+            <button 
+              onClick={() => setActiveTab('about')} 
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'about' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+            >
+              About Us
+            </button>
+            <button 
+              onClick={() => setActiveTab('terms')} 
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'terms' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+            >
+              Terms & Conditions
+            </button>
+            <button 
+              onClick={() => setActiveTab('support')} 
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'support' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+            >
+              Support & Contact
+            </button>
+          </div>
         </div>
       </div>
 
