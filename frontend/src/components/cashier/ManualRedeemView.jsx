@@ -136,8 +136,8 @@ export default function ManualRedeemView({
 
       {/* Table */}
       {filteredCustomers.length > 0 ? (
-        <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-visible">
-          <div className="overflow-x-auto overflow-y-visible">
+        <div className="bg-white rounded-2xl shadow-lg border border-slate-100" style={{ overflow: 'visible' }}>
+          <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
@@ -163,8 +163,10 @@ export default function ManualRedeemView({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedCustomers.map((customer, index) => {
-                  // Only open upward if there are more than 3 items AND it's the last 2 rows
-                  const isLastTwo = paginatedCustomers.length > 3 && index >= paginatedCustomers.length - 2;
+                  // Open upward if it's the last row, or last 2 rows when there are more than 2 items
+                  const isLastRow = index === paginatedCustomers.length - 1;
+                  const isSecondLastRow = paginatedCustomers.length > 2 && index === paginatedCustomers.length - 2;
+                  const openUpward = isLastRow || isSecondLastRow;
                   return (
                   <tr key={customer.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -217,7 +219,7 @@ export default function ManualRedeemView({
                           onEdit={onOpenEditModal}
                           onNotification={onOpenNotificationModal}
                           onDeactivate={onOpenDeactivateModal}
-                          openUpward={isLastTwo}
+                          openUpward={openUpward}
                         />
                       </div>
                     </td>

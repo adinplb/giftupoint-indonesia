@@ -50,7 +50,7 @@ const getStatus = (startDate, endDate) => {
   return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
 };
 
-export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
+export default function RewardsView({ rewards: initialRewards = [], ownerId, stores = [] }) {
   const { user } = useAuthStore();
   const toast = useToast();
   
@@ -61,6 +61,28 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
   const [editingRewardId, setEditingRewardId] = useState(null);
   const [editingRuleId, setEditingRuleId] = useState(null);
+  
+  // Local state for rewards (same pattern as point rules)
+  const [rewardsList, setRewardsList] = useState(initialRewards);
+  const [isLoadingRewards, setIsLoadingRewards] = useState(false);
+  
+  // Sync with prop changes and fetch on mount
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        setIsLoadingRewards(true);
+        const response = await rewardsAPI.getAll();
+        setRewardsList(response.data || []);
+      } catch (error) {
+        console.error('Error fetching rewards:', error);
+        setRewardsList(initialRewards);
+      } finally {
+        setIsLoadingRewards(false);
+      }
+    };
+    fetchRewards();
+  }, []);
+  
   const [rewardForm, setRewardForm] = useState({
     name: '',
     points_required: '',
@@ -130,10 +152,20 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
   const queryClient = useQueryClient();
 
+  // Helper to refetch rewards and update local state
+  const refetchRewards = async () => {
+    try {
+      const response = await rewardsAPI.getAll();
+      setRewardsList(response.data || []);
+    } catch (error) {
+      console.error('Error refetching rewards:', error);
+    }
+  };
+
   const createMutation = useMutation({
     mutationFn: (data) => rewardsAPI.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: async () => {
+      await refetchRewards();
       setRewardForm({
         name: '',
         points_required: '',
@@ -146,15 +178,16 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
 
   const deleteMutation = useMutation({
     mutationFn: (id) => rewardsAPI.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: async (_, deletedId) => {
+      // Remove from local state immediately
+      setRewardsList(prev => prev.filter(r => r.id !== deletedId));
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => rewardsAPI.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: async () => {
+      await refetchRewards();
       setEditingRewardId(null);
       setRewardForm({
         name: '',
@@ -380,8 +413,10 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const handleToggleReward = async (rewardId, isActive) => {
     try {
       await rewardsAPI.update(rewardId, { is_active: isActive });
-      // Force immediate refetch to ensure updated data
-      await queryClient.refetchQueries({ queryKey: ['rewards'] });
+      // Update local state immediately (same pattern as point rules)
+      setRewardsList(prev => prev.map(r => 
+        r.id === rewardId ? { ...r, is_active: isActive } : r
+      ));
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
       console.error('Failed to toggle reward:', error);
@@ -403,7 +438,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   };
 
   // Show all rewards (not filtering by is_active anymore to support toggle)
-  const activeRewards = rewards;
+  const activeRewards = rewardsList;
 
   return (
     <div className="space-y-8">
