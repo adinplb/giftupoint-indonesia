@@ -406,7 +406,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()
             }
             
@@ -428,7 +428,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()
             }
             
@@ -442,7 +442,7 @@ class MongoDB:
                 'store_id': store_id,
                 'owner_id': owner_id,
                 'total_points': initial_points,
-                'total_transactions': 1 if initial_points > 0 else 0,
+                'total_transactions': 1,  # Registration counts as first transaction
                 'created_at': datetime.utcnow(),
                 'updated_at': datetime.utcnow()
             }
@@ -490,7 +490,7 @@ class MongoDB:
                     {
                         '$inc': {
                             'memberships.$.total_transactions': 1,
-                            'memberships.$.points': transaction_data.get('points_earned', 0)
+                            'memberships.$.total_points': transaction_data.get('points_earned', 0)
                         },
                         '$set': {
                             'memberships.$.last_visit': datetime.utcnow()

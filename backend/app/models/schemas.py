@@ -139,9 +139,10 @@ class MerchantMembership(BaseModel):
     """
     store_id: str  # Store ID
     owner_id: str  # Owner/Merchant ID
-    points: int = 0  # Points with this merchant
+    points: int = 0  # Points with this merchant (legacy)
+    total_points: int = 0  # Total points with this merchant
     tier: CustomerTier = CustomerTier.BRONZE
-    total_visits: int = 0
+    total_transactions: int = 0  # Number of transactions/visits at this store
     total_spent: int = 0
     joined_at: Optional[datetime] = None
 
