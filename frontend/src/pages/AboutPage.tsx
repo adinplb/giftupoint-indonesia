@@ -66,11 +66,14 @@ const AboutPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
           </div>
           <nav className="hidden md:flex items-center space-x-8">
-            <button onClick={() => navigate('/')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
-              Home
-            </button>
+            <a href="/#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+              Features
+            </a>
             <a href="/#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
               Pricing
+            </a>
+            <a href="/#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+              ROI Calculator
             </a>
             <span className="font-semibold text-emerald-600">
               About
@@ -179,24 +182,45 @@ const AboutPage: React.FC = () => {
               <div className="grid md:grid-cols-3 gap-6">
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
                   <div className="w-24 h-24 bg-emerald-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-emerald-600">A</span>
+                    <span className="text-3xl font-black text-emerald-600">MA</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Ananda</h4>
-                  <p className="text-sm text-slate-500">Founder & CEO</p>
+                  <h4 className="font-bold text-slate-800">Muhammad Adin Palimbani</h4>
+                  <p className="text-sm text-slate-500">Founder & Chief Executive Officer</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                  <div className="w-24 h-24 bg-rose-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-3xl font-black text-rose-600">NE</span>
+                  </div>
+                  <h4 className="font-bold text-slate-800">Ninin Ernawati</h4>
+                  <p className="text-sm text-slate-500">Co-Founder & Chief Operating Officer</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                  <div className="w-24 h-24 bg-pink-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-3xl font-black text-pink-600">AD</span>
+                  </div>
+                  <h4 className="font-bold text-slate-800">Amelia Dinda Savitri</h4>
+                  <p className="text-sm text-slate-500">Co-Founder & Chief Marketing Officer</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                  <div className="w-24 h-24 bg-amber-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-3xl font-black text-amber-600">MZ</span>
+                  </div>
+                  <h4 className="font-bold text-slate-800">Muhammad Zanuwar Sesariyanto</h4>
+                  <p className="text-sm text-slate-500">Chief Financial Officer</p>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
                   <div className="w-24 h-24 bg-blue-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-blue-600">T</span>
+                    <span className="text-3xl font-black text-blue-600">AR</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Tech Team</h4>
-                  <p className="text-sm text-slate-500">Engineering</p>
+                  <h4 className="font-bold text-slate-800">Ananda Dwi Rahmawati</h4>
+                  <p className="text-sm text-slate-500">Chief Technology Officer</p>
                 </div>
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
                   <div className="w-24 h-24 bg-purple-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-purple-600">S</span>
+                    <span className="text-3xl font-black text-purple-600">NA</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Support Team</h4>
-                  <p className="text-sm text-slate-500">Customer Success</p>
+                  <h4 className="font-bold text-slate-800">Naufal Akbar Alamsjah</h4>
+                  <p className="text-sm text-slate-500">Chief Partnership Officer</p>
                 </div>
               </div>
             </div>

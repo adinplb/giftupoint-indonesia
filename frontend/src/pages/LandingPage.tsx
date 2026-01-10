@@ -27,8 +27,9 @@ const LandingPage: React.FC = () => {
                 <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
             </div>
              <nav className="hidden md:flex items-center space-x-8">
-               <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Home</a>
+               <a href="#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Features</a>
                <a href="#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Pricing</a>
+               <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">ROI Calculator</a>
                <button onClick={() => navigate('/about')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">About</button>
              </nav>
             <div className="flex items-center space-x-3">
@@ -254,7 +255,7 @@ const LandingPage: React.FC = () => {
       {/* Footer CTA */}
       <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
           <div className="max-w-4xl mx-auto relative z-10">
-              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Boost Retention Now. Zero Risk.</h2>
+              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Ready to Boost Retention? Zero Risk.</h2>
               <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
                 Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>
