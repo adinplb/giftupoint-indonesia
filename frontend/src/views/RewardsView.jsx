@@ -380,7 +380,8 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const handleToggleReward = async (rewardId, isActive) => {
     try {
       await rewardsAPI.update(rewardId, { is_active: isActive });
-      queryClient.invalidateQueries(['rewards']);
+      // Force immediate refetch to ensure updated data
+      await queryClient.refetchQueries({ queryKey: ['rewards'] });
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
       console.error('Failed to toggle reward:', error);

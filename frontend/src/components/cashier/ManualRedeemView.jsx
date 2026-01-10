@@ -136,8 +136,8 @@ export default function ManualRedeemView({
 
       {/* Table */}
       {filteredCustomers.length > 0 ? (
-        <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-visible">
+          <div className="overflow-x-auto overflow-y-visible">
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
@@ -163,7 +163,8 @@ export default function ManualRedeemView({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedCustomers.map((customer, index) => {
-                  const isLastTwo = index >= paginatedCustomers.length - 2;
+                  // Only open upward if there are more than 3 items AND it's the last 2 rows
+                  const isLastTwo = paginatedCustomers.length > 3 && index >= paginatedCustomers.length - 2;
                   return (
                   <tr key={customer.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
