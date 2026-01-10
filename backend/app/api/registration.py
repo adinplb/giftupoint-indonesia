@@ -72,11 +72,20 @@ async def register_owner(data: OwnerRegistration):
     password = data.password if data.password else data.whatsapp_number
     hashed_password = get_password_hash(password)
 
+    # Format whatsapp number
+    whatsapp = data.whatsapp_number.strip()
+    whatsapp = ''.join(filter(str.isdigit, whatsapp))
+    if whatsapp.startswith('0'):
+        whatsapp = '62' + whatsapp[1:]
+    elif not whatsapp.startswith('62'):
+        whatsapp = '62' + whatsapp
+
     # Create owner user
     user_data = {
         "email": data.email.lower(),
         "full_name": data.full_name,
-        "phone_number": data.whatsapp_number,
+        "phone_number": whatsapp,
+        "whatsapp_number": whatsapp,  # Store in both fields for compatibility
         "role": "owner",
         "is_active": True,
         "email_verified": False,  # Must verify email first
