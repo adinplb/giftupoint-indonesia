@@ -27,12 +27,12 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
           <button
             onClick={onOpenAccount}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-100 hover:bg-emerald-100 transition-colors"
-            title="Account"
+            title="My Account"
           >
             <div className="w-7 h-7 rounded-full bg-emerald-600 flex items-center justify-center">
               <User className="w-4 h-4 text-white" />
             </div>
-            <span className="hidden sm:block text-xs font-bold text-slate-900">Account</span>
+            <span className="hidden sm:block text-xs font-bold text-slate-900">My Account</span>
           </button>
         </div>
       </div>

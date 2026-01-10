@@ -1,10 +1,23 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from typing import List
+import random
+import string
 from ..models.schemas import StoreCreate, StoreUpdate, StoreResponse
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
+
+
+async def generate_access_code(length: int = 8) -> str:
+    """Generate a unique access code for store/owner"""
+    while True:
+        # Generate alphanumeric code (uppercase letters and digits)
+        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+        # Check if code already exists in stores
+        existing = await db.get_store_by_access_code(code)
+        if not existing:
+            return code
 
 
 @router.post("", response_model=StoreResponse, status_code=status.HTTP_201_CREATED)
@@ -132,3 +145,34 @@ async def delete_store(
     await db.update("stores", store_id, {"is_active": False})
 
     return None
+
+
+@router.post("/{store_id}/regenerate-access-code", response_model=StoreResponse)
+async def regenerate_access_code(
+    store_id: str,
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """Regenerate access code for a store (Owner only)"""
+
+    store = await db.get("stores", store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check if owner owns this store
+    if store["owner_id"] != current_user["user_id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied"
+        )
+
+    # Generate new access code
+    new_access_code = await generate_access_code()
+
+    # Update store with new access code
+    await db.update("stores", store_id, {"access_code": new_access_code})
+
+    updated_store = await db.get("stores", store_id)
+    return StoreResponse(**updated_store)

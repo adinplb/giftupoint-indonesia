@@ -74,6 +74,7 @@ export const storesAPI = {
   create: (data) => api.post('/stores', data),
   update: (id, data) => api.put(`/stores/${id}`, data),
   delete: (id) => api.delete(`/stores/${id}`),
+  regenerateAccessCode: (id) => api.post(`/stores/${id}/regenerate-access-code`),
 };
 
 // Customers API

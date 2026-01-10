@@ -161,7 +161,7 @@ export default function Dashboard() {
           {/* Access Code Widget - Only for Owner */}
           {user?.role === 'owner' && currentView === 'performance' && (
             <div className="mb-8 animate-in fade-in duration-500">
-              <AccessCodeWidget />
+              <AccessCodeWidget storeId={stores?.[0]?.id || stores?.[0]?.store_id} />
             </div>
           )}
 
