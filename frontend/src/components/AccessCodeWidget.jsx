@@ -3,6 +3,7 @@ import { Copy, Eye, EyeOff, RefreshCw, Key } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
 import { storesAPI } from '../services/api';
+import ConfirmationModal from './ConfirmationModal';
 
 export default function AccessCodeWidget({ storeId }) {
   const { user, accessCode, setAccessCode } = useAuthStore();
@@ -10,6 +11,7 @@ export default function AccessCodeWidget({ storeId }) {
   const [copied, setCopied] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [displayCode, setDisplayCode] = useState(accessCode);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const toast = useToast();
 
   // Keep displayCode in sync with accessCode from store
@@ -33,10 +35,11 @@ export default function AccessCodeWidget({ storeId }) {
       return;
     }
 
-    if (!window.confirm('Anda yakin ingin generate kode akses baru? Kode lama tidak akan bisa digunakan lagi oleh kasir.')) {
-      return;
-    }
+    setShowConfirmModal(true);
+  };
 
+  const confirmRegenerateCode = async () => {
+    setShowConfirmModal(false);
     setIsRegenerating(true);
     try {
       const response = await storesAPI.regenerateAccessCode(storeId);
@@ -125,6 +128,18 @@ export default function AccessCodeWidget({ storeId }) {
           💡 <strong>How Cashiers Login:</strong> Buka halaman login GiftuPoint → Pilih tab "Cashier" → Masukkan kode akses ini
         </p>
       </div>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={confirmRegenerateCode}
+        title="Generate New Code?"
+        message="Anda yakin ingin generate kode akses baru? Kode lama tidak akan bisa digunakan lagi oleh kasir."
+        confirmText="Yes, Generate"
+        cancelText="Cancel"
+        type="warning"
+      />
     </div>
   );
 }
