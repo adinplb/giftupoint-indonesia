@@ -39,6 +39,15 @@ const useAuthStore = create((set) => ({
       const response = await registrationAPI.registerOwner(data);
       const { access_token, user_id, store_id, access_code } = response.data;
 
+      // Format phone number to 62xxx format
+      const formatPhone = (phone) => {
+        if (!phone) return '';
+        const cleaned = phone.replace(/\D/g, '');
+        if (cleaned.startsWith('0')) return '62' + cleaned.slice(1);
+        if (cleaned.startsWith('62')) return cleaned;
+        return '62' + cleaned;
+      };
+
       const user = {
         user_id: user_id,
         id: user_id,
@@ -47,6 +56,7 @@ const useAuthStore = create((set) => ({
         role: 'owner',
         store_id: store_id,
         store_name: data.coffee_shop_name,
+        whatsapp_number: formatPhone(data.whatsapp_number),
       };
 
       localStorage.setItem('token', access_token);
