@@ -141,7 +141,11 @@ class MongoDB:
         doc = await self.db[collection].find_one({id_field: doc_id})
         if doc:
             doc = self._serialize_doc(doc)
-            doc['id'] = doc[id_field]  # Add 'id' alias for compatibility
+            # Add 'id' alias for compatibility - handle case where id_field might not exist
+            if id_field in doc:
+                doc['id'] = doc[id_field]
+            elif '_id' in doc:
+                doc['id'] = str(doc['_id'])
         return doc
     
     async def update(self, collection: str, doc_id: str, update_data: Dict) -> bool:
