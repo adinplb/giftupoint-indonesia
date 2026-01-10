@@ -71,7 +71,9 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
     const fetchRewards = async () => {
       try {
         setIsLoadingRewards(true);
+        console.log('📥 Fetching rewards from API...');
         const response = await rewardsAPI.getAll();
+        console.log('📦 API Response:', response.data);
         setRewardsList(response.data || []);
       } catch (error) {
         console.error('Error fetching rewards:', error);
@@ -411,12 +413,17 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
   };
 
   const handleToggleReward = async (rewardId, isActive) => {
+    console.log('🔄 Toggle reward:', { rewardId, isActive, currentList: rewardsList });
     try {
       await rewardsAPI.update(rewardId, { is_active: isActive });
       // Update local state immediately (same pattern as point rules)
-      setRewardsList(prev => prev.map(r => 
-        r.id === rewardId ? { ...r, is_active: isActive } : r
-      ));
+      setRewardsList(prev => {
+        const updated = prev.map(r => 
+          r.id === rewardId ? { ...r, is_active: isActive } : r
+        );
+        console.log('✅ Updated rewards list:', updated);
+        return updated;
+      });
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
       console.error('Failed to toggle reward:', error);
