@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle } from 'lucide-react';
 
 // Declare Calendly on window
@@ -13,7 +13,9 @@ declare global {
 
 const AboutPage: React.FC = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>('about');
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as 'about' | 'terms' | 'support') || 'about';
+  const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>(initialTab);
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
@@ -63,6 +65,11 @@ const AboutPage: React.FC = () => {
       window.Calendly.initPopupWidget({ url: 'https://calendly.com/nexaops-app/giftupoint' });
     }
   };
+
+  // Scroll to top when page loads
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   // Load Calendly widget script
   useEffect(() => {

@@ -310,9 +310,9 @@ const LandingPage: React.FC = () => {
               <h4 className="font-bold text-white mb-4">Quick Links</h4>
               <ul className="space-y-2 text-slate-400 text-sm">
                 <li><a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="hover:text-emerald-400 transition-colors">Home</a></li>
-                <li><button onClick={() => navigate('/about')} className="hover:text-emerald-400 transition-colors">About Us</button></li>
-                <li><a href="#pricing" className="hover:text-emerald-400 transition-colors">Pricing</a></li>
-                <li><button onClick={() => navigate('/about')} className="hover:text-emerald-400 transition-colors">Contact</button></li>
+                <li><button onClick={() => navigate('/about?tab=about')} className="hover:text-emerald-400 transition-colors">About Us</button></li>
+                <li><a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="hover:text-emerald-400 transition-colors">Pricing</a></li>
+                <li><button onClick={() => navigate('/about?tab=support')} className="hover:text-emerald-400 transition-colors">Contact</button></li>
               </ul>
             </div>
 
@@ -320,9 +320,9 @@ const LandingPage: React.FC = () => {
             <div>
               <h4 className="font-bold text-white mb-4">Legal</h4>
               <ul className="space-y-2 text-slate-400 text-sm">
-                <li><button onClick={() => navigate('/about')} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
-                <li><a href="#" className="hover:text-emerald-400 transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-emerald-400 transition-colors">Cookie Policy</a></li>
+                <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
+                <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Privacy Policy</button></li>
+                <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-emerald-400 transition-colors">Cookie Policy</button></li>
               </ul>
             </div>
 

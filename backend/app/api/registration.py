@@ -226,9 +226,11 @@ async def login_cashier_by_token(access_code: str):
     - Used by existing cashiers to login with just the access code
     - Returns access token and user info
     """
+    print(f"🔐 Cashier login attempt with access code: {access_code}")
     
     # Find store by access code
     store = await db.get_store_by_access_code(access_code)
+    print(f"📦 Found store: {store}")
     
     if not store:
         raise HTTPException(
