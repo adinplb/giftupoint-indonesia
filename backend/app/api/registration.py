@@ -2,14 +2,17 @@ from fastapi import APIRouter, HTTPException, status
 from ..models.schemas import (
     OwnerRegistration, OwnerRegistrationResponse,
     CashierRegistration, CashierRegistrationResponse,
-    AdminLogin, AdminLoginResponse, UserRole
+    AdminLogin, AdminLoginResponse, UserRole,
+    MessageResponse, ResendVerificationRequest
 )
 from ..core.security import create_access_token, get_password_hash, verify_password
 from ..core.config import settings
 from ..services.mongodb import db
-from datetime import datetime
+from ..services.email_service import send_email_verification
+from datetime import datetime, timedelta
 import random
 import string
+import secrets
 
 router = APIRouter(prefix="/registration", tags=["Registration"])
 
@@ -65,9 +68,9 @@ async def register_owner(data: OwnerRegistration):
     # Generate unique access code for this store
     access_code = await generate_access_code()
 
-    # Use WhatsApp number as default password (easier to remember)
-    default_password = data.whatsapp_number  # User can login with their WhatsApp number
-    hashed_password = get_password_hash(default_password)
+    # Use provided password or WhatsApp number as default
+    password = data.password if data.password else data.whatsapp_number
+    hashed_password = get_password_hash(password)
 
     # Create owner user
     user_data = {
@@ -76,12 +79,29 @@ async def register_owner(data: OwnerRegistration):
         "phone_number": data.whatsapp_number,
         "role": "owner",
         "is_active": True,
+        "email_verified": False,  # Must verify email first
         "hashed_password": hashed_password,
         "owner_id": None  # Owner has no owner_id
     }
 
     user = await db.create_user(user_data)
     user_id = user['user_id']
+
+    # Generate email verification token
+    verification_token = secrets.token_urlsafe(32)
+    expires_at = datetime.utcnow() + timedelta(hours=24)
+    
+    await db.db["email_verifications"].insert_one({
+        "user_id": user_id,
+        "email": data.email.lower(),
+        "token": verification_token,
+        "expires_at": expires_at,
+        "verified": False,
+        "created_at": datetime.utcnow()
+    })
+    
+    # Send verification email
+    await send_email_verification(data.email, verification_token, data.full_name)
 
     # Create coffee shop store with access code
     store_data = {
@@ -96,14 +116,15 @@ async def register_owner(data: OwnerRegistration):
     store = await db.create_store(store_data)
     store_id = store['store_id']
 
-    # Create default point rule (1% of transaction amount)
+    # Create default base point rule (1 point per Rp 10.000)
     default_rule = {
-        "name": "Point Default (1% dari transaksi)",
-        "rule_type": "percentage",
-        "min_transaction_amount": 0,
-        "points_awarded": 1,  # 1% of transaction
+        "name": "Default Rule",
+        "rule_type": "fixed",
+        "min_transaction_amount": 10000,  # Rp 10.000
+        "points_awarded": 1,  # 1 point per Rp 10.000
         "is_active": True,
-        "priority": 1,
+        "is_base_rule": True,  # Cannot be deleted
+        "priority": 0,  # Lowest priority (base rule)
         "store_id": store_id,
         "owner_id": user_id
     }
@@ -136,14 +157,14 @@ async def register_cashier(data: CashierRegistration):
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
+            detail="Kode akses tidak valid. Minta kode akses dari owner toko Anda."
         )
 
-    # Verify coffee shop name matches
+    # Verify store name matches
     if store["name"].lower().strip() != data.coffee_shop_name.lower().strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Nama coffee shop tidak cocok. Nama yang terdaftar: '{store['name']}'"
+            detail=f"Nama toko tidak cocok. Nama yang terdaftar: '{store['name']}'"
         )
 
     # Get owner information
@@ -205,9 +226,11 @@ async def login_cashier_by_token(access_code: str):
     - Used by existing cashiers to login with just the access code
     - Returns access token and user info
     """
+    print(f"🔐 Cashier login attempt with access code: {access_code}")
     
     # Find store by access code
     store = await db.get_store_by_access_code(access_code)
+    print(f"📦 Found store: {store}")
     
     if not store:
         raise HTTPException(
@@ -350,4 +373,89 @@ async def admin_login(data: AdminLogin):
         full_name=admin_user["full_name"],
         access_token=access_token,
         token_type="bearer"
+    )
+
+
+@router.get("/verify-email", response_model=MessageResponse)
+async def verify_email(token: str):
+    """
+    Verify email address using token from email link
+    """
+    # Find valid verification token
+    verification = await db.db["email_verifications"].find_one({
+        "token": token,
+        "verified": False,
+        "expires_at": {"$gt": datetime.utcnow()}
+    })
+    
+    if not verification:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Link verifikasi tidak valid atau sudah kadaluarsa"
+        )
+    
+    # Update user as verified
+    await db.update_user(verification["user_id"], {
+        "email_verified": True,
+        "updated_at": datetime.utcnow()
+    })
+    
+    # Mark token as used
+    await db.db["email_verifications"].update_one(
+        {"_id": verification["_id"]},
+        {"$set": {"verified": True, "verified_at": datetime.utcnow()}}
+    )
+    
+    return MessageResponse(
+        message="Email berhasil diverifikasi! Silakan login.",
+        success=True
+    )
+
+
+@router.post("/resend-verification", response_model=MessageResponse)
+async def resend_verification(request: ResendVerificationRequest):
+    """
+    Resend email verification link
+    """
+    user = await db.get_user_by_email(request.email)
+    
+    if not user:
+        # Don't reveal if email exists
+        return MessageResponse(
+            message="Jika email terdaftar, link verifikasi akan dikirim.",
+            success=True
+        )
+    
+    if user.get("email_verified", False):
+        return MessageResponse(
+            message="Email sudah terverifikasi. Silakan login.",
+            success=True
+        )
+    
+    # Generate new verification token
+    verification_token = secrets.token_urlsafe(32)
+    expires_at = datetime.utcnow() + timedelta(hours=24)
+    
+    # Invalidate old tokens
+    await db.db["email_verifications"].update_many(
+        {"user_id": user["user_id"], "verified": False},
+        {"$set": {"verified": True, "invalidated": True}}
+    )
+    
+    # Create new token
+    await db.db["email_verifications"].insert_one({
+        "user_id": user["user_id"],
+        "email": request.email.lower(),
+        "token": verification_token,
+        "expires_at": expires_at,
+        "verified": False,
+        "created_at": datetime.utcnow()
+    })
+    
+    # Send verification email
+    await send_email_verification(request.email, verification_token, user.get("full_name", ""))
+    
+    return MessageResponse(
+        message="Link verifikasi baru telah dikirim ke email Anda.",
+        success=True
     )

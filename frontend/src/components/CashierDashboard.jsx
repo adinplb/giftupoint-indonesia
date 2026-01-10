@@ -47,6 +47,8 @@ export default function CashierDashboard() {
   const [customerToDeactivate, setCustomerToDeactivate] = useState(null);
   const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
   const [customerForNotification, setCustomerForNotification] = useState(null);
+  const [isEditModalOpen, setEditModalOpen] = useState(false);
+  const [customerToEdit, setCustomerToEdit] = useState(null);
 
   // Load Point Rules from API (only active ones)
   useEffect(() => {
@@ -91,13 +93,14 @@ export default function CashierDashboard() {
           const transformedCustomers = apiCustomers.map(c => {
             // Find membership for this store
             const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+            const visits = membership.total_transactions || c.total_transactions || 0;
             return {
               id: c.id || c.customer_id,
               ownerId: membership.owner_id || c.owner_id,
               name: c.full_name,
               whatsapp: c.whatsapp_number,
-              lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
-              totalVisits: membership.total_transactions || c.total_transactions || 0,
+              lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
+              totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
               totalPoints: membership.total_points || c.total_points || 0,
               tier: membership.tier || c.tier || 'BRONZE',
               transactionHistory: []
@@ -145,13 +148,14 @@ export default function CashierDashboard() {
         const apiCustomers = response.data || [];
         const transformedCustomers = apiCustomers.map(c => {
           const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
+          const visits = membership.total_transactions || c.total_transactions || 0;
           return {
             id: c.id || c.customer_id,
             ownerId: membership.owner_id || c.owner_id,
             name: c.full_name,
             whatsapp: c.whatsapp_number,
-            lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleString('id-ID') : '-',
-            totalVisits: membership.total_transactions || c.total_transactions || 0,
+            lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
+            totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
             totalPoints: membership.total_points || c.total_points || 0,
             tier: membership.tier || c.tier || 'BRONZE',
             transactionHistory: []
@@ -228,7 +232,7 @@ export default function CashierDashboard() {
               ...c,
               totalPoints: c.totalPoints + earnedPoints,
               totalVisits: c.totalVisits + 1,
-              lastVisit: new Date().toLocaleString('id-ID')
+              lastVisit: new Date().toLocaleDateString('id-ID')
             }
           : c
       ));
@@ -302,6 +306,10 @@ export default function CashierDashboard() {
             onOpenDeactivateModal={(c) => {
               setCustomerToDeactivate(c);
               setDeactivateModalOpen(true);
+            }}
+            onOpenEditModal={(c) => {
+              setCustomerToEdit(c);
+              setEditModalOpen(true);
             }}
           />
         );
@@ -409,6 +417,34 @@ export default function CashierDashboard() {
           onClose={() => {
             setNotificationModalOpen(false);
             setCustomerForNotification(null);
+          }}
+        />
+      )}
+
+      {/* Edit Customer Modal */}
+      {isEditModalOpen && customerToEdit && (
+        <EditCustomerModal
+          customer={customerToEdit}
+          onSave={async (updatedData) => {
+            try {
+              await customersAPI.update(customerToEdit.id, updatedData);
+              // Update local state
+              setCustomers(prev => prev.map(c => 
+                c.id === customerToEdit.id 
+                  ? { ...c, name: updatedData.full_name, whatsapp: updatedData.whatsapp_number }
+                  : c
+              ));
+              setEditModalOpen(false);
+              setCustomerToEdit(null);
+              toast.success('Data customer berhasil diupdate!');
+            } catch (error) {
+              console.error('Failed to update customer:', error);
+              toast.error(error.response?.data?.detail || 'Gagal update data customer');
+            }
+          }}
+          onClose={() => {
+            setEditModalOpen(false);
+            setCustomerToEdit(null);
           }}
         />
       )}
@@ -583,6 +619,92 @@ function RedeemPointsModal({ customer, rewards, onRedeem, onClose }) {
             Tutup
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Edit Customer Modal Component
+function EditCustomerModal({ customer, onSave, onClose }) {
+  const [formData, setFormData] = useState({
+    full_name: customer.name || '',
+    whatsapp_number: customer.whatsapp?.replace(/^\+/, '') || ''
+  });
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.full_name.trim()) return;
+    
+    setIsSaving(true);
+    await onSave(formData);
+    setIsSaving(false);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+        <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+          <div>
+            <h2 className="text-xl font-black text-slate-800 tracking-tight">Edit Customer</h2>
+            <p className="text-sm text-slate-500 mt-1">Update customer information</p>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
+            &times;
+          </button>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+          <div>
+            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+              Full Name
+            </label>
+            <input
+              type="text"
+              value={formData.full_name}
+              onChange={(e) => setFormData(prev => ({ ...prev, full_name: e.target.value }))}
+              placeholder="Customer name"
+              className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+              WhatsApp Number
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
+                <span className="text-lg font-bold text-slate-300">+</span>
+              </div>
+              <input
+                type="text"
+                value={formData.whatsapp_number}
+                onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/\D/g, '') }))}
+                placeholder="628123456789"
+                className="w-full pl-10 pr-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
+              />
+            </div>
+            <p className="text-xs text-slate-400 mt-2">Format: 628xxxxxxxxxx (tanpa tanda +)</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || !formData.full_name.trim()}
+              className="py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-xl disabled:bg-slate-300"
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

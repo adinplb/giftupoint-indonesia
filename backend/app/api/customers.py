@@ -375,6 +375,12 @@ async def delete_customer(
             detail="Access denied. Customer is not registered at your store."
         )
 
+    # Update transactions to set customer_name to null (keep transaction history)
+    await db.db.transactions.update_many(
+        {"customer_id": customer_id},
+        {"$set": {"customer_name": None, "customer_whatsapp": None}}
+    )
+
     # Delete the customer
     deleted = await db.delete("customers", customer_id)
     

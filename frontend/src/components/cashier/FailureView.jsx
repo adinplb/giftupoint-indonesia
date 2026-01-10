@@ -11,7 +11,7 @@ export default function FailureView({ title, message, onDone }) {
           onClick={onDone}
           className="mt-6 bg-white text-red-700 font-bold text-lg py-3 px-10 rounded-lg shadow-lg w-full transition-transform active:scale-95"
         >
-          Mengerti
+          OK, Close
         </button>
       </div>
       <style>{`

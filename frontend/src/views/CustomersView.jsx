@@ -214,11 +214,14 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         return tierPriority[mTier] > tierPriority[highest] ? mTier : highest;
       }, 'BRONZE') || 'BRONZE';
       
+      // Calculate visits - at least 1 if customer exists
+      const visits = totalVisitsAllStores || c.total_transactions || c.total_visits || 0;
+      
       return {
         ...c,
         // Use aggregated data from memberships if available
         total_points: totalPointsAllStores || c.total_points || 0,
-        total_visits: totalVisitsAllStores || c.total_transactions || c.total_visits || 0,
+        total_visits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
         tier: highestTier || c.tier || 'BRONZE',
         last_visit: membership.last_visit || c.updated_at || c.last_visit,
       };
@@ -256,7 +259,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
-            Total Pelanggan
+            Total Customers
           </p>
           <p className="text-3xl font-black text-slate-800 mt-2">{stats.total}</p>
         </div>
@@ -274,7 +277,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         </div>
         <div className="bg-emerald-600 p-6 rounded-3xl shadow-xl shadow-emerald-200 text-white">
           <p className="text-xs font-black text-emerald-100 uppercase tracking-widest">
-            Total Poin Beredar
+            Total Points
           </p>
           <p className="text-3xl font-black mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
         </div>
@@ -380,7 +383,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                           : 'Belum ada'}
                       </p>
                       <p className="text-[10px] text-slate-400 mt-0.5">
-                        {customer.total_visits || 0} Kunjungan
+                        {customer.total_visits} Kunjungan
                       </p>
                     </td>
                     <td className="px-6 py-5 text-right">

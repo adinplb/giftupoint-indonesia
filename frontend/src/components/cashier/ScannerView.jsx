@@ -62,15 +62,15 @@ export default function ScannerView({ onScanResult, onBack }) {
             <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-indigo-500 rounded-br-lg"></div>
           </div>
           <p className="mt-6 text-lg font-semibold text-center drop-shadow-lg">
-            Arahkan kamera ke QR Code pelanggan
+            Point camera to customer QR Code
           </p>
-          <p className="mt-2 text-sm text-gray-300 animate-pulse">Memindai...</p>
+          <p className="mt-2 text-sm text-gray-300 animate-pulse">Scanning...</p>
         </div>
         <button
           onClick={onBack}
           className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-gray-800 bg-opacity-70 text-white font-bold py-2 px-6 rounded-md"
         >
-          Batal
+          Cancel
         </button>
       </div>
     </div>

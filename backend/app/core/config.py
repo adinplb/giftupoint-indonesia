@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     AI_MODEL: str = "gpt-3.5-turbo"  # Default model for cost efficiency
 
+    # Email Service (Resend)
+    RESEND_API_KEY: str | None = None
+    EMAIL_FROM: str = "no-reply@giftupoint.com"
+    EMAIL_FROM_NAME: str = "GiftuPoint"
+    FRONTEND_URL: str = "http://localhost:5173"  # For password reset links
+
     # CORS
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
 

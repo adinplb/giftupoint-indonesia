@@ -47,7 +47,7 @@ export default function NotificationModal({ customer, onClose }) {
         <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-t-2xl text-white">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-black">📱 Kirim Promo WhatsApp</h3>
+              <h3 className="text-2xl font-black">📱 Send WhatsApp Promo</h3>
               <p className="text-sm text-blue-100 mt-1">
                 Kirim promo spesial ke pelanggan via WhatsApp
               </p>
@@ -88,7 +88,7 @@ export default function NotificationModal({ customer, onClose }) {
         <form onSubmit={handleSendPromo} className="p-6 space-y-4">
           <div>
             <label className="block text-sm font-black text-slate-700 mb-2">
-              Pesan Promo
+              Promo Message
             </label>
             <textarea
               value={promoMessage}
@@ -106,7 +106,7 @@ export default function NotificationModal({ customer, onClose }) {
           {/* Preview */}
           {promoMessage && (
             <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl p-4">
-              <p className="text-xs font-black text-slate-400 uppercase mb-2">Preview Pesan</p>
+              <p className="text-xs font-black text-slate-400 uppercase mb-2">Message Preview</p>
               <div className="bg-white rounded-lg p-3 shadow-sm border border-slate-100">
                 <p className="text-xs text-slate-500 mb-1">📱 Via WhatsApp ke {customer.name}:</p>
                 <div className="text-sm text-slate-700 whitespace-pre-wrap font-medium">
@@ -136,7 +136,7 @@ export default function NotificationModal({ customer, onClose }) {
               className="flex-1 px-6 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition-colors"
               disabled={sending}
             >
-              Batal
+              Cancel
             </button>
             <button
               type="submit"
@@ -146,14 +146,14 @@ export default function NotificationModal({ customer, onClose }) {
               {sending ? (
                 <>
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Mengirim...
+                  Sending...
                 </>
               ) : (
                 <>
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
                   </svg>
-                  Kirim Promo
+                  Send Promo
                 </>
               )}
             </button>

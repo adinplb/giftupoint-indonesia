@@ -27,10 +27,18 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Only redirect on 401 if NOT on login page (login errors should stay on page)
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+      const isLoginPage = window.location.pathname === '/login' || window.location.pathname === '/';
+      const isLoginRequest = error.config?.url?.includes('/auth/login') || 
+                             error.config?.url?.includes('/registration/login-cashier');
+      
+      // Don't redirect if it's a login request or already on login page
+      if (!isLoginPage && !isLoginRequest) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
@@ -42,6 +50,9 @@ export const authAPI = {
   register: (userData) => api.post('/auth/register', userData),
   getMe: () => api.get('/auth/me'),
   refresh: () => api.post('/auth/refresh'),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (token, newPassword) => api.post('/auth/reset-password', { token, new_password: newPassword }),
+  updateProfile: (data) => api.put('/auth/profile', data),
 };
 
 // Registration API (no login required)
@@ -52,6 +63,8 @@ export const registrationAPI = {
   loginCashierByToken: (accessCode) => api.post('/registration/login-cashier', null, {
     params: { access_code: accessCode }
   }),
+  verifyEmail: (token) => api.get('/registration/verify-email', { params: { token } }),
+  resendVerification: (email) => api.post('/registration/resend-verification', { email }),
 };
 
 // Stores API
@@ -61,6 +74,7 @@ export const storesAPI = {
   create: (data) => api.post('/stores', data),
   update: (id, data) => api.put(`/stores/${id}`, data),
   delete: (id) => api.delete(`/stores/${id}`),
+  regenerateAccessCode: (id) => api.post(`/stores/${id}/regenerate-access-code`),
 };
 
 // Customers API
