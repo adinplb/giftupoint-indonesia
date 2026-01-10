@@ -20,7 +20,7 @@ const LandingPage: React.FC = () => {
       {/* Header */}
       <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-            <div className="flex items-center cursor-pointer" onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}>
+            <div className="flex items-center cursor-pointer" onClick={() => { window.scrollTo({top: 0, behavior: 'smooth'}); history.replaceState(null, '', window.location.pathname); }}>
                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
                 </svg>
@@ -255,7 +255,7 @@ const LandingPage: React.FC = () => {
       {/* Footer CTA */}
       <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
           <div className="max-w-4xl mx-auto relative z-10">
-              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Ready to Boost Retention? Zero Risk.</h2>
+              <h2 className="text-3xl md:text-5xl lg:text-6xl font-black text-white mb-8 tracking-tighter whitespace-nowrap">Ready to Boost Retention? Zero Risk!</h2>
               <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
                 Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>

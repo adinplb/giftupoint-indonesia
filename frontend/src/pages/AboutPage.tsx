@@ -1,6 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle } from 'lucide-react';
+
+// Declare Calendly on window
+declare global {
+  interface Window {
+    Calendly?: {
+      initPopupWidget: (options: { url: string }) => void;
+    };
+  }
+}
 
 const AboutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -50,9 +59,30 @@ const AboutPage: React.FC = () => {
   };
 
   const openCalendly = () => {
-    // Replace with your actual Calendly link
-    window.open('https://calendly.com/giftupoint/demo', '_blank');
+    if (window.Calendly) {
+      window.Calendly.initPopupWidget({ url: 'https://calendly.com/nexaops-app/giftupoint' });
+    }
   };
+
+  // Load Calendly widget script
+  useEffect(() => {
+    // Add Calendly CSS
+    const link = document.createElement('link');
+    link.href = 'https://assets.calendly.com/assets/external/widget.css';
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+
+    // Add Calendly JS
+    const script = document.createElement('script');
+    script.src = 'https://assets.calendly.com/assets/external/widget.js';
+    script.async = true;
+    document.body.appendChild(script);
+
+    return () => {
+      document.head.removeChild(link);
+      document.body.removeChild(script);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen font-sans text-slate-800 bg-white">
@@ -145,11 +175,11 @@ const AboutPage: React.FC = () => {
         {/* About Us Tab */}
         {activeTab === 'about' && (
           <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">Tentang Kami</h2>
+            <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">About Us</h2>
             
             {/* Mission */}
             <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-8 md:p-12 mb-8">
-              <h3 className="text-2xl font-bold text-emerald-800 mb-4">Misi Kami</h3>
+              <h3 className="text-2xl font-bold text-emerald-800 mb-4">Mission</h3>
               <p className="text-lg text-slate-700 leading-relaxed">
                 GiftuPoint hadir untuk membantu bisnis F&B dan retail di Indonesia membangun hubungan 
                 yang lebih kuat dengan pelanggan melalui program loyalitas yang sederhana, efektif, 
@@ -159,7 +189,7 @@ const AboutPage: React.FC = () => {
 
             {/* Story */}
             <div className="mb-12">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">Cerita Kami</h3>
+              <h3 className="text-2xl font-bold text-slate-800 mb-4">The Story</h3>
               <p className="text-slate-600 leading-relaxed mb-4">
                 Bermula dari pengalaman kami sendiri sebagai pemilik kedai kopi yang kesulitan mempertahankan 
                 pelanggan setia. Kami mencoba berbagai aplikasi loyalitas, namun pelanggan enggan mengunduh 
@@ -178,7 +208,7 @@ const AboutPage: React.FC = () => {
 
             {/* Team */}
             <div className="mb-12">
-              <h3 className="text-2xl font-bold text-slate-800 mb-6">Tim Kami</h3>
+              <h3 className="text-2xl font-bold text-slate-800 mb-6">The Team</h3>
               <div className="grid md:grid-cols-3 gap-6">
                 <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
                   <div className="w-24 h-24 bg-emerald-100 rounded-full mx-auto mb-4 flex items-center justify-center">
@@ -227,7 +257,7 @@ const AboutPage: React.FC = () => {
 
             {/* Values */}
             <div>
-              <h3 className="text-2xl font-bold text-slate-800 mb-6">Nilai-Nilai Kami</h3>
+              <h3 className="text-2xl font-bold text-slate-800 mb-6">Core Values</h3>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
                   <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
