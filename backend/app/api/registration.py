@@ -84,8 +84,7 @@ async def register_owner(data: OwnerRegistration):
     user_data = {
         "email": data.email.lower(),
         "full_name": data.full_name,
-        "phone_number": whatsapp,
-        "whatsapp_number": whatsapp,  # Store in both fields for compatibility
+        "whatsapp_number": whatsapp,
         "role": "owner",
         "is_active": True,
         "email_verified": False,  # Must verify email first
