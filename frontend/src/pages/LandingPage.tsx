@@ -199,16 +199,34 @@ const LandingPage: React.FC = () => {
                    <div className="bg-white p-10 rounded-3xl shadow-xl flex flex-col border border-slate-100">
                        <div className="mb-10">
                           <label className="block text-sm font-black text-slate-700 mb-4 uppercase tracking-widest">Omzet Saat Ini (Bulan)</label>
+                          <div className="flex items-center gap-3 mb-4">
+                            <span className="text-lg font-bold text-slate-500">Rp</span>
+                            <input
+                              type="text"
+                              value={revenue.toLocaleString('id-ID')}
+                              onChange={(e) => {
+                                const value = e.target.value.replace(/\D/g, '');
+                                const numValue = Number(value);
+                                if (numValue >= 0 && numValue <= 1000000000) {
+                                  setRevenue(numValue);
+                                }
+                              }}
+                              className="flex-1 text-3xl font-black text-emerald-700 bg-emerald-50 border-2 border-emerald-200 rounded-xl px-4 py-3 focus:border-emerald-500 focus:outline-none"
+                            />
+                          </div>
                           <input
                             type="range"
                             min="10000000"
-                            max="200000000"
-                            step="1000000"
+                            max="500000000"
+                            step="5000000"
                             value={revenue}
                             onChange={(e) => setRevenue(Number(e.target.value))}
                             className="w-full h-3 bg-emerald-100 rounded-lg appearance-none cursor-pointer accent-emerald-600"
                           />
-                          <div className="mt-6 text-4xl font-black text-emerald-700">Rp {revenue.toLocaleString('id-ID')}</div>
+                          <div className="flex justify-between text-xs text-slate-400 mt-2">
+                            <span>Rp 10 Jt</span>
+                            <span>Rp 500 Jt</span>
+                          </div>
                        </div>
                        <div className="space-y-4 mt-auto">
                            <div className="p-5 bg-red-50 rounded-2xl border border-red-100 flex justify-between items-center">
