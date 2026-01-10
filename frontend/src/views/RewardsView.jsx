@@ -12,17 +12,42 @@ const getStatus = (startDate, endDate) => {
   const start = startDate ? new Date(startDate) : null;
   const end = endDate ? new Date(endDate) : null;
 
-  if (start && end) {
-    if (now >= start && now <= end) {
-      return { text: 'Aktif', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
-    }
-    if (now > end) {
-      return { text: 'Kadaluarsa', color: 'bg-red-100 text-red-700 border-red-200' };
-    }
-    return { text: 'Terjadwal', color: 'bg-blue-100 text-blue-700 border-blue-200' };
+  if (start) {
+    start.setHours(0, 0, 0, 0);
+  }
+  if (end) {
+    end.setHours(0, 0, 0, 0);
   }
 
-  return { text: 'Aktif', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+  if (start && end) {
+    if (now > end) {
+      return { text: 'Expired', color: 'bg-red-100 text-red-700 border-red-200' };
+    }
+    if (now >= start && now <= end) {
+      return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+    }
+    if (now < start) {
+      return { text: 'Scheduled', color: 'bg-blue-100 text-blue-700 border-blue-200' };
+    }
+  }
+
+  // If only start date, check if it has started
+  if (start && !end) {
+    if (now >= start) {
+      return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+    }
+    return { text: 'Scheduled', color: 'bg-blue-100 text-blue-700 border-blue-200' };
+  }
+
+  // If only end date, check if expired
+  if (!start && end) {
+    if (now > end) {
+      return { text: 'Expired', color: 'bg-red-100 text-red-700 border-red-200' };
+    }
+    return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+  }
+
+  return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
 };
 
 export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
@@ -690,10 +715,10 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               <p className="text-2xl font-black text-slate-800 mt-1">{activeRewards.length}</p>
             </div>
             <div className="bg-emerald-50 p-4 rounded-2xl">
-              <p className="text-[10px] font-black text-emerald-400 uppercase">Status Aktif</p>
+              <p className="text-[10px] font-black text-emerald-400 uppercase">Active Status</p>
               <p className="text-2xl font-black text-emerald-600 mt-1">
                 {
-                  activeRewards.filter((r) => r.is_active !== false && getStatus(r.start_date, r.end_date).text === 'Aktif')
+                  activeRewards.filter((r) => r.is_active !== false && getStatus(r.start_date, r.end_date).text === 'Active')
                     .length
                 }
               </p>
@@ -777,10 +802,11 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                    Tanggal Mulai
+                    Start Date
                   </label>
                   <input
                     type="date"
+                    min={new Date().toISOString().split('T')[0]}
                     value={pointRuleForm.startDate}
                     onChange={(e) => setPointRuleForm({ ...pointRuleForm, startDate: e.target.value })}
                     className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -788,10 +814,11 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                 </div>
                 <div>
                   <label className="block text-xs font-black text-slate-400 uppercase mb-2">
-                    Tanggal Selesai
+                    End Date
                   </label>
                   <input
                     type="date"
+                    min={pointRuleForm.startDate || new Date().toISOString().split('T')[0]}
                     value={pointRuleForm.endDate}
                     onChange={(e) => setPointRuleForm({ ...pointRuleForm, endDate: e.target.value })}
                     className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"

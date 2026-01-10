@@ -157,14 +157,14 @@ async def register_cashier(data: CashierRegistration):
     if not store:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
+            detail="Kode akses tidak valid. Minta kode akses dari owner toko Anda."
         )
 
-    # Verify coffee shop name matches
+    # Verify store name matches
     if store["name"].lower().strip() != data.coffee_shop_name.lower().strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Nama coffee shop tidak cocok. Nama yang terdaftar: '{store['name']}'"
+            detail=f"Nama toko tidak cocok. Nama yang terdaftar: '{store['name']}'"
         )
 
     # Get owner information
