@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 // Period options
 const PERIOD_OPTIONS = [
@@ -8,8 +8,18 @@ const PERIOD_OPTIONS = [
   { value: 30, label: '30 Hari' },
 ];
 
+const ITEMS_PER_PAGE = 10;
+
 export default function PerformanceView({ stats, transactions = [] }) {
   const [period, setPeriod] = useState(7);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(transactions.length / ITEMS_PER_PAGE);
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return transactions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [transactions, currentPage]);
 
   // Calculate transaction trend based on selected period
   const chartData = useMemo(() => {
@@ -214,58 +224,96 @@ export default function PerformanceView({ stats, transactions = [] }) {
 
         <div className="overflow-x-auto">
           {transactions && transactions.length > 0 ? (
-            <table className="w-full">
-              <thead>
-                <tr className="bg-slate-50/50 text-left border-b border-slate-100">
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Date
-                  </th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Customer
-                  </th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Amount
-                  </th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
-                    Points
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {transactions.slice(0, 10).map((tx, index) => (
-                  <tr
-                    key={tx.id || index}
-                    className="hover:bg-slate-50/80 transition-all"
-                  >
-                    <td className="px-6 py-4 text-sm text-slate-600">
-                      {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-slate-800 text-sm">
-                        {tx.customer_name || 'Unknown'}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {tx.customer_whatsapp || '-'}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-slate-800">
-                        Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
-                        +{tx.points_earned || 0} Poin
-                      </span>
-                    </td>
+            <>
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-slate-50/50 text-left border-b border-slate-100">
+                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                      Date
+                    </th>
+                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                      Customer
+                    </th>
+                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                      Amount
+                    </th>
+                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                      Points
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {paginatedTransactions.map((tx, index) => (
+                    <tr
+                      key={tx.id || index}
+                      className="hover:bg-slate-50/80 transition-all"
+                    >
+                      <td className="px-6 py-4 text-sm text-slate-600">
+                        {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </td>
+                      <td className="px-6 py-4">
+                        {tx.customer_name ? (
+                          <>
+                            <p className="font-bold text-slate-800 text-sm">
+                              {tx.customer_name}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {tx.customer_whatsapp || '-'}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="font-medium text-slate-400 text-sm italic">
+                            Deleted Customer
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <p className="font-bold text-slate-800">
+                          Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
+                        </p>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
+                          +{tx.points_earned || 0} Poin
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+                  <p className="text-sm text-slate-500">
+                    Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, transactions.length)} of {transactions.length} transactions
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                      className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4 text-slate-600" />
+                    </button>
+                    <span className="px-4 py-2 text-sm font-semibold text-slate-700">
+                      {currentPage} / {totalPages}
+                    </span>
+                    <button
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                      className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4 text-slate-600" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="p-12 text-center">
               <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
