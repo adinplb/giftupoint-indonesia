@@ -66,11 +66,14 @@ const AboutPage: React.FC = () => {
             <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
           </div>
           <nav className="hidden md:flex items-center space-x-8">
+            <button onClick={() => navigate('/')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+              Home
+            </button>
             <button onClick={() => setActiveTab('about')} className={`font-semibold transition-colors ${activeTab === 'about' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
               About Us
             </button>
             <button onClick={() => setActiveTab('terms')} className={`font-semibold transition-colors ${activeTab === 'terms' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
-              Terms & Conditions
+              Terms
             </button>
             <button onClick={() => setActiveTab('support')} className={`font-semibold transition-colors ${activeTab === 'support' ? 'text-emerald-600' : 'text-slate-600 hover:text-emerald-600'}`}>
               Support
@@ -78,10 +81,10 @@ const AboutPage: React.FC = () => {
           </nav>
           <div className="flex items-center space-x-3">
             <button onClick={() => navigate('/login')} className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors">
-              Masuk
+              Login
             </button>
             <button onClick={() => navigate('/get-started')} className="bg-emerald-600 text-white font-bold py-2 px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md">
-              Daftar Gratis
+              Get Started
             </button>
           </div>
         </div>

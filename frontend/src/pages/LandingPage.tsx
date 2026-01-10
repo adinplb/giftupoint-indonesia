@@ -27,23 +27,23 @@ const LandingPage: React.FC = () => {
                 <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
             </div>
              <nav className="hidden md:flex items-center space-x-8">
-               <a href="#masalah" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Masalah</a>
-               <a href="#solusi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Solusi</a>
+               <a href="#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Features</a>
                <a href="#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Pricing</a>
-               <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">Simulasi ROI</a>
+               <a href="#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">ROI Calculator</a>
+               <button onClick={() => navigate('/about')} className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">About</button>
              </nav>
             <div className="flex items-center space-x-3">
               <button
                 onClick={() => navigate('/login')}
                 className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors"
               >
-                Masuk
+                Login
               </button>
               <button
                 onClick={() => navigate('/get-started')}
                 className="bg-emerald-600 text-white font-bold py-2 px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md"
               >
-                Daftar Gratis
+                Get Started
               </button>
             </div>
         </div>
@@ -57,43 +57,43 @@ const LandingPage: React.FC = () => {
         </div>
         <div className="container mx-auto px-6 relative z-10 text-center">
             <h1 className="text-5xl md:text-7xl font-bold mb-6 tracking-tight">GiftuPoint</h1>
-            <p className="text-2xl md:text-3xl font-light mb-4">Program Loyalitas Berbasis WhatsApp</p>
+            <p className="text-2xl md:text-3xl font-light mb-4">WhatsApp-Based Loyalty Program</p>
             <p className="text-lg md:text-xl text-emerald-100 max-w-2xl mx-auto mb-10">
                 Elevate Your Customer Experience With Seamless WhatsApp Rewards.
                 <br className="hidden md:block" />
-                Tanpa Download Aplikasi. Tanpa Login Ribet. Notifikasi Real-time.
+                No App Download. No Complicated Login. Real-time Notifications.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
                 <button onClick={() => navigate('/get-started')} className="bg-white text-emerald-800 font-bold py-4 px-8 rounded-full text-lg hover:bg-emerald-50 transition-transform transform hover:scale-105 shadow-xl">
-                    Mulai Gratis Sekarang
+                    Start Free Now
                 </button>
                 <a href="#roi" className="bg-emerald-800 border border-emerald-500 text-white font-semibold py-4 px-8 rounded-full text-lg hover:bg-emerald-900 transition-colors">
-                    Hitung ROI Anda
+                    Calculate Your ROI
                 </a>
             </div>
         </div>
       </section>
 
-      {/* Section Masalah */}
-      <section id="masalah" className="py-24 bg-slate-50 scroll-mt-20">
+      {/* Section Features - The Problem */}
+      <section id="features" className="py-24 bg-slate-50 scroll-mt-20">
           <div className="container mx-auto px-6">
               <div className="text-center mb-16">
-                  <h2 className="text-3xl md:text-4xl font-bold text-slate-800">Masalah Aplikasi Loyalitas: <span className="text-red-500">App Fatigue</span></h2>
+                  <h2 className="text-3xl md:text-4xl font-bold text-slate-800">The Problem: <span className="text-red-500">App Fatigue</span></h2>
                   <p className="mt-4 text-slate-600 max-w-2xl mx-auto italic text-lg">"Pelanggan Anda tidak butuh satu lagi ikon aplikasi di layar mereka."</p>
               </div>
               <div className="grid md:grid-cols-3 gap-8">
                   <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
-                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Download Aplikasi Lagi?"</h3>
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Download Another App?"</h3>
                       <p className="text-5xl font-black text-slate-900 mb-2">62%</p>
                       <p className="text-slate-600 leading-relaxed">Konsumen menolak mengunduh aplikasi baru hanya untuk sekadar menyelesaikan satu transaksi pembayaran atau poin.</p>
                   </div>
                   <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
-                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Poin yang Terlupakan"</h3>
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Forgotten Points"</h3>
                       <p className="text-5xl font-black text-slate-900 mb-2">25%</p>
                       <p className="text-slate-600 leading-relaxed">Rata-rata aplikasi loyalitas hanya digunakan satu kali. Retention rate aplikasi FNB tradisional sangat rendah dan berisiko.</p>
                   </div>
                   <div className="bg-white p-8 rounded-2xl shadow-lg border-l-4 border-red-500 hover:shadow-xl transition-shadow">
-                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Notifikasi Diabaikan"</h3>
+                      <h3 className="text-xl font-bold text-slate-800 mb-3 text-red-600">"Ignored Notifications"</h3>
                       <p className="text-5xl font-black text-slate-900 mb-2">~20%</p>
                       <p className="text-slate-600 leading-relaxed">Push notification sering dimatikan pengguna. WhatsApp memiliki open rate hingga 98%, menjamin promo Anda dibaca.</p>
                   </div>
@@ -101,58 +101,58 @@ const LandingPage: React.FC = () => {
           </div>
       </section>
 
-      {/* Section Solusi */}
-      <section id="solusi" className="py-24 bg-white scroll-mt-20">
+      {/* Section Features - The Solution */}
+      <section className="py-24 bg-white scroll-mt-20">
           <div className="container mx-auto px-6">
               <div className="text-center mb-16">
-                  <h2 className="text-4xl font-black text-slate-800 mb-4">Solusi GiftuPoint</h2>
+                  <h2 className="text-4xl font-black text-slate-800 mb-4">The Solution: GiftuPoint</h2>
                   <p className="text-xl text-slate-600">Program loyalitas berbasis WhatsApp dengan model <span className="font-bold text-emerald-600">pay-per-success</span>.</p>
               </div>
               <div className="grid md:grid-cols-3 gap-8">
                   <div className="bg-white p-8 rounded-2xl border-t-8 border-emerald-500 shadow-lg hover:shadow-xl transition-all">
                       <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
                         <svg className="w-6 h-6 mr-2 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                        Untuk Pelanggan
+                        For Customers
                       </h3>
                       <ul className="space-y-4 text-slate-600">
                           <li className="flex items-start">
                               <span className="text-emerald-500 mr-2">✓</span>
-                              <span><strong>Tanpa Download:</strong> Gunakan WhatsApp yang sudah ada di HP pelanggan.</span>
+                              <span><strong>No Download:</strong> Gunakan WhatsApp yang sudah ada di HP pelanggan.</span>
                           </li>
                           <li className="flex items-start">
                               <span className="text-emerald-500 mr-2">✓</span>
-                              <span><strong>Hadiah Instan:</strong> Notifikasi poin real-time via WhatsApp chat.</span>
+                              <span><strong>Instant Rewards:</strong> Notifikasi poin real-time via WhatsApp chat.</span>
                           </li>
                           <li className="flex items-start">
                               <span className="text-emerald-500 mr-2">✓</span>
-                              <span><strong>Akses Cepat:</strong> Cek sisa poin & katalog reward dalam satu klik link.</span>
+                              <span><strong>Quick Access:</strong> Cek sisa poin & katalog reward dalam satu klik link.</span>
                           </li>
                       </ul>
                   </div>
                   <div className="bg-white p-8 rounded-2xl border-t-8 border-slate-700 shadow-lg hover:shadow-xl transition-all">
                       <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
                          <svg className="w-6 h-6 mr-2 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                        Untuk Bisnis
+                        For Business
                       </h3>
                       <ul className="space-y-4 text-slate-600">
                           <li className="flex items-start">
                               <span className="text-slate-700 mr-2">✓</span>
-                              <span><strong>Data Milik Anda:</strong> 100% database pelanggan (Nama & WA) milik owner.</span>
+                              <span><strong>Your Data:</strong> 100% database pelanggan (Nama & WA) milik owner.</span>
                           </li>
                           <li className="flex items-start">
                               <span className="text-slate-700 mr-2">✓</span>
-                              <span><strong>Biaya Fair:</strong> Hanya bayar 5% dari setiap transaksi yang berhasil.</span>
+                              <span><strong>Fair Pricing:</strong> Hanya bayar 5% dari setiap transaksi yang berhasil.</span>
                           </li>
                           <li className="flex items-start">
                               <span className="text-slate-700 mr-2">✓</span>
-                              <span><strong>Retensi Otomatis:</strong> AI personal marketing yang mengajak pelanggan kembali.</span>
+                              <span><strong>Auto Retention:</strong> AI personal marketing yang mengajak pelanggan kembali.</span>
                           </li>
                       </ul>
                   </div>
                   <div className="bg-white p-8 rounded-2xl border-t-8 border-amber-400 shadow-lg hover:shadow-xl transition-all">
                       <h3 className="font-bold text-2xl text-slate-800 mb-6 flex items-center">
                         <svg className="w-6 h-6 mr-2 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a2 2 0 01-2-2V7a2 2 0 012-2h6l2-2h4l-2 2z" /></svg>
-                        Interaksi Mulus
+                        Seamless Integration
                       </h3>
                       <ul className="space-y-4 text-slate-600">
                           <li className="flex items-start">
@@ -161,11 +161,11 @@ const LandingPage: React.FC = () => {
                           </li>
                           <li className="flex items-start">
                               <span className="text-amber-500 mr-2">✓</span>
-                              <span><strong>Informasi Penting:</strong> Hanya kirim update saldo poin dan promo relevan.</span>
+                              <span><strong>Smart Notifications:</strong> Hanya kirim update saldo poin dan promo relevan.</span>
                           </li>
                           <li className="flex items-start">
                               <span className="text-amber-500 mr-2">✓</span>
-                              <span><strong>CTA Tombol:</strong> Memudahkan pelanggan melakukan klaim hadiah instan.</span>
+                              <span><strong>Quick CTA:</strong> Memudahkan pelanggan melakukan klaim hadiah instan.</span>
                           </li>
                       </ul>
                   </div>
@@ -176,14 +176,14 @@ const LandingPage: React.FC = () => {
       {/* Section Pricing */}
       <section id="pricing" className="py-24 bg-slate-900 text-white scroll-mt-20">
           <div className="container mx-auto px-6 text-center">
-              <h2 className="text-4xl md:text-5xl font-black mb-8 italic">Biaya Fair: <span className="text-emerald-400">5% Per Sukses</span></h2>
+              <h2 className="text-4xl md:text-5xl font-black mb-8 italic">Fair Pricing: <span className="text-emerald-400">5% Per Success</span></h2>
               <p className="text-xl text-slate-400 max-w-3xl mx-auto mb-16 leading-relaxed">
                 Kami tidak membebankan biaya langganan bulanan tetap. Kami hanya mendapat keuntungan saat program loyalitas ini memberikan hasil nyata bagi bisnis Anda. Bayar hanya ketika pelanggan kembali bertransaksi.
               </p>
               <div className="inline-flex flex-col items-center bg-emerald-600 px-12 py-8 rounded-3xl shadow-2xl shadow-emerald-900/50 transform hover:scale-105 transition-transform">
-                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Mulai Bisnis Anda Dengan</p>
+                  <p className="text-sm font-bold uppercase tracking-widest opacity-90 mb-2">Start Your Business With</p>
                   <p className="text-7xl font-black">Rp 0,-</p>
-                  <p className="text-sm mt-4 italic opacity-80">* Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
+                  <p className="text-sm mt-4 italic opacity-80">* Zero risk. No hidden fees.</p>
               </div>
           </div>
       </section>
@@ -192,7 +192,7 @@ const LandingPage: React.FC = () => {
       <section id="roi" className="py-24 bg-slate-50 scroll-mt-20">
            <div className="container mx-auto px-6">
                <div className="text-center mb-16">
-                  <h2 className="text-4xl font-black text-slate-800 mb-4">Simulasi ROI Bisnis</h2>
+                  <h2 className="text-4xl font-black text-slate-800 mb-4">ROI Calculator</h2>
                   <p className="text-slate-500">Estimasi dampak finansial penggunaan GiftuPoint pada bisnis F&B Anda.</p>
                </div>
                <div className="grid md:grid-cols-2 gap-12 items-stretch max-w-6xl mx-auto">
@@ -255,7 +255,7 @@ const LandingPage: React.FC = () => {
       {/* Footer CTA */}
       <section className="bg-emerald-900 text-center py-24 px-6 relative overflow-hidden">
           <div className="max-w-4xl mx-auto relative z-10">
-              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Tingkatkan Retensi Sekarang Tanpa Risiko.</h2>
+              <h2 className="text-4xl md:text-6xl font-black text-white mb-8 tracking-tighter">Boost Retention Now. Zero Risk.</h2>
               <p className="text-emerald-100 text-xl mb-12 opacity-90 max-w-2xl mx-auto leading-relaxed">
                 Hanya butuh 5 menit untuk mendaftar. Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.
               </p>
@@ -263,7 +263,7 @@ const LandingPage: React.FC = () => {
                 onClick={() => navigate('/get-started')}
                 className="bg-amber-400 text-emerald-900 font-black py-5 px-12 rounded-2xl text-2xl hover:bg-amber-300 transition-all shadow-2xl hover:-translate-y-2 active:scale-95"
               >
-                  Daftar GiftuPoint Sekarang
+                  Get Started Free
               </button>
               <div className="flex items-center justify-center gap-6 mt-8">
                 <button onClick={() => navigate('/about')} className="text-emerald-300 hover:text-white transition-colors font-medium">
