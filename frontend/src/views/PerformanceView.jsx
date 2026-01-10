@@ -8,7 +8,7 @@ const PERIOD_OPTIONS = [
   { value: 30, label: '30 Hari' },
 ];
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = 5;
 
 export default function PerformanceView({ stats, transactions = [] }) {
   const [period, setPeriod] = useState(7);

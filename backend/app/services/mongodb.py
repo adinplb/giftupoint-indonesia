@@ -468,6 +468,7 @@ class MongoDB:
         transaction_data['id'] = transaction_data['transaction_id']  # Add id alias
         
         if 'customer_id' in transaction_data:
+            # Update customer-level totals
             await self.db.customers.update_one(
                 {'customer_id': transaction_data['customer_id']},
                 {
@@ -478,6 +479,24 @@ class MongoDB:
                     '$set': {'updated_at': datetime.utcnow()}
                 }
             )
+            
+            # Also update the membership-level totals for the specific store
+            if 'store_id' in transaction_data:
+                await self.db.customers.update_one(
+                    {
+                        'customer_id': transaction_data['customer_id'],
+                        'memberships.store_id': transaction_data['store_id']
+                    },
+                    {
+                        '$inc': {
+                            'memberships.$.total_transactions': 1,
+                            'memberships.$.points': transaction_data.get('points_earned', 0)
+                        },
+                        '$set': {
+                            'memberships.$.last_visit': datetime.utcnow()
+                        }
+                    }
+                )
         
         return transaction_data
     
