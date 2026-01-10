@@ -72,11 +72,19 @@ async def register_owner(data: OwnerRegistration):
     password = data.password if data.password else data.whatsapp_number
     hashed_password = get_password_hash(password)
 
+    # Format whatsapp number
+    whatsapp = data.whatsapp_number.strip()
+    whatsapp = ''.join(filter(str.isdigit, whatsapp))
+    if whatsapp.startswith('0'):
+        whatsapp = '62' + whatsapp[1:]
+    elif not whatsapp.startswith('62'):
+        whatsapp = '62' + whatsapp
+
     # Create owner user
     user_data = {
         "email": data.email.lower(),
         "full_name": data.full_name,
-        "phone_number": data.whatsapp_number,
+        "whatsapp_number": whatsapp,
         "role": "owner",
         "is_active": True,
         "email_verified": False,  # Must verify email first
@@ -196,7 +204,7 @@ async def register_cashier(data: CashierRegistration):
     user_data = {
         "email": cashier_email,
         "full_name": data.full_name,
-        "phone_number": None,
+        "whatsapp_number": None,
         "role": "cashier",
         "is_active": True,
         "hashed_password": hashed_password,
@@ -272,7 +280,7 @@ async def login_cashier_by_token(access_code: str):
         user_data = {
             "email": cashier_email,
             "full_name": f"Kasir {store['name']}",
-            "phone_number": None,
+            "whatsapp_number": None,
             "role": "cashier",
             "is_active": True,
             "hashed_password": hashed_password,
@@ -349,7 +357,7 @@ async def admin_login(data: AdminLogin):
         user_data = {
             "email": data.email.lower(),
             "full_name": "Admin GiftuPoint",
-            "phone_number": None,
+            "whatsapp_number": None,
             "role": "admin",
             "is_active": True,
             "hashed_password": get_password_hash(data.access_code),

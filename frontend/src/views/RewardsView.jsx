@@ -861,7 +861,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                    <p className="font-bold text-emerald-800 text-sm">Aturan Dasar</p>
+                    <p className="font-bold text-emerald-800 text-sm">Default Rule</p>
                   </div>
                   <p className="text-xs text-emerald-600">
                     Setiap transaksi Rp {((baseRule?.minAmount || 10000) / 1000).toLocaleString('id-ID')}K = {baseRule?.pointsAwarded || 1} Poin

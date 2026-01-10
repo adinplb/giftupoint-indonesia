@@ -396,6 +396,9 @@ class MongoDB:
         })
         
         if existing_customer:
+            # Handle legacy customers without customer_id
+            cust_id = existing_customer.get('customer_id') or str(existing_customer.get('_id'))
+            
             # Customer exists - check if already has membership for this store
             memberships = existing_customer.get('memberships', [])
             
@@ -414,15 +417,19 @@ class MongoDB:
                 'joined_at': datetime.utcnow()
             }
             
+            # Update using _id for reliability
             await self.db.customers.update_one(
-                {'customer_id': existing_customer['customer_id']},
+                {'_id': existing_customer['_id']},
                 {
                     '$push': {'memberships': new_membership},
-                    '$set': {'updated_at': datetime.utcnow()}
+                    '$set': {
+                        'updated_at': datetime.utcnow(),
+                        'customer_id': cust_id  # Ensure customer_id is set
+                    }
                 }
             )
             
-            return (existing_customer['customer_id'], False)
+            return (cust_id, False)
         
         else:
             # New customer - create with first membership and initial points
