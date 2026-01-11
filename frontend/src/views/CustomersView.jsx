@@ -253,32 +253,32 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   }, [transformedCustomers]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl border border-slate-100">
+          <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest">
             Total Customers
           </p>
-          <p className="text-3xl font-black text-slate-800 mt-2">{stats.total}</p>
+          <p className="text-2xl md:text-3xl font-black text-slate-800 mt-1 md:mt-2">{stats.total}</p>
         </div>
-        <div className="bg-amber-500 p-6 rounded-3xl shadow-xl shadow-amber-200 text-white">
-          <p className="text-xs font-black text-amber-100 uppercase tracking-widest">
+        <div className="bg-amber-500 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-amber-200 text-white">
+          <p className="text-[10px] md:text-xs font-black text-amber-100 uppercase tracking-widest">
             Member Gold
           </p>
-          <p className="text-3xl font-black mt-2">{stats.gold}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.gold}</p>
         </div>
-        <div className="bg-slate-400 p-6 rounded-3xl shadow-xl text-white">
-          <p className="text-xs font-black text-slate-100 uppercase tracking-widest">
+        <div className="bg-slate-400 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl text-white">
+          <p className="text-[10px] md:text-xs font-black text-slate-100 uppercase tracking-widest">
             Member Silver
           </p>
-          <p className="text-3xl font-black mt-2">{stats.silver}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.silver}</p>
         </div>
-        <div className="bg-emerald-600 p-6 rounded-3xl shadow-xl shadow-emerald-200 text-white">
-          <p className="text-xs font-black text-emerald-100 uppercase tracking-widest">
+        <div className="bg-emerald-600 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-emerald-200 text-white">
+          <p className="text-[10px] md:text-xs font-black text-emerald-100 uppercase tracking-widest">
             Total Points
           </p>
-          <p className="text-3xl font-black mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
         </div>
       </div>
 
@@ -327,7 +327,62 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         {/* Customer Table */}
         <div className="overflow-x-auto">
           {filteredCustomers.length > 0 ? (
-            <table className="w-full">
+            <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCustomers.map((customer) => {
+                const customerName = customer.full_name || customer.name || 'Unknown';
+                const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
+                return (
+                  <div key={customer.id} className="p-4">
+                    {/* Header: Avatar + Name + Tier */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-12 w-12 bg-gradient-to-br from-slate-200 to-slate-100 rounded-full flex items-center justify-center font-black text-slate-500 text-lg flex-shrink-0">
+                          {customerName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-800">{customerName}</p>
+                          <p className="text-sm text-slate-400">{customerPhone}</p>
+                        </div>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(customer.tier)}`}>
+                        {customer.tier?.toUpperCase() || 'BRONZE'}
+                      </span>
+                    </div>
+
+                    {/* Stats Row */}
+                    <div className="flex items-center gap-4 mb-3">
+                      <div className="flex-1 bg-emerald-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-emerald-600 mb-1">Points</p>
+                        <p className="text-lg font-black text-emerald-700">{customer.total_points || 0}</p>
+                      </div>
+                      <div className="flex-1 bg-slate-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-slate-500 mb-1">Visits</p>
+                        <p className="text-lg font-black text-slate-700">{customer.total_visits}</p>
+                      </div>
+                      <div className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-blue-500 mb-1">Last Visit</p>
+                        <p className="text-xs font-bold text-blue-700">
+                          {customer.last_visit
+                            ? new Date(customer.last_visit).toLocaleDateString('id-ID')
+                            : 'Belum ada'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <button className="w-full py-2.5 bg-white border border-emerald-500 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center gap-2">
+                      <Gift className="w-4 h-4" />
+                      Kirim Promo
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <table className="w-full hidden md:table">
               <thead>
                 <tr className="bg-slate-50/50 text-left border-b border-slate-100">
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
@@ -396,6 +451,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 })}
               </tbody>
             </table>
+            </>
           ) : (
             <div className="p-12 text-center">
               <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
