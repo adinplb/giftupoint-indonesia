@@ -136,78 +136,152 @@ export default function ManualRedeemView({
 
       {/* Table */}
       {filteredCustomers.length > 0 ? (
-        <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden">
-          <div className="overflow-x-auto">
+        <>
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-4">
+            {paginatedCustomers.map((customer, index) => {
+              // Open downward - each card has enough space below for the dropdown
+              const openUpward = false;
+              return (
+              <div key={customer.id} className="bg-white rounded-2xl shadow-lg border border-slate-100 p-5">
+                {/* Header: Avatar + Name + Tier */}
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md flex-shrink-0">
+                      {customer.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="font-bold text-slate-800">{customer.name}</p>
+                      <p className="text-sm text-slate-500">{customer.whatsapp}</p>
+                    </div>
+                  </div>
+                  {getTierBadge(customer.tier)}
+                </div>
+
+                {/* Stats Grid */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="bg-emerald-50 rounded-xl p-3 text-center">
+                    <p className="text-xs font-semibold text-emerald-600 mb-1">Points</p>
+                    <p className="text-xl font-black text-emerald-700">{customer.totalPoints}</p>
+                  </div>
+                  <div className="bg-slate-50 rounded-xl p-3 text-center">
+                    <p className="text-xs font-semibold text-slate-500 mb-1">Visits</p>
+                    <p className="text-xl font-black text-slate-700">{customer.totalVisits}x</p>
+                  </div>
+                  <div className="bg-blue-50 rounded-xl p-3 text-center">
+                    <p className="text-xs font-semibold text-blue-500 mb-1">Last Visit</p>
+                    <p className="text-sm font-bold text-blue-700">{customer.lastVisit.split(' ')[0]}</p>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => onOpenInputModal(customer)}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm font-semibold"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Points
+                  </button>
+                  <button
+                    onClick={() => onOpenRedeemModal(customer)}
+                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all shadow-sm font-semibold"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                    Redeem
+                  </button>
+                  <ActionDropdown
+                    customer={customer}
+                    onEdit={onOpenEditModal}
+                    onNotification={onOpenNotificationModal}
+                    onDeactivate={onOpenDeactivateModal}
+                    openUpward={openUpward}
+                  />
+                </div>
+              </div>
+            );})}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block bg-white rounded-2xl shadow-lg border border-slate-100 min-h-[400px]" style={{ overflow: 'visible' }}>
+          <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Member
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Tier
                   </th>
-                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Points
                   </th>
-                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Visits
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Last Visit
                   </th>
-                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedCustomers.map((customer, index) => {
-                  const isLastTwo = index >= paginatedCustomers.length - 2;
+                  // Open upward only for the last 2 rows when there are more than 3 items
+                  const isLastRow = index === paginatedCustomers.length - 1;
+                  const isSecondLastRow = paginatedCustomers.length > 2 && index === paginatedCustomers.length - 2;
+                  const openUpward = paginatedCustomers.length > 3 && (isLastRow || isSecondLastRow);
                   return (
                   <tr key={customer.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white text-sm shadow-md">
+                    <td className="px-6 py-5 whitespace-nowrap">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md">
                           {customer.name.charAt(0)}
                         </div>
                         <div>
-                          <p className="font-bold text-slate-800 text-sm">{customer.name}</p>
-                          <p className="text-xs text-slate-500">{customer.whatsapp}</p>
+                          <p className="font-bold text-slate-800">{customer.name}</p>
+                          <p className="text-sm text-slate-500">{customer.whatsapp}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-5 whitespace-nowrap">
                       {getTierBadge(customer.tier)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <td className="px-6 py-5 whitespace-nowrap text-center">
+                      <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                         {customer.totalPoints}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center">
-                      <span className="text-sm font-semibold text-slate-700">{customer.totalVisits}x</span>
+                    <td className="px-6 py-5 whitespace-nowrap text-center">
+                      <span className="text-sm font-bold text-slate-700">{customer.totalVisits}x</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className="text-xs font-medium text-slate-600">{customer.lastVisit.split(' ')[0]}</span>
+                    <td className="px-6 py-5 whitespace-nowrap">
+                      <span className="text-sm font-medium text-slate-600">{customer.lastVisit.split(' ')[0]}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td className="px-6 py-5 whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() => onOpenInputModal(customer)}
-                          className="p-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
+                          className="p-2.5 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
                           title="Add Points"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M12 4v16m8-8H4" />
                           </svg>
                         </button>
                         <button
                           onClick={() => onOpenRedeemModal(customer)}
-                          className="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-sm"
+                          className="p-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-sm"
                           title="Redeem Reward"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                             <path d="M5 13l4 4L19 7" />
                           </svg>
                         </button>
@@ -216,7 +290,7 @@ export default function ManualRedeemView({
                           onEdit={onOpenEditModal}
                           onNotification={onOpenNotificationModal}
                           onDeactivate={onOpenDeactivateModal}
-                          openUpward={isLastTwo}
+                          openUpward={openUpward}
                         />
                       </div>
                     </td>
@@ -225,9 +299,13 @@ export default function ManualRedeemView({
                 })}
               </tbody>
             </table>
+            {/* Spacer for dropdown when few items */}
+            {paginatedCustomers.length <= 3 && (
+              <div className="h-32"></div>
+            )}
           </div>
 
-          {/* Pagination */}
+          {/* Desktop Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
               <p className="text-sm text-slate-600 font-medium">
@@ -267,6 +345,37 @@ export default function ManualRedeemView({
             </div>
           )}
         </div>
+
+          {/* Mobile Pagination */}
+          {totalPages > 1 && (
+            <div className="md:hidden mt-4 bg-white rounded-2xl shadow-lg border border-slate-100 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-slate-500 font-medium">
+                  {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-bold text-slate-700 px-2">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
           <div className="h-16 w-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">

@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
-import { Users, Search, Plus, Gift } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Users, Search, Plus, Gift, ChevronLeft, ChevronRight } from 'lucide-react';
 import { customersAPI } from '../services/api';
+
+const ITEMS_PER_PAGE = 10;
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
 
@@ -81,7 +83,6 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
       initial_points: formData.initial_points || 0,
     };
     
-    console.log('📤 Creating customer:', customerData);
     createMutation.mutate(customerData);
   };
 
@@ -192,6 +193,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   
   // Get first store's ID for creating customers
   const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
@@ -243,6 +245,18 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
     });
   }, [transformedCustomers, searchTerm, tierFilter]);
 
+  // Reset to page 1 when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, tierFilter]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
+  const paginatedCustomers = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredCustomers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredCustomers, currentPage]);
+
   // Calculate stats from transformed customers
   const stats = useMemo(() => {
     return {
@@ -254,32 +268,32 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   }, [transformedCustomers]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="bg-white p-6 rounded-3xl shadow-xl border border-slate-100">
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
+        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl border border-slate-100">
+          <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest">
             Total Customers
           </p>
-          <p className="text-3xl font-black text-slate-800 mt-2">{stats.total}</p>
+          <p className="text-2xl md:text-3xl font-black text-slate-800 mt-1 md:mt-2">{stats.total}</p>
         </div>
-        <div className="bg-amber-500 p-6 rounded-3xl shadow-xl shadow-amber-200 text-white">
-          <p className="text-xs font-black text-amber-100 uppercase tracking-widest">
+        <div className="bg-amber-500 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-amber-200 text-white">
+          <p className="text-[10px] md:text-xs font-black text-amber-100 uppercase tracking-widest">
             Member Gold
           </p>
-          <p className="text-3xl font-black mt-2">{stats.gold}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.gold}</p>
         </div>
-        <div className="bg-slate-400 p-6 rounded-3xl shadow-xl text-white">
-          <p className="text-xs font-black text-slate-100 uppercase tracking-widest">
+        <div className="bg-slate-400 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl text-white">
+          <p className="text-[10px] md:text-xs font-black text-slate-100 uppercase tracking-widest">
             Member Silver
           </p>
-          <p className="text-3xl font-black mt-2">{stats.silver}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.silver}</p>
         </div>
-        <div className="bg-emerald-600 p-6 rounded-3xl shadow-xl shadow-emerald-200 text-white">
-          <p className="text-xs font-black text-emerald-100 uppercase tracking-widest">
+        <div className="bg-emerald-600 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-emerald-200 text-white">
+          <p className="text-[10px] md:text-xs font-black text-emerald-100 uppercase tracking-widest">
             Total Points
           </p>
-          <p className="text-3xl font-black mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
+          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
         </div>
       </div>
 
@@ -328,7 +342,62 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         {/* Customer Table */}
         <div className="overflow-x-auto">
           {filteredCustomers.length > 0 ? (
-            <table className="w-full">
+            <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {paginatedCustomers.map((customer) => {
+                const customerName = customer.full_name || customer.name || 'Unknown';
+                const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
+                return (
+                  <div key={customer.id} className="p-4">
+                    {/* Header: Avatar + Name + Tier */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="h-12 w-12 bg-gradient-to-br from-slate-200 to-slate-100 rounded-full flex items-center justify-center font-black text-slate-500 text-lg flex-shrink-0">
+                          {customerName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-800">{customerName}</p>
+                          <p className="text-sm text-slate-400">{customerPhone}</p>
+                        </div>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(customer.tier)}`}>
+                        {customer.tier?.toUpperCase() || 'BRONZE'}
+                      </span>
+                    </div>
+
+                    {/* Stats Row */}
+                    <div className="flex items-center gap-4 mb-3">
+                      <div className="flex-1 bg-emerald-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-emerald-600 mb-1">Points</p>
+                        <p className="text-lg font-black text-emerald-700">{customer.total_points || 0}</p>
+                      </div>
+                      <div className="flex-1 bg-slate-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-slate-500 mb-1">Visits</p>
+                        <p className="text-lg font-black text-slate-700">{customer.total_visits}</p>
+                      </div>
+                      <div className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-blue-500 mb-1">Last Visit</p>
+                        <p className="text-xs font-bold text-blue-700">
+                          {customer.last_visit
+                            ? new Date(customer.last_visit).toLocaleDateString('id-ID')
+                            : 'Belum ada'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <button className="w-full py-2.5 bg-white border border-emerald-500 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center gap-2">
+                      <Gift className="w-4 h-4" />
+                      Kirim Promo
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <table className="w-full hidden md:table">
               <thead>
                 <tr className="bg-slate-50/50 text-left border-b border-slate-100">
                   <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
@@ -344,7 +413,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {filteredCustomers.map((customer) => {
+                {paginatedCustomers.map((customer) => {
                   const customerName = customer.full_name || customer.name || 'Unknown';
                   const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
                   return (
@@ -397,6 +466,35 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 })}
               </tbody>
             </table>
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between p-4 md:p-6 border-t border-slate-100 bg-slate-50/30">
+                <p className="text-sm text-slate-500">
+                  Menampilkan {((currentPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} dari {filteredCustomers.length}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-bold text-slate-700 px-3">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            </>
           ) : (
             <div className="p-12 text-center">
               <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">

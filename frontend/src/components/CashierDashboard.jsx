@@ -13,6 +13,8 @@ import SuccessView from './cashier/SuccessView';
 import FailureView from './cashier/FailureView';
 import DeactivateConfirmationModal from './cashier/DeactivateConfirmationModal';
 import NotificationModal from './cashier/NotificationModal';
+import CashierSupportView from './cashier/CashierSupportView';
+import CashierAccountView from './cashier/CashierAccountView';
 
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -78,16 +80,15 @@ export default function CashierDashboard() {
 
   const businessName = user?.store_name || 'Kopi Kenangan Demo';
   const ownerId = user?.user_id || 'owner-123';
+  const accessCode = user?.access_code || '';
 
   // Fetch customers from API
   useEffect(() => {
     const fetchCustomers = async () => {
       try {
         if (user?.store_id) {
-          console.log('🔄 Fetching customers for store:', user.store_id);
           const response = await customersAPI.getAll({ store_id: user.store_id });
           const apiCustomers = response.data || [];
-          console.log('📥 Received customers:', apiCustomers.length);
           
           // Transform API response to match component format
           const transformedCustomers = apiCustomers.map(c => {
@@ -220,9 +221,7 @@ export default function CashierDashboard() {
         description: `Transaksi kasir: Rp ${totalSpend.toLocaleString('id-ID')}`
       };
       
-      console.log('📤 Creating transaction:', transactionData);
       const response = await transactionsAPI.create(transactionData);
-      console.log('✅ Transaction created:', response.data);
       
       // Update local state with response data
       const earnedPoints = response.data?.points_earned || calculatedPoints;
@@ -260,9 +259,7 @@ export default function CashierDashboard() {
         store_id: user?.store_id,
       };
       
-      console.log('📤 Creating redemption:', redemptionData);
       const response = await redemptionsAPI.create(redemptionData);
-      console.log('✅ Redemption created:', response.data);
       
       // Update local state
       setCustomers(customers.map(c =>
@@ -315,6 +312,15 @@ export default function CashierDashboard() {
         );
       case 'rules':
         return <PointRulesView rules={pointRules} />;
+      case 'support':
+        return <CashierSupportView />;
+      case 'account':
+        return (
+          <CashierAccountView
+            businessName={businessName}
+            onLogout={logout}
+          />
+        );
       default:
         return <MainHub onAddCustomer={handleAddCustomer} pointRules={pointRules} />;
     }

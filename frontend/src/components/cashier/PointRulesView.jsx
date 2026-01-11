@@ -1,4 +1,17 @@
+import { useState, useMemo } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 5;
+
 export default function PointRulesView({ rules }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  const totalPages = Math.ceil(rules.length / ITEMS_PER_PAGE);
+  const paginatedRules = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return rules.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [rules, currentPage]);
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="text-center md:text-left px-4">
@@ -10,7 +23,7 @@ export default function PointRulesView({ rules }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {rules.length > 0 ? (
-          rules.map((rule, idx) => (
+          paginatedRules.map((rule, idx) => (
             <div
               key={rule.id || idx}
               className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/40 p-8 flex gap-6 relative overflow-hidden group hover:scale-[1.02] transition-all"
@@ -67,6 +80,34 @@ export default function PointRulesView({ rules }) {
           </div>
         )}
       </div>
+
+      {/* Pagination Controls */}
+      {rules.length > 0 && totalPages > 1 && (
+        <div className="flex items-center justify-between px-4">
+          <p className="text-sm text-slate-500">
+            Menampilkan {((currentPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(currentPage * ITEMS_PER_PAGE, rules.length)} dari {rules.length}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <span className="text-sm font-bold text-slate-700 px-3">
+              {currentPage} / {totalPages}
+            </span>
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Default Rule Notice */}
       <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">

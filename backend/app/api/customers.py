@@ -68,10 +68,6 @@ async def create_customer(
     This enables ONE customer to have loyalty cards from MULTIPLE merchants!
     """
     
-    print(f"📝 Create customer request from user: {current_user.get('user_id')}, role: {current_user.get('role')}")
-    print(f"   User store_id from token: {current_user.get('store_id')}")
-    print(f"   Request store_id: {customer_data.store_id}")
-    
     # Only cashiers can create customers - owners are read-only
     if current_user.get("role") == "owner":
         raise HTTPException(
@@ -95,10 +91,8 @@ async def create_customer(
     if not cashier_store_id:
         user = await db.get("users", current_user["user_id"])
         cashier_store_id = user.get("store_id") if user else None
-        print(f"   Fetched store_id from DB: {cashier_store_id}")
     
     if not cashier_store_id or cashier_store_id != customer_data.store_id:
-        print(f"❌ Access denied: cashier_store_id={cashier_store_id}, request_store_id={customer_data.store_id}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Access denied. Your store: {cashier_store_id}, requested: {customer_data.store_id}"
@@ -107,7 +101,6 @@ async def create_customer(
     # MULTI-CARD: Create customer or add new membership
     try:
         initial_points = customer_data.initial_points or 0
-        print(f"📝 Creating customer: phone={customer_data.whatsapp_number}, store={customer_data.store_id}, initial_points={initial_points}")
         customer_id, is_new_customer = await db.create_or_add_membership(
             whatsapp_number=customer_data.whatsapp_number,
             full_name=customer_data.full_name,
@@ -116,9 +109,7 @@ async def create_customer(
             email=customer_data.email,
             initial_points=initial_points
         )
-        print(f"✅ Customer created/updated: {customer_id}, is_new={is_new_customer}, points={initial_points}")
     except ValueError as e:
-        print(f"❌ Customer creation failed: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
@@ -216,19 +207,13 @@ async def get_customers(
 
         # Get all customers from all owner's stores
         stores = await db.get_stores_by_owner(current_user["user_id"])
-        print(f"📊 Owner {current_user['user_id']} has {len(stores)} stores")
-        print(f"📊 Store data: {[{k: s.get(k) for k in ['id', 'store_id', 'name', 'owner_id']} for s in stores]}")
         
         all_customers = []
         seen_ids = set()
 
         for store in stores:
             store_id = store.get("id") or store.get("store_id")
-            print(f"📍 Fetching customers for store_id: {store_id}")
             store_customers = await db.get_customers_by_store(store_id, limit=500)
-            print(f"   Found {len(store_customers)} customers")
-            if store_customers:
-                print(f"   Customer IDs: {[c.get('id') or c.get('customer_id') for c in store_customers]}")
             
             for c in store_customers:
                 cust_id = c.get("id") or c.get("customer_id")
@@ -238,7 +223,6 @@ async def get_customers(
 
         # Apply pagination
         customers = all_customers[offset:offset + limit]
-        print(f"✅ Returning {len(customers)} customers (offset={offset}, limit={limit})")
 
     return [CustomerResponse(**customer) for customer in customers]
 

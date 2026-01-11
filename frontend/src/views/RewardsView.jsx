@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
-import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 5;
 import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
 
@@ -50,7 +52,7 @@ const getStatus = (startDate, endDate) => {
   return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
 };
 
-export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
+export default function RewardsView({ ownerId, stores = [] }) {
   const { user } = useAuthStore();
   const toast = useToast();
   
@@ -61,6 +63,32 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
   const [editingRewardId, setEditingRewardId] = useState(null);
   const [editingRuleId, setEditingRuleId] = useState(null);
+  
+  // Pagination state
+  const [rewardsPage, setRewardsPage] = useState(1);
+  const [rulesPage, setRulesPage] = useState(1);
+  
+  // Local state for rewards (ONLY source of truth - same pattern as point rules)
+  const [rewardsList, setRewardsList] = useState([]);
+  const [isLoadingRewards, setIsLoadingRewards] = useState(true);
+  
+  // Fetch rewards on mount (same pattern as point rules)
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        setIsLoadingRewards(true);
+        const response = await rewardsAPI.getAll();
+        setRewardsList(response.data || []);
+      } catch (error) {
+        console.error('Error fetching rewards:', error);
+        setRewardsList([]);
+      } finally {
+        setIsLoadingRewards(false);
+      }
+    };
+    fetchRewards();
+  }, []);
+  
   const [rewardForm, setRewardForm] = useState({
     name: '',
     points_required: '',
@@ -128,12 +156,22 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
     fetchPointRules();
   }, [storeId]);
 
-  const queryClient = useQueryClient();
+  // Helper to refetch rewards and update local state
+  const refetchRewards = async () => {
+    try {
+      const response = await rewardsAPI.getAll();
+      setRewardsList(response.data || []);
+    } catch (error) {
+      console.error('Error refetching rewards:', error);
+    }
+  };
 
   const createMutation = useMutation({
     mutationFn: (data) => rewardsAPI.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: async (response) => {
+      // Add new reward to local state
+      const newReward = response.data;
+      setRewardsList(prev => [...prev, newReward]);
       setRewardForm({
         name: '',
         points_required: '',
@@ -141,20 +179,27 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
         start_date: '',
         end_date: '',
       });
+      toast.success('Reward berhasil ditambahkan!');
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => rewardsAPI.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: (_, deletedId) => {
+      // Remove from local state immediately
+      setRewardsList(prev => prev.filter(r => r.id !== deletedId));
+      toast.success('Reward berhasil dihapus!');
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => rewardsAPI.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['rewards']);
+    onSuccess: async (response) => {
+      // Update in local state
+      const updatedReward = response.data;
+      setRewardsList(prev => prev.map(r => 
+        r.id === updatedReward.id ? updatedReward : r
+      ));
       setEditingRewardId(null);
       setRewardForm({
         name: '',
@@ -200,7 +245,6 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           store_id: storeId,
           business_name: storeName,
         });
-        console.log('✅ WhatsApp broadcast sent to all customers about new reward');
       } catch (error) {
         console.error('❌ Failed to send WhatsApp broadcast:', error);
         // Don't block reward creation if WhatsApp fails
@@ -324,7 +368,6 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
             start_date: pointRuleForm.startDate || new Date().toISOString().split('T')[0],
             end_date: pointRuleForm.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
           });
-          console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
           toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
         } catch (error) {
           console.error('❌ Failed to send WhatsApp broadcast:', error);
@@ -380,7 +423,10 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   const handleToggleReward = async (rewardId, isActive) => {
     try {
       await rewardsAPI.update(rewardId, { is_active: isActive });
-      queryClient.invalidateQueries(['rewards']);
+      // Update local state immediately (same pattern as point rules)
+      setRewardsList(prev => prev.map(r => 
+        r.id === rewardId ? { ...r, is_active: isActive } : r
+      ));
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
       console.error('Failed to toggle reward:', error);
@@ -402,7 +448,35 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
   };
 
   // Show all rewards (not filtering by is_active anymore to support toggle)
-  const activeRewards = rewards;
+  const activeRewards = rewardsList;
+  
+  // Pagination for rewards
+  const totalRewardsPages = Math.ceil(activeRewards.length / ITEMS_PER_PAGE);
+  const paginatedRewards = useMemo(() => {
+    const startIndex = (rewardsPage - 1) * ITEMS_PER_PAGE;
+    return activeRewards.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [activeRewards, rewardsPage]);
+  
+  // Reset rewards page when data changes
+  useEffect(() => {
+    if (rewardsPage > totalRewardsPages && totalRewardsPages > 0) {
+      setRewardsPage(1);
+    }
+  }, [activeRewards.length, totalRewardsPages, rewardsPage]);
+  
+  // Pagination for point rules
+  const totalRulesPages = Math.ceil(pointRules.length / ITEMS_PER_PAGE);
+  const paginatedRules = useMemo(() => {
+    const startIndex = (rulesPage - 1) * ITEMS_PER_PAGE;
+    return pointRules.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [pointRules, rulesPage]);
+  
+  // Reset rules page when data changes
+  useEffect(() => {
+    if (rulesPage > totalRulesPages && totalRulesPages > 0) {
+      setRulesPage(1);
+    }
+  }, [pointRules.length, totalRulesPages, rulesPage]);
 
   return (
     <div className="space-y-8">
@@ -549,9 +623,16 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           </div>
 
           <div className="p-6">
-            {activeRewards.length > 0 ? (
+            {isLoadingRewards ? (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+                  <Gift className="w-8 h-8 text-emerald-400" />
+                </div>
+                <p className="text-slate-500 font-semibold">Memuat rewards...</p>
+              </div>
+            ) : activeRewards.length > 0 ? (
               <div className="space-y-4">
-                {activeRewards.map((reward) => {
+                {paginatedRewards.map((reward) => {
                   const status = getStatus(reward.start_date, reward.end_date);
                   const isActive = reward.is_active !== false;
                   return (
@@ -651,6 +732,34 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                     </div>
                   );
                 })}
+                
+                {/* Pagination Controls for Rewards */}
+                {totalRewardsPages > 1 && (
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+                    <p className="text-sm text-slate-500">
+                      Menampilkan {((rewardsPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(rewardsPage * ITEMS_PER_PAGE, activeRewards.length)} dari {activeRewards.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setRewardsPage(p => Math.max(1, p - 1))}
+                        disabled={rewardsPage === 1}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm font-bold text-slate-700 px-3">
+                        {rewardsPage} / {totalRewardsPages}
+                      </span>
+                      <button
+                        onClick={() => setRewardsPage(p => Math.min(totalRewardsPages, p + 1))}
+                        disabled={rewardsPage === totalRewardsPages}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-center py-12">
@@ -886,7 +995,7 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
             {/* Bonus Multipliers */}
             {pointRules.length > 0 ? (
               <>
-                {pointRules.map((rule) => (
+                {paginatedRules.map((rule) => (
                   <div
                     key={rule.id}
                     className={`p-5 border rounded-2xl transition-all hover:shadow-md ${
@@ -953,6 +1062,34 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
                     </div>
                   </div>
                 ))}
+                
+                {/* Pagination Controls for Point Rules */}
+                {totalRulesPages > 1 && (
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+                    <p className="text-sm text-slate-500">
+                      Menampilkan {((rulesPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(rulesPage * ITEMS_PER_PAGE, pointRules.length)} dari {pointRules.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setRulesPage(p => Math.max(1, p - 1))}
+                        disabled={rulesPage === 1}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm font-bold text-slate-700 px-3">
+                        {rulesPage} / {totalRulesPages}
+                      </span>
+                      <button
+                        onClick={() => setRulesPage(p => Math.min(totalRulesPages, p + 1))}
+                        disabled={rulesPage === totalRulesPages}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <div className="text-center py-8 border-t border-slate-100 mt-4">
@@ -1008,13 +1145,13 @@ export default function RewardsView({ rewards = [], ownerId, stores = [] }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-2xl">
               <p className="text-[10px] font-black text-slate-400 uppercase">Bonus Aktif</p>
-              <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.length}</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.filter(r => r.is_active).length}</p>
             </div>
             <div className="bg-indigo-50 p-4 rounded-2xl">
               <p className="text-[10px] font-black text-indigo-400 uppercase">Avg Multiplier</p>
               <p className="text-2xl font-black text-indigo-600 mt-1">
-                {pointRules.length > 0 
-                  ? (pointRules.reduce((sum, r) => sum + (r.multiplier || 1), 0) / pointRules.length).toFixed(1)
+                {pointRules.filter(r => r.is_active).length > 0 
+                  ? (pointRules.filter(r => r.is_active).reduce((sum, r) => sum + (r.multiplier || 1), 0) / pointRules.filter(r => r.is_active).length).toFixed(1)
                   : '1.0'
                 }x
               </p>
