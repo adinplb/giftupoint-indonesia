@@ -239,7 +239,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
           store_id: storeId,
           business_name: storeName,
         });
-        console.log('✅ WhatsApp broadcast sent to all customers about new reward');
       } catch (error) {
         console.error('❌ Failed to send WhatsApp broadcast:', error);
         // Don't block reward creation if WhatsApp fails
@@ -363,7 +362,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
             start_date: pointRuleForm.startDate || new Date().toISOString().split('T')[0],
             end_date: pointRuleForm.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
           });
-          console.log('✅ WhatsApp broadcast sent to all customers about new point rule');
           toast.success('Notifikasi WhatsApp terkirim ke pelanggan!');
         } catch (error) {
           console.error('❌ Failed to send WhatsApp broadcast:', error);

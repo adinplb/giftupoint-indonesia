@@ -69,8 +69,6 @@ const useAuthStore = create((set) => ({
         accessCode: access_code,
       });
 
-      console.log('Owner registered successfully:', { user, token: access_token, isAuthenticated: true });
-
       return { success: true, accessCode: access_code };
     } catch (error) {
       console.error('Owner registration error:', error);

@@ -81,7 +81,6 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
       initial_points: formData.initial_points || 0,
     };
     
-    console.log('📤 Creating customer:', customerData);
     createMutation.mutate(customerData);
   };
 
