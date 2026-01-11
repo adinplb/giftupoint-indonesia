@@ -12,8 +12,8 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
         {/* Spacer for desktop */}
         <div className="hidden md:block flex-1" />
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        {/* Action Buttons - Desktop Only (Mobile uses Bottom Nav) */}
+        <div className="hidden md:flex items-center gap-2">
           {/* Support Button */}
           <button
             onClick={onOpenSupport}
@@ -32,7 +32,7 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
             <div className="w-7 h-7 rounded-full bg-emerald-600 flex items-center justify-center">
               <User className="w-4 h-4 text-white" />
             </div>
-            <span className="hidden sm:block text-xs font-bold text-slate-900">My Account</span>
+            <span className="text-xs font-bold text-slate-900">My Account</span>
           </button>
         </div>
       </div>

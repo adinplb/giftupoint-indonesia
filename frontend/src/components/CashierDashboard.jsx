@@ -13,6 +13,8 @@ import SuccessView from './cashier/SuccessView';
 import FailureView from './cashier/FailureView';
 import DeactivateConfirmationModal from './cashier/DeactivateConfirmationModal';
 import NotificationModal from './cashier/NotificationModal';
+import CashierSupportView from './cashier/CashierSupportView';
+import CashierAccountView from './cashier/CashierAccountView';
 
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -78,6 +80,7 @@ export default function CashierDashboard() {
 
   const businessName = user?.store_name || 'Kopi Kenangan Demo';
   const ownerId = user?.user_id || 'owner-123';
+  const accessCode = user?.access_code || '';
 
   // Fetch customers from API
   useEffect(() => {
@@ -309,6 +312,16 @@ export default function CashierDashboard() {
         );
       case 'rules':
         return <PointRulesView rules={pointRules} />;
+      case 'support':
+        return <CashierSupportView />;
+      case 'account':
+        return (
+          <CashierAccountView
+            businessName={businessName}
+            accessCode={accessCode}
+            onLogout={logout}
+          />
+        );
       default:
         return <MainHub onAddCustomer={handleAddCustomer} pointRules={pointRules} />;
     }
