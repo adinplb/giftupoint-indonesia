@@ -68,7 +68,6 @@ const GetStarted: React.FC = () => {
 
     // Format phone number to 62XXXXXXXXXX
     const formattedPhone = formatPhoneNumber(formData.whatsappNumber);
-    console.log('📤 Registering owner with phone:', formattedPhone);
 
     try {
       const result = await registerOwner({

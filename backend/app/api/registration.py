@@ -234,11 +234,8 @@ async def login_cashier_by_token(access_code: str):
     - Used by existing cashiers to login with just the access code
     - Returns access token and user info
     """
-    print(f"🔐 Cashier login attempt with access code: {access_code}")
-    
     # Find store by access code
     store = await db.get_store_by_access_code(access_code)
-    print(f"📦 Found store: {store}")
     
     if not store:
         raise HTTPException(
@@ -256,7 +253,6 @@ async def login_cashier_by_token(access_code: str):
     
     if not cashiers:
         # No cashier found - auto-create a default cashier for this store
-        print(f"📝 No cashier found for store {store['store_id']}, creating default cashier...")
         
         # Get owner info
         owner = await db.get_user_by_id(store["owner_id"])
@@ -289,7 +285,6 @@ async def login_cashier_by_token(access_code: str):
         }
         
         cashier = await db.create_user(user_data)
-        print(f"✅ Created default cashier: {cashier.get('user_id')} for store {store['store_id']}")
     else:
         # Use the first active cashier found
         cashier = None

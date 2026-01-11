@@ -43,7 +43,6 @@ export default function AccessCodeWidget({ storeId }) {
     setIsRegenerating(true);
     try {
       const response = await storesAPI.regenerateAccessCode(storeId);
-      console.log('Regenerate response:', response.data);
       // API returns StoreResponse which has access_code field
       const newCode = response.data?.access_code || response.data?.store?.access_code;
       if (newCode) {

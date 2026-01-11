@@ -85,8 +85,6 @@ export default function Customers() {
 
       // New customer - create customer with initial points (single API call, single WhatsApp message)
       const formattedPhone = formatPhoneNumber(data.phone_number);
-      console.log('📱 Phone number formatted:', data.phone_number, '→', formattedPhone);
-      console.log('🏪 Store ID:', storeId);
       
       const customerData = {
         whatsapp_number: formattedPhone,
@@ -95,8 +93,6 @@ export default function Customers() {
         initial_points: parseInt(data.points) || 0,
         points_description: data.description || `Welcome bonus from ${storeName}`
       };
-      
-      console.log('📤 Customer data being sent:', customerData);
 
       return await customersAPI.create(customerData);
     },

@@ -103,7 +103,6 @@ export default function Dashboard() {
           />
         );
       case 'customers':
-        console.log('📊 Passing customers to CustomersView:', customers?.length, customers);
         return (
           <CustomersView
             customers={customers}
@@ -116,7 +115,6 @@ export default function Dashboard() {
       case 'rewards':
         return (
           <RewardsView
-            rewards={rewards}
             ownerId={user?.user_id}
             stores={stores}
           />
