@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
-import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const ITEMS_PER_PAGE = 5;
 import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
 import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
@@ -61,6 +63,10 @@ export default function RewardsView({ ownerId, stores = [] }) {
   const [activeTab, setActiveTab] = useState('rewards'); // 'rewards' or 'rules'
   const [editingRewardId, setEditingRewardId] = useState(null);
   const [editingRuleId, setEditingRuleId] = useState(null);
+  
+  // Pagination state
+  const [rewardsPage, setRewardsPage] = useState(1);
+  const [rulesPage, setRulesPage] = useState(1);
   
   // Local state for rewards (ONLY source of truth - same pattern as point rules)
   const [rewardsList, setRewardsList] = useState([]);
@@ -443,6 +449,34 @@ export default function RewardsView({ ownerId, stores = [] }) {
 
   // Show all rewards (not filtering by is_active anymore to support toggle)
   const activeRewards = rewardsList;
+  
+  // Pagination for rewards
+  const totalRewardsPages = Math.ceil(activeRewards.length / ITEMS_PER_PAGE);
+  const paginatedRewards = useMemo(() => {
+    const startIndex = (rewardsPage - 1) * ITEMS_PER_PAGE;
+    return activeRewards.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [activeRewards, rewardsPage]);
+  
+  // Reset rewards page when data changes
+  useEffect(() => {
+    if (rewardsPage > totalRewardsPages && totalRewardsPages > 0) {
+      setRewardsPage(1);
+    }
+  }, [activeRewards.length, totalRewardsPages, rewardsPage]);
+  
+  // Pagination for point rules
+  const totalRulesPages = Math.ceil(pointRules.length / ITEMS_PER_PAGE);
+  const paginatedRules = useMemo(() => {
+    const startIndex = (rulesPage - 1) * ITEMS_PER_PAGE;
+    return pointRules.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [pointRules, rulesPage]);
+  
+  // Reset rules page when data changes
+  useEffect(() => {
+    if (rulesPage > totalRulesPages && totalRulesPages > 0) {
+      setRulesPage(1);
+    }
+  }, [pointRules.length, totalRulesPages, rulesPage]);
 
   return (
     <div className="space-y-8">
@@ -598,7 +632,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
               </div>
             ) : activeRewards.length > 0 ? (
               <div className="space-y-4">
-                {activeRewards.map((reward) => {
+                {paginatedRewards.map((reward) => {
                   const status = getStatus(reward.start_date, reward.end_date);
                   const isActive = reward.is_active !== false;
                   return (
@@ -698,6 +732,34 @@ export default function RewardsView({ ownerId, stores = [] }) {
                     </div>
                   );
                 })}
+                
+                {/* Pagination Controls for Rewards */}
+                {totalRewardsPages > 1 && (
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+                    <p className="text-sm text-slate-500">
+                      Menampilkan {((rewardsPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(rewardsPage * ITEMS_PER_PAGE, activeRewards.length)} dari {activeRewards.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setRewardsPage(p => Math.max(1, p - 1))}
+                        disabled={rewardsPage === 1}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm font-bold text-slate-700 px-3">
+                        {rewardsPage} / {totalRewardsPages}
+                      </span>
+                      <button
+                        onClick={() => setRewardsPage(p => Math.min(totalRewardsPages, p + 1))}
+                        disabled={rewardsPage === totalRewardsPages}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="text-center py-12">
@@ -933,7 +995,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
             {/* Bonus Multipliers */}
             {pointRules.length > 0 ? (
               <>
-                {pointRules.map((rule) => (
+                {paginatedRules.map((rule) => (
                   <div
                     key={rule.id}
                     className={`p-5 border rounded-2xl transition-all hover:shadow-md ${
@@ -1000,6 +1062,34 @@ export default function RewardsView({ ownerId, stores = [] }) {
                     </div>
                   </div>
                 ))}
+                
+                {/* Pagination Controls for Point Rules */}
+                {totalRulesPages > 1 && (
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-4">
+                    <p className="text-sm text-slate-500">
+                      Menampilkan {((rulesPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(rulesPage * ITEMS_PER_PAGE, pointRules.length)} dari {pointRules.length}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setRulesPage(p => Math.max(1, p - 1))}
+                        disabled={rulesPage === 1}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-sm font-bold text-slate-700 px-3">
+                        {rulesPage} / {totalRulesPages}
+                      </span>
+                      <button
+                        onClick={() => setRulesPage(p => Math.min(totalRulesPages, p + 1))}
+                        disabled={rulesPage === totalRulesPages}
+                        className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
               <div className="text-center py-8 border-t border-slate-100 mt-4">

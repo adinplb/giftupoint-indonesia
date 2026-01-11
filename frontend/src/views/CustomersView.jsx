@@ -1,6 +1,8 @@
-import { useState, useMemo } from 'react';
-import { Users, Search, Plus, Gift } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Users, Search, Plus, Gift, ChevronLeft, ChevronRight } from 'lucide-react';
 import { customersAPI } from '../services/api';
+
+const ITEMS_PER_PAGE = 10;
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
 
@@ -191,6 +193,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   
   // Get first store's ID for creating customers
   const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
@@ -241,6 +244,18 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       return matchesSearch && matchesTier;
     });
   }, [transformedCustomers, searchTerm, tierFilter]);
+
+  // Reset to page 1 when search or filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, tierFilter]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
+  const paginatedCustomers = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredCustomers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredCustomers, currentPage]);
 
   // Calculate stats from transformed customers
   const stats = useMemo(() => {
@@ -330,7 +345,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
             <>
             {/* Mobile Card View */}
             <div className="md:hidden divide-y divide-slate-100">
-              {filteredCustomers.map((customer) => {
+              {paginatedCustomers.map((customer) => {
                 const customerName = customer.full_name || customer.name || 'Unknown';
                 const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
                 return (
@@ -398,7 +413,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {filteredCustomers.map((customer) => {
+                {paginatedCustomers.map((customer) => {
                   const customerName = customer.full_name || customer.name || 'Unknown';
                   const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
                   return (
@@ -451,6 +466,34 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 })}
               </tbody>
             </table>
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between p-4 md:p-6 border-t border-slate-100 bg-slate-50/30">
+                <p className="text-sm text-slate-500">
+                  Menampilkan {((currentPage - 1) * ITEMS_PER_PAGE) + 1}-{Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} dari {filteredCustomers.length}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-bold text-slate-700 px-3">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
             </>
           ) : (
             <div className="p-12 text-center">
