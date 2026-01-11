@@ -116,7 +116,6 @@ export default function Dashboard() {
       case 'rewards':
         return (
           <RewardsView
-            rewards={rewards}
             ownerId={user?.user_id}
             stores={stores}
           />

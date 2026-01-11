@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight } from 'lucide-react';
 import { rewardsAPI, whatsappAPI, pointRulesAPI } from '../services/api';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
 
@@ -50,7 +50,7 @@ const getStatus = (startDate, endDate) => {
   return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
 };
 
-export default function RewardsView({ rewards: initialRewards = [], ownerId, stores = [] }) {
+export default function RewardsView({ ownerId, stores = [] }) {
   const { user } = useAuthStore();
   const toast = useToast();
   
@@ -62,22 +62,20 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
   const [editingRewardId, setEditingRewardId] = useState(null);
   const [editingRuleId, setEditingRuleId] = useState(null);
   
-  // Local state for rewards (same pattern as point rules)
-  const [rewardsList, setRewardsList] = useState(initialRewards);
-  const [isLoadingRewards, setIsLoadingRewards] = useState(false);
+  // Local state for rewards (ONLY source of truth - same pattern as point rules)
+  const [rewardsList, setRewardsList] = useState([]);
+  const [isLoadingRewards, setIsLoadingRewards] = useState(true);
   
-  // Sync with prop changes and fetch on mount
+  // Fetch rewards on mount (same pattern as point rules)
   useEffect(() => {
     const fetchRewards = async () => {
       try {
         setIsLoadingRewards(true);
-        console.log('📥 Fetching rewards from API...');
         const response = await rewardsAPI.getAll();
-        console.log('📦 API Response:', response.data);
         setRewardsList(response.data || []);
       } catch (error) {
         console.error('Error fetching rewards:', error);
-        setRewardsList(initialRewards);
+        setRewardsList([]);
       } finally {
         setIsLoadingRewards(false);
       }
@@ -152,8 +150,6 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
     fetchPointRules();
   }, [storeId]);
 
-  const queryClient = useQueryClient();
-
   // Helper to refetch rewards and update local state
   const refetchRewards = async () => {
     try {
@@ -166,8 +162,10 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
 
   const createMutation = useMutation({
     mutationFn: (data) => rewardsAPI.create(data),
-    onSuccess: async () => {
-      await refetchRewards();
+    onSuccess: async (response) => {
+      // Add new reward to local state
+      const newReward = response.data;
+      setRewardsList(prev => [...prev, newReward]);
       setRewardForm({
         name: '',
         points_required: '',
@@ -175,21 +173,27 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
         start_date: '',
         end_date: '',
       });
+      toast.success('Reward berhasil ditambahkan!');
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id) => rewardsAPI.delete(id),
-    onSuccess: async (_, deletedId) => {
+    onSuccess: (_, deletedId) => {
       // Remove from local state immediately
       setRewardsList(prev => prev.filter(r => r.id !== deletedId));
+      toast.success('Reward berhasil dihapus!');
     },
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => rewardsAPI.update(id, data),
-    onSuccess: async () => {
-      await refetchRewards();
+    onSuccess: async (response) => {
+      // Update in local state
+      const updatedReward = response.data;
+      setRewardsList(prev => prev.map(r => 
+        r.id === updatedReward.id ? updatedReward : r
+      ));
       setEditingRewardId(null);
       setRewardForm({
         name: '',
@@ -413,17 +417,12 @@ export default function RewardsView({ rewards: initialRewards = [], ownerId, sto
   };
 
   const handleToggleReward = async (rewardId, isActive) => {
-    console.log('🔄 Toggle reward:', { rewardId, isActive, currentList: rewardsList });
     try {
       await rewardsAPI.update(rewardId, { is_active: isActive });
       // Update local state immediately (same pattern as point rules)
-      setRewardsList(prev => {
-        const updated = prev.map(r => 
-          r.id === rewardId ? { ...r, is_active: isActive } : r
-        );
-        console.log('✅ Updated rewards list:', updated);
-        return updated;
-      });
+      setRewardsList(prev => prev.map(r => 
+        r.id === rewardId ? { ...r, is_active: isActive } : r
+      ));
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
       console.error('Failed to toggle reward:', error);
