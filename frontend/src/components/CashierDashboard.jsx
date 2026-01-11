@@ -318,7 +318,6 @@ export default function CashierDashboard() {
         return (
           <CashierAccountView
             businessName={businessName}
-            accessCode={accessCode}
             onLogout={logout}
           />
         );
