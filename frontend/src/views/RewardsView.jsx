@@ -71,15 +71,10 @@ export default function RewardsView({ ownerId, stores = [] }) {
     const fetchRewards = async () => {
       try {
         setIsLoadingRewards(true);
-        console.log('🎁 Fetching rewards...');
         const response = await rewardsAPI.getAll();
-        console.log('🎁 API Response:', response);
-        console.log('🎁 Rewards data:', response.data);
-        const rewards = response.data || [];
-        console.log('🎁 Setting rewardsList to:', rewards);
-        setRewardsList(rewards);
+        setRewardsList(response.data || []);
       } catch (error) {
-        console.error('🎁 Error fetching rewards:', error);
+        console.error('Error fetching rewards:', error);
         setRewardsList([]);
       } finally {
         setIsLoadingRewards(false);
