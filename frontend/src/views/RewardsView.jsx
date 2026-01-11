@@ -591,7 +591,14 @@ export default function RewardsView({ ownerId, stores = [] }) {
           </div>
 
           <div className="p-6">
-            {activeRewards.length > 0 ? (
+            {isLoadingRewards ? (
+              <div className="text-center py-12">
+                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+                  <Gift className="w-8 h-8 text-emerald-400" />
+                </div>
+                <p className="text-slate-500 font-semibold">Memuat rewards...</p>
+              </div>
+            ) : activeRewards.length > 0 ? (
               <div className="space-y-4">
                 {activeRewards.map((reward) => {
                   const status = getStatus(reward.start_date, reward.end_date);
