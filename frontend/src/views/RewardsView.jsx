@@ -1055,13 +1055,13 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-slate-50 p-4 rounded-2xl">
               <p className="text-[10px] font-black text-slate-400 uppercase">Bonus Aktif</p>
-              <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.length}</p>
+              <p className="text-2xl font-black text-slate-800 mt-1">{pointRules.filter(r => r.is_active).length}</p>
             </div>
             <div className="bg-indigo-50 p-4 rounded-2xl">
               <p className="text-[10px] font-black text-indigo-400 uppercase">Avg Multiplier</p>
               <p className="text-2xl font-black text-indigo-600 mt-1">
-                {pointRules.length > 0 
-                  ? (pointRules.reduce((sum, r) => sum + (r.multiplier || 1), 0) / pointRules.length).toFixed(1)
+                {pointRules.filter(r => r.is_active).length > 0 
+                  ? (pointRules.filter(r => r.is_active).reduce((sum, r) => sum + (r.multiplier || 1), 0) / pointRules.filter(r => r.is_active).length).toFixed(1)
                   : '1.0'
                 }x
               </p>
