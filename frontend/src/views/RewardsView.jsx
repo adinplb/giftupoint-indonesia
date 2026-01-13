@@ -26,7 +26,7 @@ const getStatus = (startDate, endDate) => {
       return { text: 'Expired', color: 'bg-red-100 text-red-700 border-red-200' };
     }
     if (now >= start && now <= end) {
-      return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+      return { text: 'Active', color: 'bg-brand-teal/20 text-brand-teal border-brand-teal/30' };
     }
     if (now < start) {
       return { text: 'Scheduled', color: 'bg-blue-100 text-blue-700 border-blue-200' };
@@ -36,7 +36,7 @@ const getStatus = (startDate, endDate) => {
   // If only start date, check if it has started
   if (start && !end) {
     if (now >= start) {
-      return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+      return { text: 'Active', color: 'bg-brand-teal/20 text-brand-teal border-brand-teal/30' };
     }
     return { text: 'Scheduled', color: 'bg-blue-100 text-blue-700 border-blue-200' };
   }
@@ -46,10 +46,10 @@ const getStatus = (startDate, endDate) => {
     if (now > end) {
       return { text: 'Expired', color: 'bg-red-100 text-red-700 border-red-200' };
     }
-    return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+    return { text: 'Active', color: 'bg-brand-teal/20 text-brand-teal border-brand-teal/30' };
   }
 
-  return { text: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+  return { text: 'Active', color: 'bg-brand-teal/20 text-brand-teal border-brand-teal/30' };
 };
 
 export default function RewardsView({ ownerId, stores = [] }) {
@@ -491,12 +491,12 @@ export default function RewardsView({ ownerId, stores = [] }) {
       </div>
 
       {/* Tabs */}
-      <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-2 flex gap-2">
+      <div className="bg-white rounded-2xl shadow-lg border-2 border-slate-100 p-2 flex gap-2">
         <button
           onClick={() => setActiveTab('rewards')}
           className={`flex-1 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
             activeTab === 'rewards'
-              ? 'bg-emerald-600 text-white shadow-lg'
+              ? 'bg-brand-purple text-white shadow-lg'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
@@ -506,7 +506,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           onClick={() => setActiveTab('rules')}
           className={`flex-1 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
             activeTab === 'rules'
-              ? 'bg-emerald-600 text-white shadow-lg'
+              ? 'bg-brand-purple text-white shadow-lg'
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
@@ -518,15 +518,15 @@ export default function RewardsView({ ownerId, stores = [] }) {
       {activeTab === 'rewards' && (
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Add/Edit Reward Form */}
-        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-          <div className={`p-6 text-white ${editingRewardId ? 'bg-amber-600' : 'bg-emerald-600'}`}>
+        <div className="bg-white rounded-3xl shadow-xl border-2 border-slate-100 overflow-hidden">
+          <div className={`p-6 text-white ${editingRewardId ? 'bg-amber-600' : 'bg-brand-purple'}`}>
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-xl font-bold flex items-center gap-2">
                   {editingRewardId ? <Pencil className="w-6 h-6" /> : <Gift className="w-6 h-6" />}
                   {editingRewardId ? 'Edit Reward' : 'Tambah Reward Baru'}
                 </h3>
-                <p className={`text-sm mt-1 ${editingRewardId ? 'text-amber-100' : 'text-emerald-100'}`}>
+                <p className={`text-sm mt-1 ${editingRewardId ? 'text-amber-100' : 'text-purple-100'}`}>
                   {editingRewardId ? 'Perbarui detail reward yang ada' : 'Buat hadiah menarik untuk pelanggan setia Anda'}
                 </p>
               </div>
@@ -543,7 +543,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           </div>
 
           <form onSubmit={handleSubmit} className="p-6">
-            <div className={`space-y-4 mb-6 p-5 rounded-2xl border ${editingRewardId ? 'bg-amber-50 border-amber-100' : 'bg-emerald-50 border-emerald-100'}`}>
+            <div className={`space-y-4 mb-6 p-5 rounded-2xl border-2 ${editingRewardId ? 'bg-amber-50 border-amber-100' : 'bg-brand-purple/5 border-brand-purple/10'}`}>
               <div>
                 <label className="block text-xs font-black text-slate-400 uppercase mb-2">
                   Nama Hadiah <span className="text-red-500">*</span>
@@ -553,7 +553,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                   value={rewardForm.name}
                   onChange={(e) => setRewardForm({ ...rewardForm, name: e.target.value })}
                   placeholder="Contoh: Kopi Gratis, Diskon 20%"
-                  className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full p-3 rounded-xl border-2 border-slate-200 text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
                   required
                 />
               </div>
@@ -571,7 +571,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                     }
                     placeholder="100"
                     min="1"
-                    className="w-full p-3 pr-16 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full p-3 pr-16 rounded-xl border-2 border-slate-200 text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
                     required
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">
@@ -588,7 +588,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                   value={rewardForm.description}
                   onChange={(e) => setRewardForm({ ...rewardForm, description: e.target.value })}
                   placeholder="Jelaskan detail reward..."
-                  className="w-full p-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
+                  className="w-full p-3 rounded-xl border-2 border-slate-200 text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none resize-none"
                   rows={3}
                 />
               </div>
@@ -600,7 +600,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
               className={`w-full py-3 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
                 editingRewardId 
                   ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-200' 
-                  : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'
+                  : 'bg-brand-purple hover:bg-brand-purple/90 shadow-brand-purple/30'
               }`}
             >
               {createMutation.isPending || updateMutation.isPending 
@@ -611,8 +611,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
         </div>
 
         {/* Reward Catalog */}
-        <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-          <div className="bg-slate-800 p-6 text-white">
+        <div className="bg-white rounded-3xl shadow-xl border-2 border-slate-100 overflow-hidden">
+          <div className="bg-[#0F172A] p-6 text-white">
             <h3 className="text-xl font-bold flex items-center gap-2">
               <TrendingUp className="w-6 h-6" />
               Katalog Reward
@@ -625,8 +625,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="p-6">
             {isLoadingRewards ? (
               <div className="text-center py-12">
-                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-                  <Gift className="w-8 h-8 text-emerald-400" />
+                <div className="w-16 h-16 bg-brand-purple/10 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+                  <Gift className="w-8 h-8 text-brand-purple" />
                 </div>
                 <p className="text-slate-500 font-semibold">Memuat rewards...</p>
               </div>
@@ -638,7 +638,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                   return (
                     <div
                       key={reward.id}
-                      className={`p-5 border rounded-2xl transition-all hover:shadow-md ${
+                      className={`p-5 border-2 rounded-2xl transition-all hover:shadow-md ${
                         isActive 
                           ? 'border-slate-200 bg-slate-50/30 hover:bg-white' 
                           : 'border-slate-100 bg-slate-50 opacity-60'
@@ -685,18 +685,18 @@ export default function RewardsView({ ownerId, stores = [] }) {
                         </div>
 
                         <div className="text-right flex flex-col items-end gap-2 ml-4">
-                          <div className={`px-4 py-2 rounded-xl border text-center shadow-sm ${
+                          <div className={`px-4 py-2 rounded-xl border-2 text-center shadow-sm ${
                             reward.is_active !== false 
-                              ? 'bg-white border-emerald-100' 
+                              ? 'bg-white border-brand-purple/20' 
                               : 'bg-slate-100 border-slate-200'
                           }`}>
                             <span className={`block text-2xl font-black leading-none ${
-                              reward.is_active !== false ? 'text-emerald-600' : 'text-slate-400'
+                              reward.is_active !== false ? 'text-brand-purple' : 'text-slate-400'
                             }`}>
                               {reward.points_required}
                             </span>
                             <span className={`text-[8px] font-bold uppercase tracking-wider ${
-                              reward.is_active !== false ? 'text-emerald-400' : 'text-slate-400'
+                              reward.is_active !== false ? 'text-brand-purple/60' : 'text-slate-400'
                             }`}>
                               Poin
                             </span>

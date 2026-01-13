@@ -89,9 +89,9 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in duration-300">
-        <div className="flex justify-between items-center p-6 bg-emerald-50 border-b border-emerald-100">
+        <div className="flex justify-between items-center p-6 bg-brand-purple/10 border-b border-brand-purple/20">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 bg-emerald-600 text-white rounded-full flex items-center justify-center">
+            <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
               <Plus className="w-6 h-6" />
             </div>
             <div>
@@ -118,7 +118,7 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               required
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+              className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
             />
           </div>
 
@@ -127,7 +127,7 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
               Nomor WhatsApp Aktif
             </label>
             <div className="flex">
-              <span className="inline-flex items-center px-4 py-3 bg-slate-100 border border-r-0 border-slate-200 rounded-l-2xl text-sm font-bold text-slate-600">
+              <span className="inline-flex items-center px-4 py-3 bg-slate-100 border-2 border-r-0 border-slate-200 rounded-l-2xl text-sm font-bold text-slate-600">
                 +62
               </span>
               <input
@@ -141,7 +141,7 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
                 }}
                 maxLength={12}
                 required
-                className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-r-2xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                className="flex-1 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-r-2xl text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
               />
             </div>
             <p className="text-xs text-slate-400 mt-1">Masukkan 9-12 digit setelah +62</p>
@@ -159,11 +159,11 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
                 setFormData({ ...formData, initial_points: Number(e.target.value) || 0 })
               }
               min="0"
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+              className="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
             />
           </div>
 
-          <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">
+          <div className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100">
             Tanggal & Waktu kunjungan akan ditambahkan secara otomatis.
           </div>
 
@@ -171,14 +171,14 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-6 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 rounded-2xl transition-all"
+              className="flex-1 px-6 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 rounded-2xl transition-all border-2 border-slate-200"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending}
-              className="flex-1 px-6 py-3 bg-emerald-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-6 py-3 bg-brand-purple text-white rounded-2xl font-bold text-sm shadow-lg shadow-brand-purple/30 hover:bg-brand-purple/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {createMutation.isPending ? 'Menyimpan...' : 'Simpan & Kirim Notifikasi'}
             </button>
@@ -271,7 +271,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
     <div className="space-y-6 md:space-y-8">
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
-        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl border border-slate-100">
+        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl border-2 border-slate-100">
           <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest">
             Total Customers
           </p>
@@ -289,8 +289,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </p>
           <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.silver}</p>
         </div>
-        <div className="bg-emerald-600 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-emerald-200 text-white">
-          <p className="text-[10px] md:text-xs font-black text-emerald-100 uppercase tracking-widest">
+        <div className="bg-brand-purple p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-brand-purple/30 text-white">
+          <p className="text-[10px] md:text-xs font-black text-purple-100 uppercase tracking-widest">
             Total Points
           </p>
           <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
@@ -298,7 +298,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       </div>
 
       {/* Customer List */}
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xl border-2 border-slate-100 overflow-hidden">
         {/* Search & Filter Bar */}
         <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between gap-4 bg-slate-50/50">
           <div className="relative flex-1">
@@ -307,7 +307,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
               placeholder="Cari nama atau nomor WhatsApp..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full pl-12 pr-4 py-3 bg-white border-2 border-slate-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple"
             />
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           </div>
@@ -319,8 +319,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 onClick={() => setTierFilter(tier)}
                 className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
                   tierFilter === tier
-                    ? 'bg-slate-800 text-white shadow-lg'
-                    : 'bg-white text-slate-500 hover:bg-slate-100 border border-slate-200'
+                    ? 'bg-[#0F172A] text-white shadow-lg'
+                    : 'bg-white text-slate-500 hover:bg-slate-100 border-2 border-slate-200'
                 }`}
               >
                 {tier}
@@ -330,7 +330,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
             {!isOwner && (
               <button
                 onClick={() => setShowAddCustomer(true)}
-                className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-black hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 flex items-center gap-2"
+                className="px-4 py-2 bg-brand-purple text-white rounded-xl text-xs font-black hover:bg-brand-purple/90 transition-all shadow-lg shadow-brand-purple/30 flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Pelanggan
@@ -368,17 +368,17 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
 
                     {/* Stats Row */}
                     <div className="flex items-center gap-4 mb-3">
-                      <div className="flex-1 bg-emerald-50 rounded-xl p-3 text-center">
-                        <p className="text-xs font-semibold text-emerald-600 mb-1">Points</p>
-                        <p className="text-lg font-black text-emerald-700">{customer.total_points || 0}</p>
+                      <div className="flex-1 bg-brand-purple/10 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-brand-purple mb-1">Points</p>
+                        <p className="text-lg font-black text-brand-purple">{customer.total_points || 0}</p>
                       </div>
                       <div className="flex-1 bg-slate-50 rounded-xl p-3 text-center">
                         <p className="text-xs font-semibold text-slate-500 mb-1">Visits</p>
                         <p className="text-lg font-black text-slate-700">{customer.total_visits}</p>
                       </div>
-                      <div className="flex-1 bg-blue-50 rounded-xl p-3 text-center">
-                        <p className="text-xs font-semibold text-blue-500 mb-1">Last Visit</p>
-                        <p className="text-xs font-bold text-blue-700">
+                      <div className="flex-1 bg-brand-teal/10 rounded-xl p-3 text-center">
+                        <p className="text-xs font-semibold text-brand-teal mb-1">Last Visit</p>
+                        <p className="text-xs font-bold text-slate-700">
                           {customer.last_visit
                             ? new Date(customer.last_visit).toLocaleDateString('id-ID')
                             : 'Belum ada'}
@@ -387,7 +387,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                     </div>
 
                     {/* Action Button */}
-                    <button className="w-full py-2.5 bg-white border border-emerald-500 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center gap-2">
+                    <button className="w-full py-2.5 bg-white border-2 border-brand-purple text-brand-purple rounded-xl text-xs font-bold hover:bg-brand-purple hover:text-white transition-all flex items-center justify-center gap-2">
                       <Gift className="w-4 h-4" />
                       Kirim Promo
                     </button>

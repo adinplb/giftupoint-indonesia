@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useToast } from '../components/Toast';
 import { authAPI } from '../services/api';
+import { User, LogOut } from 'lucide-react';
 
 export default function AccountView({ user, businessName, onLogout, onUpdateUser }) {
   const toast = useToast();
@@ -51,10 +52,8 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
     <div className="space-y-6 max-w-2xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="h-12 w-12 bg-emerald-600 text-white rounded-full flex items-center justify-center">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
+        <div className="h-12 w-12 bg-brand-purple text-white rounded-full flex items-center justify-center">
+          <User className="w-6 h-6" />
         </div>
         <div>
           <h2 className="text-xl font-black text-slate-800">My Profile</h2>
@@ -65,7 +64,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
       {/* Profile Info */}
       <div className="space-y-4">
         {/* Business Name */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
             Nama Bisnis
           </p>
@@ -75,7 +74,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </div>
 
         {/* Email */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
             Email
           </p>
@@ -85,7 +84,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </div>
 
         {/* Phone - Editable */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
               Nomor WhatsApp
@@ -93,7 +92,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
             {!isEditingPhone && (
               <button
                 onClick={() => setIsEditingPhone(true)}
-                className="text-xs text-emerald-600 font-bold hover:underline"
+                className="text-xs text-brand-purple font-bold hover:underline"
               >
                 Ubah
               </button>
@@ -114,14 +113,14 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
                     setPhoneNumber(val);
                   }}
                   placeholder="812xxxxxxxx"
-                  className="w-full pl-14 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold"
+                  className="w-full pl-14 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold"
                 />
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={handleSavePhone}
                   disabled={isSaving}
-                  className="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all disabled:bg-gray-400"
+                  className="flex-1 bg-brand-purple text-white py-2 rounded-xl font-bold text-sm hover:bg-brand-purple/90 transition-all disabled:bg-gray-400"
                 >
                   {isSaving ? 'Menyimpan...' : 'Simpan'}
                 </button>
@@ -147,11 +146,9 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
       {/* Logout Button */}
       <button
         onClick={onLogout}
-        className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border border-red-200 transition-all font-bold"
+        className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border-2 border-red-200 transition-all font-bold"
       >
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-        </svg>
+        <LogOut className="w-5 h-5" />
         Log Out
       </button>
     </div>

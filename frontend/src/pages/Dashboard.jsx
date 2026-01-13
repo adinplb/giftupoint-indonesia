@@ -136,7 +136,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Sidebar - Desktop Only */}
       <OwnerSidebar
         currentView={currentView}
@@ -146,7 +146,7 @@ export default function Dashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col md:ml-[250px]">
         {/* Header */}
         <OwnerHeader
           businessName={businessName}

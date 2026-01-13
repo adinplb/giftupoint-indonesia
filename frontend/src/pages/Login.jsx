@@ -22,10 +22,10 @@ const LoginCategoryButton = ({ label, isActive, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex-1 py-3 text-sm font-bold rounded-xl focus:outline-none transition-all ${
+    className={`flex-1 py-3 text-[11px] font-black uppercase tracking-[0.2em] rounded-full focus:outline-none transition-all ${
       isActive
-        ? 'bg-emerald-600 text-white shadow-lg scale-105'
-        : 'bg-white text-slate-400 hover:bg-slate-50 border border-slate-200'
+        ? 'bg-brand-purple text-white shadow-lg'
+        : 'text-slate-500 hover:text-slate-700'
     }`}
   >
     {label}
@@ -210,19 +210,21 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 font-sans">
+      <div className="w-full max-w-[450px] bg-white rounded-2xl border-2 border-slate-100 shadow-2xl p-10">
         <div className="text-center mb-10">
             <div 
-              className="inline-flex items-center justify-center cursor-pointer mb-4"
+              className="flex items-center justify-center gap-3 mb-4 cursor-pointer"
               onClick={() => navigate('/')}
             >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="bg-brand-purple p-2 rounded-xl">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-                </svg>
-                <h1 className="text-3xl font-black text-slate-800 tracking-tighter">GiftuPoint</h1>
+                  </svg>
+                </div>
+                <span className="text-2xl font-serif-elegant font-bold text-slate-900">GiftuPoint</span>
             </div>
-            <p className="text-slate-500">Masuk ke pusat kendali bisnis Anda</p>
+            <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Masuk ke pusat kendali bisnis Anda</p>
             {isDemo && (
               <span className="inline-block mt-2 px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
                 🎮 Mode Demo
@@ -230,9 +232,8 @@ export default function Login() {
             )}
         </div>
 
-        <div className="bg-white p-8 rounded-3xl shadow-2xl shadow-slate-200 border border-slate-100">
             {/* Category Toggle Buttons */}
-            <div className="flex gap-2 mb-8">
+            <div className="bg-[#F1F5F9] p-1.5 rounded-full flex mb-10">
                 <LoginCategoryButton
                   label="Pemilik Bisnis"
                   isActive={category === 'owner'}
@@ -261,8 +262,8 @@ export default function Login() {
                     type="text"
                     placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan kode dari pemilik bisnis"}
                     value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                    className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-lg font-bold tracking-wider text-center focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                    onChange={(e) => setToken(e.target.value.toUpperCase())}
+                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-lg font-bold tracking-[0.2em] text-center focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
                     disabled={isLoading}
                     required={!isDemo}
                   />
@@ -282,14 +283,14 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 active:scale-95 transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk sebagai Kasir'}
                 </button>
               </form>
             ) : (
               /* Owner Login Form */
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
                 {isDemo && (
                   <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-4">
                     <p className="text-xs text-blue-700 font-bold text-center">
@@ -304,34 +305,49 @@ export default function Login() {
                   </div>
                 )}
 
-                <div>
-                  <RequiredLabel isDemo={isDemo}>Email</RequiredLabel>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-2">
+                    Email {!isDemo && <span className="text-red-500">*</span>}
+                  </label>
                   <input
                     type={isDemo ? "text" : "email"}
                     {...register('email', { required: !isDemo })}
                     disabled={isLoading}
-                    className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:bg-gray-100"
-                    placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan email Anda"}
+                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900"
+                    placeholder={isDemo ? "Isi bebas atau kosongkan" : "email@anda.com"}
                   />
                   {errors.email && !isDemo && (
                     <p className="text-xs text-red-500 mt-1">Email wajib diisi</p>
                   )}
                 </div>
 
-                <div>
-                  <RequiredLabel isDemo={isDemo}>Password</RequiredLabel>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center px-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                      Password {!isDemo && <span className="text-red-500">*</span>}
+                    </label>
+                    {!isDemo && (
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotPassword(true)}
+                        className="text-[10px] font-black text-brand-purple uppercase tracking-widest hover:underline"
+                      >
+                        Lupa Password?
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
                       {...register('password', { required: !isDemo })}
                       disabled={isLoading}
-                      className="w-full px-5 py-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all disabled:bg-gray-100"
-                      placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan password"}
+                      className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900"
+                      placeholder={isDemo ? "Isi bebas atau kosongkan" : "••••••••"}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                      className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brand-purple focus:outline-none transition-colors"
                     >
                       {showPassword ? (
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -348,17 +364,6 @@ export default function Login() {
                   {errors.password && !isDemo && (
                     <p className="text-xs text-red-500 mt-1">Password wajib diisi</p>
                   )}
-                  {!isDemo && (
-                    <div className="text-right mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowForgotPassword(true)}
-                        className="text-xs text-emerald-600 hover:underline font-medium"
-                      >
-                        Lupa Password?
-                      </button>
-                    </div>
-                  )}
                   {isDemo && (
                     <p className="text-[10px] text-slate-400 mt-2 italic text-center">
                       Mode Demo: Langsung klik "Masuk" tanpa validasi
@@ -366,16 +371,10 @@ export default function Login() {
                   )}
                 </div>
 
-                {!isDemo && (
-                  <p className="text-xs text-slate-400">
-                    <span className="text-red-500">*</span> Wajib diisi
-                  </p>
-                )}
-
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 active:scale-95 transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
+                  className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk'}
                 </button>
@@ -384,20 +383,23 @@ export default function Login() {
 
             {/* Register Link - Only show for Owner */}
             {category === 'owner' && (
-              <div className="mt-8 pt-6 border-t border-slate-50 text-center">
-                <p className="text-xs text-slate-400">
+              <div className="text-center pt-6">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
                   Belum punya akun?{' '}
-                  <Link to="/get-started" className="text-emerald-600 font-bold hover:underline">
+                  <Link to="/get-started" className="text-brand-purple font-black hover:underline">
                     Daftar Gratis
                   </Link>
                 </p>
               </div>
             )}
-        </div>
 
-        <div className="text-center mt-6">
-            <Link to="/" className="text-sm text-slate-600 hover:text-emerald-600 transition-colors">
-                ← Kembali ke Beranda
+        <button 
+          onClick={() => navigate('/')} 
+          className="w-full mt-10 flex items-center justify-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-brand-purple transition-all"
+        >
+          ← Kembali ke Beranda
+        </button>
+      </div>
             </Link>
         </div>
       </div>

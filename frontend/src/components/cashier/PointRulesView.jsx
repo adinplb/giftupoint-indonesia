@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -26,20 +26,18 @@ export default function PointRulesView({ rules }) {
           paginatedRules.map((rule, idx) => (
             <div
               key={rule.id || idx}
-              className="bg-white rounded-[2rem] border border-slate-100 shadow-xl shadow-slate-200/40 p-8 flex gap-6 relative overflow-hidden group hover:scale-[1.02] transition-all"
+              className="bg-white rounded-[2rem] border-2 border-slate-100 shadow-xl shadow-slate-200/40 p-8 flex gap-6 relative overflow-hidden group hover:scale-[1.02] transition-all"
             >
               {/* Vertical Accent */}
-              <div className="absolute top-0 left-0 w-2 h-full bg-emerald-500"></div>
+              <div className="absolute top-0 left-0 w-2 h-full bg-brand-purple"></div>
 
-              <div className="flex-shrink-0 h-16 w-16 bg-emerald-100 rounded-3xl flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-50">
-                <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
+              <div className="flex-shrink-0 h-16 w-16 bg-brand-purple/10 rounded-3xl flex items-center justify-center text-brand-purple shadow-sm border border-brand-purple/10">
+                <TrendingUp className="w-8 h-8" />
               </div>
 
               <div className="flex-1">
                 <div className="flex justify-between items-start mb-2">
-                  <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase tracking-widest rounded-full">
+                  <span className="px-3 py-1 bg-brand-teal/20 text-brand-teal text-[10px] font-black uppercase tracking-widest rounded-full">
                     Active Program
                   </span>
                 </div>
@@ -63,7 +61,7 @@ export default function PointRulesView({ rules }) {
               </div>
 
               {/* Aesthetic Circles */}
-              <div className="absolute -bottom-6 -right-6 h-24 w-24 bg-emerald-50 rounded-full opacity-50 group-hover:scale-110 transition-transform"></div>
+              <div className="absolute -bottom-6 -right-6 h-24 w-24 bg-brand-purple/10 rounded-full opacity-50 group-hover:scale-110 transition-transform"></div>
             </div>
           ))
         ) : (
@@ -91,7 +89,7 @@ export default function PointRulesView({ rules }) {
             <button
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              className="p-2 rounded-xl bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -101,7 +99,7 @@ export default function PointRulesView({ rules }) {
             <button
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              className="p-2 rounded-xl bg-white border-2 border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -110,7 +108,7 @@ export default function PointRulesView({ rules }) {
       )}
 
       {/* Default Rule Notice */}
-      <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
+      <div className="bg-[#0F172A] rounded-3xl p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xl">
         <div>
           <h5 className="text-xl font-black tracking-tight">Base Rule Always Active</h5>
           <p className="text-slate-400 text-sm mt-1">
@@ -118,7 +116,7 @@ export default function PointRulesView({ rules }) {
           </p>
         </div>
         <div className="bg-white/10 px-6 py-4 rounded-2xl border border-white/10 text-center">
-          <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Base Rate</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-brand-teal">Base Rate</p>
           <p className="text-2xl font-black">1 Point / 10K</p>
         </div>
       </div>
