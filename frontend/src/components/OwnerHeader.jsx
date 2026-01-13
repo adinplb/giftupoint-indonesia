@@ -1,7 +1,7 @@
-import { HelpCircle, User, ChevronDown } from 'lucide-react';
+import { HelpCircle, User, ChevronDown, Key, LogOut } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount }) {
+export default function OwnerHeader({ businessName, onOpenProfile, onOpenCashierManagement, onOpenSupport, onLogout }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -64,12 +64,22 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
                   <button 
                     onClick={() => {
                       setIsProfileOpen(false);
-                      onOpenAccount?.();
+                      onOpenProfile?.();
                     }} 
                     className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
                   >
                     <User className="w-5 h-5 text-slate-400" /> 
                     Edit Profile
+                  </button>
+                  <button 
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      onOpenCashierManagement?.();
+                    }} 
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
+                  >
+                    <Key className="w-5 h-5 text-slate-400" /> 
+                    Cashier Management
                   </button>
                   <button 
                     onClick={() => {
@@ -80,6 +90,18 @@ export default function OwnerHeader({ businessName, onOpenSupport, onOpenAccount
                   >
                     <HelpCircle className="w-5 h-5 text-slate-400" /> 
                     Support Center
+                  </button>
+                </div>
+                <div className="border-t border-slate-100 p-2">
+                  <button 
+                    onClick={() => {
+                      setIsProfileOpen(false);
+                      onLogout?.();
+                    }} 
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg"
+                  >
+                    <LogOut className="w-5 h-5 text-red-400" /> 
+                    Log Out
                   </button>
                 </div>
               </div>

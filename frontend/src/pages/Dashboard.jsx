@@ -31,8 +31,7 @@ export default function Dashboard() {
   }
   const [currentView, setCurrentView] = useState('performance');
   const [showSupport, setShowSupport] = useState(false);
-  const [showAccount, setShowAccount] = useState(false);
-  const [expandedSection, setExpandedSection] = useState(null); // null | 'profile' | 'cashier'
+  const [accountView, setAccountView] = useState(null); // null | 'profile' | 'cashier' - determines which view to show in modal
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
   const [isSaving, setIsSaving] = useState(false);
@@ -183,8 +182,10 @@ export default function Dashboard() {
         {/* Header */}
         <OwnerHeader
           businessName={businessName}
+          onOpenProfile={() => setAccountView('profile')}
+          onOpenCashierManagement={() => setAccountView('cashier')}
           onOpenSupport={() => setShowSupport(true)}
-          onOpenAccount={() => setShowAccount(true)}
+          onLogout={logout}
         />
 
         {/* Content */}
@@ -312,8 +313,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Account Modal */}
-      {showAccount && (
+      {/* Account Modal - Edit Profile */}
+      {accountView === 'profile' && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
             {/* Header */}
@@ -325,14 +326,13 @@ export default function Dashboard() {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Logged in as Owner</p>
-                  <h3 className="font-black text-slate-800">{businessName}</h3>
+                  <h3 className="font-black text-slate-800">Edit Profile</h3>
+                  <p className="text-xs text-slate-500">Update info akun Anda</p>
                 </div>
               </div>
               <button
                 onClick={() => {
-                  setShowAccount(false);
-                  setExpandedSection(null);
+                  setAccountView(null);
                   setIsEditingPhone(false);
                 }}
                 className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
@@ -341,269 +341,208 @@ export default function Dashboard() {
               </button>
             </div>
 
-            <div className="p-6 max-h-[70vh] overflow-y-auto">
-              <div className="space-y-3">
-                {/* Edit Profile - Expandable */}
-                <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
-                  <button
-                    onClick={() => setExpandedSection(expandedSection === 'profile' ? null : 'profile')}
-                    className="w-full flex items-center justify-between p-4 hover:bg-slate-100 transition-all"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 bg-brand-purple text-white rounded-xl flex items-center justify-center">
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                      </div>
-                      <p className="font-bold text-slate-800">Edit Profile</p>
-                    </div>
-                    <svg className={`w-5 h-5 text-slate-400 transition-transform ${expandedSection === 'profile' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-                  
-                  {/* Profile Content - Expanded */}
-                  {expandedSection === 'profile' && (
-                    <div className="px-4 pb-4 space-y-3 border-t border-slate-200 pt-3">
-                      {/* Business Name */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                          Nama Bisnis
-                        </p>
-                        <p className="text-sm font-black text-slate-800">{businessName}</p>
-                      </div>
-
-                      {/* Email */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200">
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                          Email
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold text-slate-800">{user?.email || '-'}</p>
-                          {user?.email_verified && (
-                            <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-brand-purple rounded-full text-[10px] font-bold">
-                              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                              </svg>
-                              Verified
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Phone - Editable */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200">
-                        <div className="flex items-center justify-between mb-1">
-                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                            Nomor WhatsApp
-                          </p>
-                          {!isEditingPhone && (
-                            <button
-                              onClick={() => setIsEditingPhone(true)}
-                              className="text-xs text-brand-purple font-bold hover:underline"
-                            >
-                              Ubah
-                            </button>
-                          )}
-                        </div>
-                        
-                        {isEditingPhone ? (
-                          <div className="space-y-2 mt-2">
-                            <div className="relative">
-                              <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                <span className="text-slate-400 font-bold text-sm">+62</span>
-                              </div>
-                              <input
-                                type="tel"
-                                value={phoneNumber.replace(/^62/, '')}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/\D/g, '').slice(0, 12);
-                                  setPhoneNumber(val);
-                                }}
-                                placeholder="812xxxxxxxx"
-                                className="w-full pl-12 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-purple outline-none transition-all font-bold text-sm"
-                              />
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={async () => {
-                                  if (!phoneNumber.trim()) {
-                                    toast.error('Nomor WhatsApp tidak boleh kosong');
-                                    return;
-                                  }
-                                  setIsSaving(true);
-                                  try {
-                                    let formatted = phoneNumber.replace(/\D/g, '');
-                                    if (formatted.startsWith('0')) {
-                                      formatted = '62' + formatted.slice(1);
-                                    } else if (!formatted.startsWith('62')) {
-                                      formatted = '62' + formatted;
-                                    }
-                                    await authAPI.updateProfile({ whatsapp_number: formatted });
-                                    toast.success('Nomor WhatsApp berhasil diperbarui');
-                                    setIsEditingPhone(false);
-                                    updateUser({ ...user, whatsapp_number: formatted });
-                                  } catch (err) {
-                                    toast.error(err.response?.data?.detail || 'Gagal menyimpan nomor');
-                                  } finally {
-                                    setIsSaving(false);
-                                  }
-                                }}
-                                disabled={isSaving}
-                                className="flex-1 bg-brand-purple text-white py-2 rounded-lg font-bold text-xs hover:bg-[#7C3AED] transition-all disabled:bg-gray-400"
-                              >
-                                {isSaving ? 'Menyimpan...' : 'Simpan'}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setIsEditingPhone(false);
-                                  setPhoneNumber(user?.whatsapp_number || user?.phone || '');
-                                }}
-                                className="px-3 py-2 text-slate-600 font-bold text-xs hover:bg-slate-100 rounded-lg transition-all"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-sm font-bold text-slate-800">
-                            {user?.whatsapp_number ? `+${user.whatsapp_number}` : (user?.phone ? `+${user.phone}` : '-')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Cashier Management - Expandable */}
-                <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
-                  <button
-                    onClick={() => setExpandedSection(expandedSection === 'cashier' ? null : 'cashier')}
-                    className="w-full flex items-center justify-between p-4 hover:bg-slate-100 transition-all"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 bg-amber-500 text-white rounded-xl flex items-center justify-center">
-                        <Key className="w-5 h-5" />
-                      </div>
-                      <p className="font-bold text-slate-800">Cashier Management</p>
-                    </div>
-                    <svg className={`w-5 h-5 text-slate-400 transition-transform ${expandedSection === 'cashier' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-                  
-                  {/* Cashier Content - Expanded */}
-                  {expandedSection === 'cashier' && (
-                    <div className="px-4 pb-4 space-y-3 border-t border-slate-200 pt-3">
-                      {storeAccessCode ? (
-                        <>
-                          {/* Access Code Display */}
-                          <div className="bg-white p-3 rounded-xl border border-slate-200">
-                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
-                              Kode Akses Kasir
-                            </p>
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 font-mono text-base tracking-widest text-slate-800 font-bold text-center">
-                                {displayCode}
-                              </div>
-                              <button
-                                onClick={() => setShowCode(!showCode)}
-                                className="p-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-all"
-                                title={showCode ? 'Sembunyikan kode' : 'Tampilkan kode'}
-                              >
-                                {showCode ? (
-                                  <EyeOff className="w-4 h-4 text-slate-500" />
-                                ) : (
-                                  <Eye className="w-4 h-4 text-slate-500" />
-                                )}
-                              </button>
-                              <button
-                                onClick={handleCopy}
-                                className={`p-2 rounded-lg border transition-all ${
-                                  copied 
-                                    ? 'bg-green-50 border-green-200 text-green-600' 
-                                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-500'
-                                }`}
-                                title="Salin kode"
-                              >
-                                <Copy className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Instructions */}
-                          <div className="bg-blue-50 p-3 rounded-xl border border-blue-200">
-                            <p className="text-xs text-blue-800 font-medium">
-                              💡 Bagikan kode ini ke kasir Anda untuk login ke sistem.
-                            </p>
-                          </div>
-
-                          {/* Regenerate Button */}
-                          <button
-                            onClick={() => setShowConfirmModal(true)}
-                            disabled={isRegenerating}
-                            className="w-full flex items-center justify-center gap-2 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl border border-amber-200 transition-all font-bold text-xs disabled:opacity-50"
-                          >
-                            <RefreshCw className={`w-4 h-4 ${isRegenerating ? 'animate-spin' : ''}`} />
-                            {isRegenerating ? 'Membuat Kode Baru...' : 'Buat Kode Baru'}
-                          </button>
-
-                          <p className="text-[10px] text-slate-500 text-center">
-                            ⚠️ Membuat kode baru akan menonaktifkan kode lama
-                          </p>
-                        </>
-                      ) : (
-                        <div className="text-center py-4">
-                          <div className="h-12 w-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                            <Key className="w-6 h-6 text-slate-400" />
-                          </div>
-                          <p className="text-slate-600 font-bold text-sm">Tidak ada kode akses</p>
-                          <p className="text-slate-400 text-xs mt-1">Buat toko terlebih dahulu</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Support Center */}
-                <button
-                  onClick={() => {
-                    setShowAccount(false);
-                    setExpandedSection(null);
-                    setShowSupport(true);
-                  }}
-                  className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200 transition-all group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 bg-blue-500 text-white rounded-xl flex items-center justify-center">
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
-                      </svg>
-                    </div>
-                    <p className="font-bold text-slate-800">Support Center</p>
-                  </div>
-                  <svg className="w-5 h-5 text-slate-400 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-
-                {/* Divider */}
-                <div className="border-t border-slate-200 my-2"></div>
-
-                {/* Logout Button */}
-                <button
-                  onClick={() => {
-                    setShowAccount(false);
-                    logout();
-                  }}
-                  className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border border-red-200 transition-all font-bold"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                  Log Out
-                </button>
+            <div className="p-6 space-y-4">
+              {/* Business Name */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                  Nama Bisnis
+                </p>
+                <p className="text-lg font-black text-slate-800">{businessName}</p>
               </div>
+
+              {/* Email */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                  Email
+                </p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-slate-800">{user?.email || '-'}</p>
+                  {user?.email_verified && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-brand-purple rounded-full text-[10px] font-bold">
+                      <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                      Verified
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Phone - Editable */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    Nomor WhatsApp
+                  </p>
+                  {!isEditingPhone && (
+                    <button
+                      onClick={() => setIsEditingPhone(true)}
+                      className="text-xs text-brand-purple font-bold hover:underline"
+                    >
+                      Ubah
+                    </button>
+                  )}
+                </div>
+                
+                {isEditingPhone ? (
+                  <div className="space-y-3 mt-2">
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                        <span className="text-slate-400 font-bold text-sm">+62</span>
+                      </div>
+                      <input
+                        type="tel"
+                        value={phoneNumber.replace(/^62/, '')}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '').slice(0, 12);
+                          setPhoneNumber(val);
+                        }}
+                        placeholder="812xxxxxxxx"
+                        className="w-full pl-14 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple outline-none transition-all font-bold"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={async () => {
+                          if (!phoneNumber.trim()) {
+                            toast.error('Nomor WhatsApp tidak boleh kosong');
+                            return;
+                          }
+                          setIsSaving(true);
+                          try {
+                            let formatted = phoneNumber.replace(/\D/g, '');
+                            if (formatted.startsWith('0')) {
+                              formatted = '62' + formatted.slice(1);
+                            } else if (!formatted.startsWith('62')) {
+                              formatted = '62' + formatted;
+                            }
+                            await authAPI.updateProfile({ whatsapp_number: formatted });
+                            toast.success('Nomor WhatsApp berhasil diperbarui');
+                            setIsEditingPhone(false);
+                            updateUser({ ...user, whatsapp_number: formatted });
+                          } catch (err) {
+                            toast.error(err.response?.data?.detail || 'Gagal menyimpan nomor');
+                          } finally {
+                            setIsSaving(false);
+                          }
+                        }}
+                        disabled={isSaving}
+                        className="flex-1 bg-brand-purple text-white py-2 rounded-xl font-bold text-sm hover:bg-[#7C3AED] transition-all disabled:bg-gray-400"
+                      >
+                        {isSaving ? 'Menyimpan...' : 'Simpan'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsEditingPhone(false);
+                          setPhoneNumber(user?.whatsapp_number || user?.phone || '');
+                        }}
+                        className="px-4 py-2 text-slate-600 font-bold text-sm hover:bg-slate-100 rounded-xl transition-all"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm font-bold text-slate-800">
+                    {user?.whatsapp_number ? `+${user.whatsapp_number}` : (user?.phone ? `+${user.phone}` : '-')}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Account Modal - Cashier Management */}
+      {accountView === 'cashier' && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-amber-50 rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 bg-amber-500 text-white rounded-full flex items-center justify-center">
+                  <Key className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-black text-slate-800">Cashier Management</h3>
+                  <p className="text-xs text-slate-500">Kelola kode akses kasir</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setAccountView(null)}
+                className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {storeAccessCode ? (
+                <>
+                  {/* Access Code Display */}
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                      Kode Akses Kasir
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 font-mono text-lg tracking-widest text-slate-800 font-bold text-center">
+                        {displayCode}
+                      </div>
+                      <button
+                        onClick={() => setShowCode(!showCode)}
+                        className="p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all"
+                        title={showCode ? 'Sembunyikan kode' : 'Tampilkan kode'}
+                      >
+                        {showCode ? (
+                          <EyeOff className="w-5 h-5 text-slate-500" />
+                        ) : (
+                          <Eye className="w-5 h-5 text-slate-500" />
+                        )}
+                      </button>
+                      <button
+                        onClick={handleCopy}
+                        className={`p-3 rounded-xl border transition-all ${
+                          copied 
+                            ? 'bg-green-50 border-green-200 text-green-600' 
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-500'
+                        }`}
+                        title="Salin kode"
+                      >
+                        <Copy className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Instructions */}
+                  <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
+                    <p className="text-sm text-blue-800 font-medium">
+                      💡 Bagikan kode ini ke kasir Anda untuk login ke sistem.
+                    </p>
+                  </div>
+
+                  {/* Regenerate Button */}
+                  <button
+                    onClick={() => setShowConfirmModal(true)}
+                    disabled={isRegenerating}
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl border border-amber-200 transition-all font-bold text-sm disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isRegenerating ? 'animate-spin' : ''}`} />
+                    {isRegenerating ? 'Membuat Kode Baru...' : 'Buat Kode Baru'}
+                  </button>
+
+                  <p className="text-xs text-slate-500 text-center">
+                    ⚠️ Membuat kode baru akan menonaktifkan kode lama
+                  </p>
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Key className="w-8 h-8 text-slate-400" />
+                  </div>
+                  <p className="text-slate-600 font-bold">Tidak ada kode akses</p>
+                  <p className="text-slate-400 text-sm mt-1">Buat toko terlebih dahulu untuk mendapatkan kode akses kasir</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
