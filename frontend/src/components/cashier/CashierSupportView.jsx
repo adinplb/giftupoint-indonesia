@@ -36,7 +36,7 @@ export default function CashierSupportView() {
 
           {/* Email Support */}
           <a
-            href="mailto:support@giftupoint.com"
+            href="mailto:nexaops.app@gmail.com"
             className="flex items-center gap-4 p-4 bg-blue-50 rounded-2xl border-2 border-blue-100 hover:bg-blue-100 transition-all group"
           >
             <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -44,7 +44,7 @@ export default function CashierSupportView() {
             </div>
             <div className="flex-1">
               <p className="font-bold text-slate-800">Email Support</p>
-              <p className="text-sm text-slate-500">support@giftupoint.com</p>
+              <p className="text-sm text-slate-500">nexaops.app@gmail.com</p>
             </div>
             <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" />
           </a>

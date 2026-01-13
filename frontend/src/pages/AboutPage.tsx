@@ -408,7 +408,7 @@ const AboutPage: React.FC = () => {
                   Untuk pertanyaan terkait syarat dan ketentuan ini, hubungi kami di:
                 </p>
                 <p className="text-slate-600 mt-2">
-                  <strong>Email:</strong> legal@giftupoint.com<br />
+                  <strong>Email:</strong> nexaops.app@gmail.com<br />
                   <strong>WhatsApp:</strong> +62 812-3456-7890
                 </p>
               </section>
@@ -558,8 +558,7 @@ const AboutPage: React.FC = () => {
               <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                 <Mail className="w-8 h-8 text-brand-purple mx-auto mb-3" />
                 <h4 className="font-bold text-slate-800 mb-1">Email</h4>
-                <p className="text-slate-600 text-sm">hello@giftupoint.com</p>
-                <p className="text-slate-600 text-sm">support@giftupoint.com</p>
+                <p className="text-slate-600 text-sm">nexaops.app@gmail.com</p>
               </div>
               <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                 <Phone className="w-8 h-8 text-brand-purple mx-auto mb-3" />
