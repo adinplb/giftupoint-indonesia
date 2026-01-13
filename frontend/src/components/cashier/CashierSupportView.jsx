@@ -3,14 +3,14 @@ import { MessageCircle, Mail, Phone, ExternalLink } from 'lucide-react';
 export default function CashierSupportView() {
   return (
     <div className="max-w-lg mx-auto animate-in fade-in duration-500">
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+      <div className="bg-white rounded-3xl shadow-xl border-2 border-slate-100 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-br from-teal-500 to-emerald-600 p-6 text-center">
+        <div className="bg-gradient-to-br from-brand-purple to-purple-700 p-6 text-center">
           <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <MessageCircle className="w-8 h-8 text-white" />
           </div>
           <h2 className="text-xl font-black text-white">Support Center</h2>
-          <p className="text-teal-100 text-sm mt-1">Kami siap membantu Anda</p>
+          <p className="text-purple-100 text-sm mt-1">Kami siap membantu Anda</p>
         </div>
 
         {/* Support Options */}
@@ -20,7 +20,7 @@ export default function CashierSupportView() {
             href="https://wa.me/6281234567890"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-4 p-4 bg-green-50 rounded-2xl border border-green-100 hover:bg-green-100 transition-all group"
+            className="flex items-center gap-4 p-4 bg-green-50 rounded-2xl border-2 border-green-100 hover:bg-green-100 transition-all group"
           >
             <div className="w-12 h-12 bg-green-500 rounded-xl flex items-center justify-center flex-shrink-0">
               <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -36,15 +36,15 @@ export default function CashierSupportView() {
 
           {/* Email Support */}
           <a
-            href="mailto:support@giftupoint.com"
-            className="flex items-center gap-4 p-4 bg-blue-50 rounded-2xl border border-blue-100 hover:bg-blue-100 transition-all group"
+            href="mailto:nexaops.app@gmail.com"
+            className="flex items-center gap-4 p-4 bg-blue-50 rounded-2xl border-2 border-blue-100 hover:bg-blue-100 transition-all group"
           >
             <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0">
               <Mail className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
               <p className="font-bold text-slate-800">Email Support</p>
-              <p className="text-sm text-slate-500">support@giftupoint.com</p>
+              <p className="text-sm text-slate-500">nexaops.app@gmail.com</p>
             </div>
             <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" />
           </a>
@@ -52,16 +52,16 @@ export default function CashierSupportView() {
           {/* Phone Support */}
           <a
             href="tel:+6281234567890"
-            className="flex items-center gap-4 p-4 bg-purple-50 rounded-2xl border border-purple-100 hover:bg-purple-100 transition-all group"
+            className="flex items-center gap-4 p-4 bg-brand-purple/10 rounded-2xl border-2 border-brand-purple/20 hover:bg-brand-purple/20 transition-all group"
           >
-            <div className="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+            <div className="w-12 h-12 bg-brand-purple rounded-xl flex items-center justify-center flex-shrink-0">
               <Phone className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
               <p className="font-bold text-slate-800">Call Support</p>
               <p className="text-sm text-slate-500">+62 812-3456-7890</p>
             </div>
-            <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-purple-600 transition-colors" />
+            <ExternalLink className="w-5 h-5 text-slate-400 group-hover:text-brand-purple transition-colors" />
           </a>
         </div>
 
@@ -69,7 +69,7 @@ export default function CashierSupportView() {
         <div className="p-6 bg-slate-50 border-t border-slate-100">
           <div className="text-center">
             <p className="text-sm text-slate-500 mb-2">Punya pertanyaan umum?</p>
-            <button className="text-teal-600 font-bold text-sm hover:text-teal-700 transition-colors">
+            <button className="text-brand-purple font-bold text-sm hover:text-brand-purple/80 transition-colors">
               Lihat FAQ →
             </button>
           </div>

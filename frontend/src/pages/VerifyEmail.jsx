@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { registrationAPI } from '../services/api';
+import { Gift, Check, X, AlertTriangle, Loader2, ArrowLeft } from 'lucide-react';
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -31,92 +32,116 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50 to-slate-100 px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="bg-white p-10 rounded-3xl shadow-2xl border border-slate-100 text-center">
-          {/* Logo */}
-          <div className="mb-8">
-            <h1 className="text-4xl font-black text-slate-800 mb-2">
-              🎁 GiftuPoint
-            </h1>
-          </div>
-
+        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
           {status === 'verifying' && (
-            <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4 animate-pulse">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
+            <>
+              {/* Header */}
+              <div className="bg-purple-50 p-8 text-center border-b border-purple-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <div className="bg-brand-purple p-1.5 rounded-lg">
+                    <Gift className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+                </div>
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4 animate-pulse">
+                  <Loader2 className="h-8 w-8 text-brand-purple animate-spin" />
+                </div>
+                <h2 className="text-xl font-black text-slate-800">Memverifikasi Email...</h2>
               </div>
-              <h2 className="text-2xl font-black text-slate-800 mb-2">Memverifikasi Email...</h2>
-              <p className="text-slate-500 text-sm">Mohon tunggu sebentar</p>
-            </div>
+              <div className="p-6 text-center">
+                <p className="text-slate-500 text-sm">Mohon tunggu sebentar</p>
+              </div>
+            </>
           )}
 
           {status === 'success' && (
-            <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
+            <>
+              {/* Success Header */}
+              <div className="bg-purple-50 p-8 text-center border-b border-purple-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
+                </div>
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4">
+                  <Check className="h-8 w-8 text-brand-purple" />
+                </div>
+                <h2 className="text-xl font-black text-slate-800">Email Terverifikasi! 🎉</h2>
               </div>
-              <h2 className="text-2xl font-black text-slate-800 mb-2">Email Terverifikasi! 🎉</h2>
-              <p className="text-slate-500 text-sm mb-6">{message}</p>
-              <Link
-                to="/login"
-                className="inline-block w-full bg-emerald-600 text-white font-bold py-4 rounded-xl hover:bg-emerald-700 transition-all"
-              >
-                Login Sekarang
-              </Link>
-            </div>
+              <div className="p-6">
+                <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-center">
+                  <p className="text-sm text-slate-600">{message}</p>
+                </div>
+                <Link
+                  to="/login"
+                  className="block w-full bg-brand-purple text-white font-bold py-4 rounded-xl hover:bg-[#7C3AED] transition-all text-center text-sm"
+                >
+                  Login Sekarang
+                </Link>
+                <div className="mt-4 text-center">
+                  <Link to="/" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-purple transition-colors">
+                    <ArrowLeft className="h-4 w-4" />
+                    Kembali ke Beranda
+                  </Link>
+                </div>
+              </div>
+            </>
           )}
 
           {status === 'error' && (
-            <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+            <>
+              {/* Error Header */}
+              <div className="bg-red-50 p-8 text-center border-b border-red-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
+                </div>
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-2xl mb-4">
+                  <X className="h-8 w-8 text-red-600" />
+                </div>
+                <h2 className="text-xl font-black text-slate-800">Verifikasi Gagal</h2>
               </div>
-              <h2 className="text-2xl font-black text-slate-800 mb-2">Verifikasi Gagal</h2>
-              <p className="text-slate-500 text-sm mb-6">{message}</p>
-              <div className="space-y-3">
+              <div className="p-6">
+                <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-center">
+                  <p className="text-sm text-slate-600">{message}</p>
+                </div>
                 <Link
                   to="/login"
-                  className="inline-block w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all"
+                  className="block w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all text-center text-sm mb-3"
                 >
                   Ke Halaman Login
                 </Link>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-400 text-center">
                   Butuh link baru? Login dengan email Anda untuk kirim ulang.
                 </p>
               </div>
-            </div>
+            </>
           )}
 
           {status === 'no-token' && (
-            <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+            <>
+              {/* Warning Header */}
+              <div className="bg-amber-50 p-8 text-center border-b border-amber-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
+                </div>
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-2xl mb-4">
+                  <AlertTriangle className="h-8 w-8 text-amber-600" />
+                </div>
+                <h2 className="text-xl font-black text-slate-800">Link Tidak Valid</h2>
               </div>
-              <h2 className="text-2xl font-black text-slate-800 mb-2">Link Tidak Valid</h2>
-              <p className="text-slate-500 text-sm mb-6">{message}</p>
-              <Link
-                to="/login"
-                className="inline-block w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all"
-              >
-                Ke Halaman Login
-              </Link>
-            </div>
+              <div className="p-6">
+                <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-center">
+                  <p className="text-sm text-slate-600">{message}</p>
+                </div>
+                <Link
+                  to="/login"
+                  className="block w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition-all text-center text-sm"
+                >
+                  Ke Halaman Login
+                </Link>
+              </div>
+            </>
           )}
-
-          <div className="mt-6">
-            <Link to="/" className="text-sm text-slate-600 hover:text-emerald-600 transition-colors">
-              ← Kembali ke Beranda
-            </Link>
-          </div>
         </div>
       </div>
     </div>

@@ -2,16 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --brand-purple: #8B5CF6;
+  --brand-teal: #5EEAD4;
+  --dark-navy: #0F172A;
+  --dark: #1e1e1e;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: "SF Pro", -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: #ffffff;
 }
 
 /* Headings use Plus Jakarta Sans */
@@ -20,10 +34,58 @@ h1, h2, h3, h4, h5, h6,
   font-family: "Plus Jakarta Sans", sans-serif;
 }
 
+/* Serif elegant font */
+.font-serif-elegant {
+  font-family: 'Playfair Display', serif;
+}
+
 /* Ensure numbers use SF Pro */
 .font-body,
 .tabular-nums {
   font-family: "SF Pro", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+/* Brand color utilities */
+.text-brand-purple { color: var(--brand-purple); }
+.bg-brand-purple { background-color: var(--brand-purple); }
+.text-brand-teal { color: var(--brand-teal); }
+.bg-brand-teal { background-color: var(--brand-teal); }
+.border-brand-purple { border-color: var(--brand-purple); }
+.border-brand-teal { border-color: var(--brand-teal); }
+
+/* Custom range input */
+input[type='range'] {
+  -webkit-appearance: none;
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 99px;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  background: #8B5CF6;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* Mint underline effect */
+.mint-underline {
+  position: relative;
+  display: inline-block;
+}
+.mint-underline::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  background-color: var(--brand-teal);
+  z-index: -1;
+  opacity: 0.6;
 }
 
 code {
@@ -45,4 +107,14 @@ code {
 
 .animate-slide-in {
   animation: slide-in 0.3s ease-out;
+}
+
+/* Sticker float animation */
+@keyframes sticker-float {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+.animate-sticker { 
+  animation: sticker-float 4s ease-in-out infinite; 
 }

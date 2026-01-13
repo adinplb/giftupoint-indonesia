@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet } from 'lucide-react';
 
 // Period options
 const PERIOD_OPTIONS = [
@@ -98,20 +98,27 @@ export default function PerformanceView({ stats, transactions = [] }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon;
+          // Map colors for v2.0 design
+          const colorMap = {
+            'bg-blue-500': { bg: 'bg-blue-50', icon: 'text-blue-500' },
+            'bg-green-500': { bg: 'bg-green-50', icon: 'text-green-500' },
+            'bg-purple-500': { bg: 'bg-orange-50', icon: 'text-orange-500' },
+            'bg-pink-500': { bg: 'bg-purple-50', icon: 'text-brand-purple' },
+          };
+          const colors = colorMap[stat.color] || { bg: 'bg-slate-50', icon: 'text-slate-500' };
+          
           return (
             <div
               key={index}
-              className="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]"
+              className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
             >
-              <div className="flex items-center justify-between mb-4">
-                <div className={`${stat.color} p-3 rounded-2xl shadow-lg`}>
-                  <Icon className="w-6 h-6 text-white" />
-                </div>
+              <div className={`w-10 h-10 ${colors.bg} rounded-xl flex items-center justify-center mb-4`}>
+                <Icon className={`w-5 h-5 ${colors.icon}`} />
               </div>
-              <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
                 {stat.name}
               </p>
-              <p className="text-3xl font-black text-slate-800 mt-2">
+              <p className="text-3xl font-black text-slate-800">
                 {stat.value.toLocaleString('id-ID')}
               </p>
             </div>
@@ -120,50 +127,34 @@ export default function PerformanceView({ stats, transactions = [] }) {
       </div>
 
       {/* Transaction Trend Chart */}
-      <div className="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-          <div>
-            <h3 className="text-2xl font-black text-slate-800">Transaction Trend</h3>
-            <p className="text-sm text-slate-500 mt-1">
-              Data kunjungan pelanggan {period} hari terakhir
-            </p>
+      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+          <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-lg">
+            <button className="px-4 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-slate-800">
+              Transaksi
+            </button>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Period Selector */}
-            <div className="flex bg-slate-100 rounded-full p-1">
-              {PERIOD_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => setPeriod(opt.value)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                    period === opt.value
-                      ? 'bg-white text-slate-800 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            {/* Trend Indicator */}
-            <div className="bg-emerald-50 px-4 py-2 rounded-full border border-emerald-100 flex items-center gap-2">
-              {summaryMetrics.trend === 'up' ? (
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
-              ) : (
-                <TrendingDown className="w-4 h-4 text-red-600" />
-              )}
-              <span className={`text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-emerald-600' : 'text-red-600'}`}>
-                {summaryMetrics.trendPercent}%
-              </span>
-            </div>
+          <div className="flex items-center gap-2 p-1 border border-slate-200 rounded-lg">
+            {PERIOD_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setPeriod(opt.value)}
+                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                  period === opt.value
+                    ? 'bg-slate-800 text-white'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Bar Chart */}
         <div className="flex items-end justify-between gap-1 pt-4 overflow-x-auto" style={{ height: '200px' }}>
           {chartData.map((data, i) => {
-            const heightPx = maxCount > 0 ? (data.count / maxCount) * 160 : 0; // 160px max height for bars
-            // Show label every N items based on period
+            const heightPx = maxCount > 0 ? (data.count / maxCount) * 160 : 0;
             const labelInterval = period <= 7 ? 1 : period <= 14 ? 2 : 5;
             const showLabel = i % labelInterval === 0 || i === chartData.length - 1;
             
@@ -175,7 +166,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
               >
                 <div className="relative group w-full flex justify-center items-end" style={{ height: '160px' }}>
                   <div
-                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-t-lg transition-all duration-500 hover:from-emerald-400 hover:to-emerald-300 cursor-pointer shadow-md`}
+                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} bg-brand-teal rounded-t-lg transition-all duration-500 hover:opacity-80 cursor-pointer`}
                     style={{ height: `${Math.max(heightPx, 4)}px` }}
                   >
                     {/* Tooltip */}
@@ -193,92 +184,75 @@ export default function PerformanceView({ stats, transactions = [] }) {
         </div>
 
         {/* Summary Metrics */}
-        <div className="mt-8 grid grid-cols-2 gap-4">
-          <div className="p-4 bg-slate-50 rounded-2xl">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-              Total Volume
-            </p>
-            <p className="text-2xl font-black text-slate-800 mt-1">
-              {summaryMetrics.totalVolume}
-            </p>
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="p-4 border border-slate-100 rounded-xl">
+            <p className="text-[10px] font-bold uppercase text-slate-400">TOTAL VOLUME</p>
+            <p className="text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
+            <p className="text-xs text-slate-400 font-semibold">Last {period} days</p>
           </div>
-          <div className="p-4 bg-slate-50 rounded-2xl">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">
-              Rerata/Hari
-            </p>
-            <p className="text-2xl font-black text-slate-800 mt-1">
-              {summaryMetrics.avgPerDay}
+          <div className="p-4 border border-slate-100 rounded-xl">
+            <p className="text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
+            <p className="text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
+            <p className={`text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
+              {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}% from last period
             </p>
           </div>
         </div>
       </div>
 
       {/* Recent Transactions */}
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-        <div className="p-6 border-b border-slate-100 bg-slate-50/50">
-          <h3 className="text-xl font-black text-slate-800">Recent Transactions</h3>
-          <p className="text-sm text-slate-500 mt-1">
-            Aktivitas pelanggan terkini di toko Anda
-          </p>
+      <div className="bg-white rounded-[2rem] border-2 border-slate-100 shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-slate-100">
+          <h3 className="text-base font-black text-slate-800 uppercase tracking-wider">Recent Transactions</h3>
+          <p className="text-xs font-bold uppercase text-brand-teal tracking-wider">Aktivitas pelanggan terkini</p>
         </div>
 
         <div className="overflow-x-auto">
           {transactions && transactions.length > 0 ? (
             <>
-              <table className="w-full">
+              <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50/50 text-left border-b border-slate-100">
-                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                  <tr className="bg-slate-50">
+                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
                       Date
                     </th>
-                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
                       Customer
                     </th>
-                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
                       Amount
                     </th>
-                    <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
                       Points
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-slate-100">
                   {paginatedTransactions.map((tx, index) => (
                     <tr
                       key={tx.id || index}
-                      className="hover:bg-slate-50/80 transition-all"
+                      className="hover:bg-slate-50"
                     >
-                      <td className="px-6 py-4 text-sm text-slate-600">
+                      <td className="p-4 text-slate-500 font-semibold">
                         {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
                         })}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="p-4">
                         {tx.customer_name ? (
-                          <>
-                            <p className="font-bold text-slate-800 text-sm">
-                              {tx.customer_name}
-                            </p>
-                            <p className="text-xs text-slate-400">
-                              {tx.customer_whatsapp || '-'}
-                            </p>
-                          </>
+                          <p className="font-bold text-slate-800">{tx.customer_name}</p>
                         ) : (
-                          <p className="font-medium text-slate-400 text-sm italic">
-                            Deleted Customer
-                          </p>
+                          <p className="font-medium text-slate-400 italic">Deleted Customer</p>
                         )}
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="font-bold text-slate-800">
-                          Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
-                        </p>
+                      <td className="p-4 font-bold text-slate-800">
+                        Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100">
-                          +{tx.points_earned || 0} Poin
+                      <td className="p-4">
+                        <span className="font-bold text-brand-purple">
+                          +{tx.points_earned || 0} pts
                         </span>
                       </td>
                     </tr>
@@ -288,29 +262,24 @@ export default function PerformanceView({ stats, transactions = [] }) {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-slate-50/50">
-                  <p className="text-sm text-slate-500">
-                    Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, transactions.length)} of {transactions.length} transactions
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                      className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4 text-slate-600" />
-                    </button>
-                    <span className="px-4 py-2 text-sm font-semibold text-slate-700">
-                      {currentPage} / {totalPages}
-                    </span>
-                    <button
-                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                      disabled={currentPage === totalPages}
-                      className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4 text-slate-600" />
-                    </button>
-                  </div>
+                <div className="p-4 border-t border-slate-100 flex justify-between items-center">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-md hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-bold text-slate-500">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-md hover:bg-slate-100 disabled:opacity-50"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
               )}
             </>

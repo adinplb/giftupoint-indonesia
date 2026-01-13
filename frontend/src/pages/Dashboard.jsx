@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Store, Users, Receipt, Gift } from 'lucide-react';
+import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
-import AccessCodeWidget from '../components/AccessCodeWidget';
+import ConfirmationModal from '../components/ConfirmationModal';
 import OwnerSidebar from '../components/OwnerSidebar';
 import OwnerHeader from '../components/OwnerHeader';
 import OwnerBottomNav from '../components/OwnerBottomNav';
@@ -31,11 +31,18 @@ export default function Dashboard() {
   }
   const [currentView, setCurrentView] = useState('performance');
   const [showSupport, setShowSupport] = useState(false);
-  const [showAccount, setShowAccount] = useState(false);
+  const [accountView, setAccountView] = useState(null); // null | 'profile' | 'cashier' - determines which view to show in modal
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
   const [isSaving, setIsSaving] = useState(false);
   const toast = useToast();
+  
+  // Cashier Management state
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const refreshAccessCode = useAuthStore((state) => state.refreshAccessCode);
 
   const { data: stores } = useQuery({
     queryKey: ['stores'],
@@ -92,6 +99,31 @@ export default function Dashboard() {
     },
   ];
 
+  // Cashier Management handlers
+  const displayCode = showCode ? storeAccessCode : storeAccessCode?.replace(/./g, '•');
+  
+  const handleCopy = () => {
+    if (storeAccessCode) {
+      navigator.clipboard.writeText(storeAccessCode);
+      setCopied(true);
+      toast.success('Kode berhasil disalin!');
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleRefreshCode = async () => {
+    setIsRegenerating(true);
+    try {
+      await refreshAccessCode();
+      toast.success('Kode akses baru berhasil dibuat!');
+      setShowConfirmModal(false);
+    } catch (error) {
+      toast.error('Gagal membuat kode baru. Silakan coba lagi.');
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
+
   // Render current view
   const renderView = () => {
     switch (currentView) {
@@ -136,7 +168,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-[#F8FAFC]">
       {/* Sidebar - Desktop Only */}
       <OwnerSidebar
         currentView={currentView}
@@ -146,23 +178,18 @@ export default function Dashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col md:ml-[250px]">
         {/* Header */}
         <OwnerHeader
           businessName={businessName}
+          onOpenProfile={() => setAccountView('profile')}
+          onOpenCashierManagement={() => setAccountView('cashier')}
           onOpenSupport={() => setShowSupport(true)}
-          onOpenAccount={() => setShowAccount(true)}
+          onLogout={logout}
         />
 
         {/* Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
-          {/* Access Code Widget - Only for Owner */}
-          {user?.role === 'owner' && currentView === 'performance' && (
-            <div className="mb-8 animate-in fade-in duration-500">
-              <AccessCodeWidget storeId={stores?.[0]?.id || stores?.[0]?.store_id} />
-            </div>
-          )}
-
           {/* View Content */}
           <div className="animate-in fade-in duration-500">
             {renderView()}
@@ -180,9 +207,9 @@ export default function Dashboard() {
       {showSupport && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full my-8 animate-in zoom-in duration-300">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-teal-50 rounded-t-3xl">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-teal-600 text-white rounded-full flex items-center justify-center">
+                <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -202,14 +229,14 @@ export default function Dashboard() {
 
             <div className="p-6 md:p-8 space-y-6 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-6 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-2xl text-white">
+                <div className="p-6 bg-gradient-to-br from-brand-purple to-purple-600 rounded-2xl text-white">
                   <h4 className="font-bold text-lg mb-2">WhatsApp Support</h4>
-                  <p className="text-sm text-teal-50 mb-4">Hubungi tim support kami via WhatsApp untuk respon cepat</p>
+                  <p className="text-sm text-purple-100 mb-4">Hubungi tim support kami via WhatsApp untuk respon cepat</p>
                   <a
                     href="https://wa.me/6281234567890"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white text-teal-600 px-4 py-2 rounded-xl font-bold text-sm hover:bg-teal-50 transition-all"
+                    className="inline-flex items-center gap-2 bg-white text-brand-purple px-4 py-2 rounded-xl font-bold text-sm hover:bg-purple-50 transition-all"
                   >
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -222,7 +249,7 @@ export default function Dashboard() {
                   <h4 className="font-bold text-lg mb-2 text-slate-800">Email Support</h4>
                   <p className="text-sm text-slate-600 mb-4">Kirim email untuk pertanyaan detail</p>
                   <a
-                    href="mailto:support@giftupoint.com"
+                    href="mailto:nexaops.app@gmail.com"
                     className="inline-flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-sm hover:bg-slate-700 transition-all"
                   >
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -286,25 +313,26 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Account Modal */}
-      {showAccount && (
+      {/* Account Modal - Edit Profile */}
+      {accountView === 'profile' && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 animate-in zoom-in duration-300">
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-emerald-50 rounded-t-3xl">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-emerald-600 text-white rounded-full flex items-center justify-center">
+                <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-black text-slate-800">My Account</h3>
-                  <p className="text-xs text-slate-500">Kelola informasi akun Anda</p>
+                  <h3 className="font-black text-slate-800">Edit Profile</h3>
+                  <p className="text-xs text-slate-500">Update info akun Anda</p>
                 </div>
               </div>
               <button
                 onClick={() => {
-                  setShowAccount(false);
+                  setAccountView(null);
                   setIsEditingPhone(false);
                 }}
                 className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
@@ -330,7 +358,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-bold text-slate-800">{user?.email || '-'}</p>
                   {user?.email_verified && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">
+                    <span className="flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-brand-purple rounded-full text-[10px] font-bold">
                       <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                       </svg>
@@ -349,7 +377,7 @@ export default function Dashboard() {
                   {!isEditingPhone && (
                     <button
                       onClick={() => setIsEditingPhone(true)}
-                      className="text-xs text-emerald-600 font-bold hover:underline"
+                      className="text-xs text-brand-purple font-bold hover:underline"
                     >
                       Ubah
                     </button>
@@ -370,7 +398,7 @@ export default function Dashboard() {
                           setPhoneNumber(val);
                         }}
                         placeholder="812xxxxxxxx"
-                        className="w-full pl-14 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all font-bold"
+                        className="w-full pl-14 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple outline-none transition-all font-bold"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -399,7 +427,7 @@ export default function Dashboard() {
                           }
                         }}
                         disabled={isSaving}
-                        className="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all disabled:bg-gray-400"
+                        className="flex-1 bg-brand-purple text-white py-2 rounded-xl font-bold text-sm hover:bg-[#7C3AED] transition-all disabled:bg-gray-400"
                       >
                         {isSaving ? 'Menyimpan...' : 'Simpan'}
                       </button>
@@ -420,24 +448,117 @@ export default function Dashboard() {
                   </p>
                 )}
               </div>
-
-              {/* Logout Button */}
-              <button
-                onClick={() => {
-                  setShowAccount(false);
-                  logout();
-                }}
-                className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border border-red-200 transition-all font-bold mt-4"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                Log Out
-              </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Account Modal - Cashier Management */}
+      {accountView === 'cashier' && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-amber-50 rounded-t-3xl">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 bg-amber-500 text-white rounded-full flex items-center justify-center">
+                  <Key className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-black text-slate-800">Cashier Management</h3>
+                  <p className="text-xs text-slate-500">Kelola kode akses kasir</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setAccountView(null)}
+                className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {storeAccessCode ? (
+                <>
+                  {/* Access Code Display */}
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                      Kode Akses Kasir
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 font-mono text-lg tracking-widest text-slate-800 font-bold text-center">
+                        {displayCode}
+                      </div>
+                      <button
+                        onClick={() => setShowCode(!showCode)}
+                        className="p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all"
+                        title={showCode ? 'Sembunyikan kode' : 'Tampilkan kode'}
+                      >
+                        {showCode ? (
+                          <EyeOff className="w-5 h-5 text-slate-500" />
+                        ) : (
+                          <Eye className="w-5 h-5 text-slate-500" />
+                        )}
+                      </button>
+                      <button
+                        onClick={handleCopy}
+                        className={`p-3 rounded-xl border transition-all ${
+                          copied 
+                            ? 'bg-green-50 border-green-200 text-green-600' 
+                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-500'
+                        }`}
+                        title="Salin kode"
+                      >
+                        <Copy className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Instructions */}
+                  <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
+                    <p className="text-sm text-blue-800 font-medium">
+                      💡 Bagikan kode ini ke kasir Anda untuk login ke sistem.
+                    </p>
+                  </div>
+
+                  {/* Regenerate Button */}
+                  <button
+                    onClick={() => setShowConfirmModal(true)}
+                    disabled={isRegenerating}
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl border border-amber-200 transition-all font-bold text-sm disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${isRegenerating ? 'animate-spin' : ''}`} />
+                    {isRegenerating ? 'Membuat Kode Baru...' : 'Buat Kode Baru'}
+                  </button>
+
+                  <p className="text-xs text-slate-500 text-center">
+                    ⚠️ Membuat kode baru akan menonaktifkan kode lama
+                  </p>
+                </>
+              ) : (
+                <div className="text-center py-8">
+                  <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Key className="w-8 h-8 text-slate-400" />
+                  </div>
+                  <p className="text-slate-600 font-bold">Tidak ada kode akses</p>
+                  <p className="text-slate-400 text-sm mt-1">Buat toko terlebih dahulu untuk mendapatkan kode akses kasir</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal for Regenerating Access Code */}
+      <ConfirmationModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={handleRefreshCode}
+        title="Buat Kode Akses Baru?"
+        message="Kode akses lama akan dinonaktifkan dan semua kasir perlu memasukkan kode baru untuk login. Lanjutkan?"
+        confirmText={isRegenerating ? 'Memproses...' : 'Ya, Buat Baru'}
+        cancelText="Batal"
+        isLoading={isRegenerating}
+      />
     </div>
   );
 }

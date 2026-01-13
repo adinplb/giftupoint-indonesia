@@ -1,342 +1,214 @@
-# GiftuPoint - Docker Swarm Deployment Guide
-
-**Platform**: Ubuntu Server 24.04 LTS
-**Deployment**: Docker Swarm
-**Load Balancer**: Traefik v3
-**Database**: MongoDB (self-hosted)
-**Registry**: GitLab Container Registry
-**CI/CD**: GitLab CI/CD
-**Status**: Production-Ready
-
----
-
-## Table of Contents
-1. [Overview](#overview)
-2. [Server Requirements](#server-requirements)
-3. [Initial Server Setup](#initial-server-setup)
-4. [Docker Swarm Setup](#docker-swarm-setup)
-5. [GitLab CI/CD Setup](#gitlab-cicd-setup)
-6. [Deployment](#deployment)
-7. [SSL & Domain Setup](#ssl--domain-setup)
-8. [Monitoring & Logs](#monitoring--logs)
-9. [Backup & Recovery](#backup--recovery)
-10. [Scaling](#scaling)
-11. [Troubleshooting](#troubleshooting)
-
----
+# GiftuPoint - Multi-Environment Deployment Guide
 
 ## Overview
 
-### Architecture
+GiftuPoint supports 3 deployment environments:
+
+| Environment | Branch | Domain | API Domain |
+|-------------|--------|--------|------------|
+| **Production** | `master` | giftupoint.com | api.giftupoint.com |
+| **Development** | `development` | dev.giftupoint.com | api.dev.giftupoint.com |
+| **Demo** | `demo` | demo.giftupoint.com | api.demo.giftupoint.com |
+
+## Prerequisites
+
+### Server Setup
+- Ubuntu Server 24.04 LTS
+- Docker + Docker Swarm initialized
+- Traefik running with Let's Encrypt
+
+### DNS Configuration
+Add the following DNS records (A records pointing to your server IP):
 
 ```
-                    Internet
-                        │
-                        ▼
-              ┌─────────────────┐
-              │   Traefik v3    │  ← Reverse Proxy + SSL
-              │   (Port 80/443) │
-              └────────┬────────┘
-                       │
-         ┌─────────────┼─────────────┐
-         │             │             │
-         ▼             ▼             ▼
-   ┌──────────┐  ┌──────────┐  ┌──────────┐
-   │ Frontend │  │ Backend  │  │ Backend  │
-   │  (Nginx) │  │ (FastAPI)│  │ (FastAPI)│
-   │ Replica 1│  │ Replica 1│  │ Replica 2│
-   └──────────┘  └────┬─────┘  └────┬─────┘
-                      │             │
-                      └──────┬──────┘
-                             │
-                      ┌──────▼──────┐
-                      │   MongoDB   │
-                      │  (Primary)  │
-                      └─────────────┘
+giftupoint.com          → YOUR_SERVER_IP
+api.giftupoint.com      → YOUR_SERVER_IP
+dev.giftupoint.com      → YOUR_SERVER_IP
+api.dev.giftupoint.com  → YOUR_SERVER_IP
+demo.giftupoint.com     → YOUR_SERVER_IP
+api.demo.giftupoint.com → YOUR_SERVER_IP
 ```
 
-### Why Docker Swarm?
+### GitLab Runner
+Ensure GitLab Runner is installed with `docker` tag.
 
-| Aspect | Kubernetes | Docker Swarm | Winner |
-|--------|------------|--------------|--------|
-| **Complexity** | High | Low | 🏆 Swarm |
-| **Learning Curve** | Steep | Gentle | 🏆 Swarm |
-| **Resource Usage** | Heavy | Light | 🏆 Swarm |
-| **Small Teams** | Overkill | Perfect | 🏆 Swarm |
-| **Built-in** | No | Docker native | 🏆 Swarm |
-| **Cost** | $$$$ | $ | 🏆 Swarm |
+## Branching Strategy
 
-**Perfect for GiftuPoint because:**
-- ✅ Simple single-server or multi-node deployment
-- ✅ Zero additional tooling required
-- ✅ Built-in service discovery and load balancing
-- ✅ Rolling updates with zero downtime
-- ✅ Easy to understand and maintain
-
----
-
-## Server Requirements
-
-```yaml
-CPU: 4 cores
-RAM: 8 GB
-Storage: 60 GB SSD
-OS: Ubuntu Server 24.04 LTS
-Network: 1 Gbps
+```
+master (production)
+├── development
+└── demo
 ```
 
----
+### Workflow
+1. **Feature Development**: Create feature branches from `development`
+2. **Testing**: Merge to `development` → auto-build, manual deploy to dev.giftupoint.com
+3. **Staging/Demo**: Merge to `demo` → deploy to demo.giftupoint.com
+4. **Production**: Merge to `master` → deploy to giftupoint.com
 
-## Initial Server Setup
-
-### Step 1: Connect to Server
+## Git Branch Setup
 
 ```bash
-ssh root@your-server-ip
+# Create development branch
+git checkout master
+git checkout -b development
+git push -u origin development
+
+# Create demo branch
+git checkout master
+git checkout -b demo
+git push -u origin demo
 ```
 
-### Step 2: Update System
+## Stack Files
+
+| Environment | Stack File | Stack Name |
+|-------------|------------|------------|
+| Production | `docker-stack.yml` | `giftupoint` |
+| Development | `docker-stack.dev.yml` | `giftupoint-dev` |
+| Demo | `docker-stack.demo.yml` | `giftupoint-demo` |
+
+## Manual Deployment
+
+### First-time Deployment
 
 ```bash
-apt update && apt upgrade -y
-```
+# SSH to server
+ssh user@giftu-srv
 
-### Step 3: Install GitLab Runner
-
-GitLab Runner will be used for CI/CD deployments:
-
-```bash
-# Install GitLab Runner
-curl -L --output /tmp/gitlab-runner.deb https://packages.gitlab.com/runner/gitlab-runner/packages/ubuntu/noble/gitlab-runner_17.7.0-1_amd64.deb/download.deb
-dpkg -i /tmp/gitlab-runner.deb
-
-# The gitlab-runner user is created automatically
-# Add to docker group (after Docker is installed)
-sudo usermod -aG docker gitlab-runner
-
-# Register the runner (get token from GitLab → Settings → CI/CD → Runners)
-gitlab-runner register \
-  --url https://gitlab.com \
-  --token YOUR_RUNNER_TOKEN \
-  --executor shell \
-  --description "docker" \
-  --tag-list "docker"
-
-# Create project directory for deployments
-sudo mkdir -p /home/gitlab-runner/giftupoint-indonesia
-sudo chown -R gitlab-runner:gitlab-runner /home/gitlab-runner/giftupoint-indonesia
-```
-
-### Step 4: Install Docker
-
-```bash
-# Install Docker
-curl -fsSL https://get.docker.com | sh
-
-# Add gitlab-runner to docker group
-sudo usermod -aG docker gitlab-runner
-
-# Start Docker
-sudo systemctl enable docker
-sudo systemctl start docker
-
-# Restart gitlab-runner to pick up group changes
-sudo systemctl restart gitlab-runner
-
-# Verify installation
-docker --version
-docker compose version
-```
-
----
-
-## Docker Swarm Setup
-
-### Step 1: Initialize Swarm
-
-```bash
-# Initialize swarm (single node)
-docker swarm init
-```
-
-### Step 2: Create Networks
-
-```bash
-# Create external network for Traefik
-docker network create --driver=overlay --attachable traefik-public
-```
-
-### Step 3: Clone Repository
-
-```bash
-# Clone to gitlab-runner home directory (for CI/CD access)
-cd /home/gitlab-runner
-sudo -u gitlab-runner git clone https://gitlab.com/giftu/giftupoint-indonesia.git
-cd giftupoint-indonesia
-```
-
-### Step 4: Create Environment File
-
-```bash
-# Create .env file
-cp .env.twilio.example .env
-
-# Edit file
-vi .env 
-export $(cat .env | grep -v '^#' | xargs)
-
-# Secure the file
-chmod 600 .env
-```
-
----
-
-## GitLab CI/CD Setup
-
-### Container Registry
-
-Images are stored in GitLab Container Registry:
-```
-registry.gitlab.com/giftu/giftupoint-indonesia/backend:latest
-registry.gitlab.com/giftu/giftupoint-indonesia/frontend:latest
-```
-
-### Pipeline Stages
-
-The CI/CD pipeline (`.gitlab-ci.yml`) has 3 stages:
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│    BUILD    │ ──▶ │    TEST     │ ──▶ │   DEPLOY    │
-│             │     │             │     │             │
-│ - backend   │     │ - pytest    │     │ - staging   │
-│ - frontend  │     │ - lint      │     │ - production│
-└─────────────┘     └─────────────┘     └─────────────┘
-```
-
-### GitLab CI/CD Variables
-
-With shell executor, CI/CD runs directly on the production server using the `gitlab-runner` user.
-
-**Predefined variables (automatic):**
-| Variable | Description |
-|----------|-------------|
-| `CI_REGISTRY` | `registry.gitlab.com` |
-| `CI_REGISTRY_USER` | GitLab CI token username |
-| `CI_REGISTRY_PASSWORD` | GitLab CI token password |
-| `CI_REGISTRY_IMAGE` | `registry.gitlab.com/giftu/giftupoint-indonesia` |
-| `CI_JOB_TOKEN` | Token for git clone during deployment |
-
-### Trigger Pipeline
-
-Push to `master` branch triggers:
-- **Backend changes** → Build backend image
-- **Frontend changes** → Build frontend image
-- **Manual** → Deploy to production
-
----
-
-## Deployment
-
-### Deploy Stack (First Time Only)
-
-```bash
-# Login to GitLab registry
+# Login to registry
 docker login registry.gitlab.com
 
-# Load environment variables
-export $(cat .env | grep -v '^#' | xargs)
-
-# Deploy the stack
+# Deploy all environments
 docker stack deploy -c docker-stack.yml giftupoint
-
-# Verify deployment
-docker stack services giftupoint
-docker service ls
+docker stack deploy -c docker-stack.dev.yml giftupoint-dev
+docker stack deploy -c docker-stack.demo.yml giftupoint-demo
 ```
 
-### Step 3: Verify Logs
+### Update Services
 
 ```bash
-# Check backend logs
-docker service logs giftupoint_backend
+# Production
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/backend:latest giftupoint_backend
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/frontend:latest giftupoint_frontend
 
-# Check frontend logs
-docker service logs giftupoint_frontend
+# Development
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/backend:dev giftupoint-dev_backend
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/frontend:dev giftupoint-dev_frontend
 
-# Check MongoDB logs
-docker service logs giftupoint_mongodb
-
-# Check Traefik logs
-docker service logs giftupoint_traefik
+# Demo
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/backend:demo giftupoint-demo_backend
+docker service update --force --image registry.gitlab.com/giftu/giftupoint-indonesia/frontend:demo giftupoint-demo_frontend
 ```
 
----
+## CI/CD Pipeline
 
-## SSL & Domain Setup
+### Triggers
 
-### Step 1: Configure DNS
+| Branch | Build Job | Deploy Job |
+|--------|-----------|------------|
+| `master` | `build-backend-prod`, `build-frontend-prod` | `deploy-production` (manual) |
+| `development` | `build-backend-dev`, `build-frontend-dev` | `deploy-development` (manual) |
+| `demo` | `build-backend-demo`, `build-frontend-demo` | `deploy-demo` (manual) |
 
-Add these DNS records to your domain:
+### Image Tags
 
-```
-Type    Name                    Value
-A       console                 172.93.186.131
-A       api                     172.93.186.131
-A       traefik                 172.93.186.131
-```
+| Environment | Backend Tag | Frontend Tag |
+|-------------|-------------|--------------|
+| Production | `:latest`, `:SHA` | `:latest`, `:SHA` |
+| Development | `:dev`, `:dev-SHA` | `:dev`, `:dev-SHA` |
+| Demo | `:demo`, `:demo-SHA` | `:demo`, `:demo-SHA` |
 
-**Giftu Domain:**
-- `giftupoint.com` → Frontend
-- `api.giftupoint.com` → Backend API
-- `traefik.giftupoint.com` → Traefik Dashboard
+## Environment Variables
 
-### Step 2: Redeploy
+Each environment has its own `.env` file or GitLab CI/CD variables:
 
+### Required Variables
 ```bash
-docker stack deploy -c docker-stack.yml giftupoint
+# Security
+SECRET_KEY=your-secret-key
+
+# MongoDB
+MONGO_ROOT_USERNAME=admin
+MONGO_ROOT_PASSWORD=your-mongo-password
+
+# Twilio WhatsApp
+TWILIO_ACCOUNT_SID=your-account-sid
+TWILIO_AUTH_TOKEN=your-auth-token
+TWILIO_WHATSAPP_NUMBER=whatsapp:+14155238886
 ```
 
-SSL certificates will be automatically obtained from Let's Encrypt.
+### Environment-Specific
+| Variable | Production | Development | Demo |
+|----------|------------|-------------|------|
+| `ENVIRONMENT` | production | development | demo |
+| `DEBUG` | False | True | False |
+| `MONGODB_DATABASE` | giftupoint | giftupoint_dev | giftupoint_demo |
+| `ALLOWED_ORIGINS` | https://giftupoint.com | https://dev.giftupoint.com | https://demo.giftupoint.com |
 
----
+## Monitoring
 
-## Monitoring & Logs
-
-### View Service Status
-
+### Check Service Status
 ```bash
-# List all services
-docker service ls
+# All stacks
+docker stack ls
 
-# Inspect a service
-docker service inspect giftupoint_backend
+# Production services
+docker service ls | grep giftupoint_
 
-# View replicas
-docker service ps giftupoint_backend
+# Development services
+docker service ls | grep giftupoint-dev_
 
-# Logs all services
+# Demo services
+docker service ls | grep giftupoint-demo_
+```
+
+### View Logs
+```bash
+# Production backend
 docker service logs -f giftupoint_backend
-docker service logs -f giftupoint_frontend
-docker service logs -f giftupoint_mongodb
+
+# Development backend
+docker service logs -f giftupoint-dev_backend
+
+# Demo backend
+docker service logs -f giftupoint-demo_backend
 ```
 
-### Traefik Dashboard
+## Database Isolation
 
-Access at: `https://traefik.giftupoint.com`
+Each environment has its own MongoDB instance:
+- **Production**: `mongodb://mongodb:27017/giftupoint`
+- **Development**: `mongodb://mongodb-dev:27017/giftupoint_dev`
+- **Demo**: `mongodb://mongodb-demo:27017/giftupoint_demo`
 
----
+## Traefik Router Names
 
-## Endpoints
+Each environment uses unique Traefik router names to avoid conflicts:
 
-| Service | URL |
-|---------|-----|
-| Frontend | https://giftupoint.com |
-| API | https://api.giftupoint.com |
-| API Docs | https://api.giftupoint.com/docs |
-| Traefik Dashboard | https://traefik.giftupoint.com |
-| Health Check | https://api.giftupoint.com/health |
+| Service | Router Name |
+|---------|-------------|
+| Production Backend | `giftupoint-backend` |
+| Production Frontend | `giftupoint-frontend` |
+| Dev Backend | `giftupoint-dev-backend` |
+| Dev Frontend | `giftupoint-dev-frontend` |
+| Demo Backend | `giftupoint-demo-backend` |
+| Demo Frontend | `giftupoint-demo-frontend` |
 
----
+## Rollback
 
-**Need help?** Check the logs first, then open an issue on GitLab.
+```bash
+# Rollback to previous version (production example)
+docker service update --rollback giftupoint_backend
+docker service update --rollback giftupoint_frontend
+```
+
+## Clean Up
+
+```bash
+# Remove a stack completely
+docker stack rm giftupoint-dev
+
+# Prune unused resources
+docker system prune -af
+```

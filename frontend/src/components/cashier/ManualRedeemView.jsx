@@ -1,16 +1,16 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 10;
 
 const getTierBadge = (tier) => {
-  switch (tier) {
+  switch (tier?.toUpperCase()) {
+    case 'PLATINUM':
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-800 border border-violet-200">💎 Platinum</span>;
     case 'GOLD':
-      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">🏆 Gold</span>;
-    case 'SILVER':
-      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">⭐ Silver</span>;
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">🏆 Gold</span>;
     default:
-      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800">🥉 Bronze</span>;
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">🥉 Bronze</span>;
   }
 };
 
@@ -36,29 +36,23 @@ function ActionDropdown({ customer, onEdit, onNotification, onDeactivate, openUp
         className="p-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-all"
         title="More Actions"
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-          <path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-        </svg>
+        <MoreVertical className="w-4 h-4" />
       </button>
       
       {isOpen && (
-        <div className={`absolute right-0 w-44 bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-200 ${openUpward ? 'bottom-full mb-2' : 'mt-2'}`}>
+        <div className={`absolute right-0 w-44 bg-white rounded-xl shadow-xl border-2 border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-200 ${openUpward ? 'bottom-full mb-2' : 'mt-2'}`}>
           <button
             onClick={() => { onEdit(customer); setIsOpen(false); }}
             className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
           >
-            <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
+            <Edit3 className="w-4 h-4 text-slate-500" />
             Edit Customer
           </button>
           <button
             onClick={() => { onNotification(customer); setIsOpen(false); }}
             className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
           >
-            <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
+            <Bell className="w-4 h-4 text-brand-purple" />
             Send Promo
           </button>
           <div className="border-t border-slate-100 my-1"></div>
@@ -66,9 +60,7 @@ function ActionDropdown({ customer, onEdit, onNotification, onDeactivate, openUp
             onClick={() => { onDeactivate(customer); setIsOpen(false); }}
             className="w-full px-4 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
+            <Trash2 className="w-4 h-4" />
             Delete Member
           </button>
         </div>
@@ -87,18 +79,25 @@ export default function ManualRedeemView({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'bronze' | 'gold' | 'platinum'
 
   const filteredCustomers = useMemo(() => {
-    return customers.filter(customer =>
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.whatsapp.includes(searchTerm)
-    );
-  }, [customers, searchTerm]);
+    return customers.filter(customer => {
+      // Search filter
+      const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        customer.whatsapp.includes(searchTerm);
+      
+      // Tier filter
+      if (tierFilter === 'all') return matchesSearch;
+      const customerTier = customer.tier?.toUpperCase() || 'BRONZE';
+      return matchesSearch && customerTier === tierFilter.toUpperCase();
+    });
+  }, [customers, searchTerm, tierFilter]);
 
-  // Reset to page 1 when search term changes
+  // Reset to page 1 when search term or filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, tierFilter]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
   const paginatedCustomers = useMemo(() => {
@@ -106,35 +105,321 @@ export default function ManualRedeemView({
     return filteredCustomers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   }, [filteredCustomers, currentPage]);
 
+  // Calculate tier statistics
+  const tierStats = useMemo(() => {
+    const stats = {
+      total: customers.length,
+      bronze: 0,
+      gold: 0,
+      platinum: 0,
+    };
+    customers.forEach(c => {
+      const tier = c.tier?.toUpperCase();
+      if (tier === 'PLATINUM') stats.platinum++;
+      else if (tier === 'GOLD') stats.gold++;
+      else stats.bronze++;
+    });
+    return stats;
+  }, [customers]);
+
   return (
     <div className="max-w-7xl mx-auto animate-in fade-in duration-500">
-      {/* Search Header */}
+      {/* Header */}
       <div className="mb-6">
-        <div className="bg-white p-5 rounded-2xl shadow-lg border border-slate-100 flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Search by name or WhatsApp number..."
-              className="w-full pl-12 pr-6 py-3 bg-slate-50 rounded-xl border-2 border-transparent focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all font-semibold text-slate-800 placeholder:text-slate-400"
-            />
-            <div className="absolute left-4 top-1/2 -translate-y-1/2">
-              <svg className="w-5 h-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+        <h2 className="text-2xl font-black text-slate-800">Member List</h2>
+        <p className="text-slate-500 text-sm mt-1">Kelola dan lihat semua member terdaftar</p>
+      </div>
+
+      {/* Summary Boxes */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {/* Total Customers */}
+        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-purple-100 text-xs font-medium uppercase tracking-wide">Total Customer</p>
+              <p className="text-3xl font-black mt-1">{tierStats.total}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Users className="w-6 h-6" />
             </div>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 rounded-xl border border-emerald-100">
-            <svg className="w-5 h-5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
-            </svg>
-            <span className="text-sm font-black text-emerald-600">{filteredCustomers.length} Member</span>
+        </div>
+
+        {/* Bronze */}
+        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-orange-100 text-xs font-medium uppercase tracking-wide">Bronze</p>
+              <p className="text-3xl font-black mt-1">{tierStats.bronze}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Medal className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Gold */}
+        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-amber-100 text-xs font-medium uppercase tracking-wide">Gold</p>
+              <p className="text-3xl font-black mt-1">{tierStats.gold}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Award className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Platinum */}
+        <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-violet-100 text-xs font-medium uppercase tracking-wide">Platinum</p>
+              <p className="text-3xl font-black mt-1">{tierStats.platinum}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Crown className="w-6 h-6" />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Table */}
+      {/* Member List Table */}
+      {/* Mobile Search & Filter - Always Show */}
+      <div className="md:hidden mb-4 flex flex-col gap-3">
+        <div className="relative">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Search member..."
+            className="w-full pl-10 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all text-sm font-medium text-slate-800 placeholder:text-slate-400"
+          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="w-4 h-4 text-slate-400" />
+          <div className="flex gap-2 flex-1">
+            {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+              <button
+                key={tier}
+                onClick={() => setTierFilter(tier)}
+                className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold capitalize transition-all ${
+                  tierFilter === tier
+                    ? 'bg-brand-purple text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {tier === 'all' ? 'All' : tier}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Table Container - Always Show with Search/Filter */}
+      <div className="hidden md:block bg-white rounded-2xl shadow-lg border-2 border-slate-100 min-h-[400px]" style={{ overflow: 'visible' }}>
+        {/* Search & Filter Bar inside table - Always Show */}
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+          {/* Search - Left */}
+          <div className="relative w-64">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search member..."
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-lg border border-slate-200 focus:bg-white focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all text-sm font-medium text-slate-800 placeholder:text-slate-400"
+            />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          </div>
+          
+          {/* Filter - Right */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Filter:</span>
+            <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+              {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+                <button
+                  key={tier}
+                  onClick={() => setTierFilter(tier)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize transition-all ${
+                    tierFilter === tier
+                      ? 'bg-white text-brand-purple shadow-sm'
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  {tier === 'all' ? 'All' : tier}
+                </button>
+              ))}
+            </div>
+            <span className="ml-2 text-xs font-semibold text-slate-500">
+              {filteredCustomers.length} member{filteredCustomers.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+        </div>
+
+        {filteredCustomers.length > 0 ? (
+          <>
+            <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
+              <table className="w-full">
+                <thead className="bg-slate-50 border-b border-slate-200">
+                  <tr>
+                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Member
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Tier
+                    </th>
+                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Points
+                    </th>
+                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Visits
+                    </th>
+                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Last Visit
+                    </th>
+                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paginatedCustomers.map((customer, index) => {
+                    // Open upward only for the last 2 rows when there are more than 3 items
+                    const isLastRow = index === paginatedCustomers.length - 1;
+                    const isSecondLastRow = paginatedCustomers.length > 2 && index === paginatedCustomers.length - 2;
+                    const openUpward = paginatedCustomers.length > 3 && (isLastRow || isSecondLastRow);
+                    return (
+                    <tr key={customer.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-6 py-5 whitespace-nowrap">
+                        <div className="flex items-center gap-4">
+                          <div className="h-12 w-12 bg-[#0F172A] rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md">
+                            {customer.name.charAt(0)}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-800">{customer.name}</p>
+                            <p className="text-sm text-slate-500">{customer.whatsapp}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5 whitespace-nowrap">
+                        {getTierBadge(customer.tier)}
+                      </td>
+                      <td className="px-6 py-5 whitespace-nowrap text-center">
+                        <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-black bg-brand-purple/10 text-brand-purple border border-brand-purple/20">
+                          {customer.totalPoints}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5 whitespace-nowrap text-center">
+                        <span className="text-sm font-bold text-slate-700">{customer.totalVisits}x</span>
+                      </td>
+                      <td className="px-6 py-5 whitespace-nowrap">
+                        <span className="text-sm font-medium text-slate-600">{customer.lastVisit.split(' ')[0]}</span>
+                      </td>
+                      <td className="px-6 py-5 whitespace-nowrap">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => onOpenInputModal(customer)}
+                            className="p-2.5 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
+                            title="Add Points"
+                          >
+                            <Plus className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={() => onOpenRedeemModal(customer)}
+                            className="p-2.5 bg-brand-purple text-white rounded-lg hover:bg-brand-purple/90 transition-all shadow-sm"
+                            title="Redeem Reward"
+                          >
+                            <Check className="w-5 h-5" />
+                          </button>
+                          <ActionDropdown
+                            customer={customer}
+                            onEdit={onOpenEditModal}
+                            onNotification={onOpenNotificationModal}
+                            onDeactivate={onOpenDeactivateModal}
+                            openUpward={openUpward}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {/* Spacer for dropdown when few items */}
+              {paginatedCustomers.length <= 3 && (
+                <div className="h-32"></div>
+              )}
+            </div>
+
+            {/* Desktop Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
+                <p className="text-sm text-slate-600 font-medium">
+                  Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length} members
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-8 h-8 rounded-lg text-sm font-bold transition-all ${
+                          page === currentPage
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          /* Empty state inside table */
+          <div className="p-12 text-center">
+            <div className="h-16 w-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-black text-slate-400">No Members Found</h3>
+            <p className="text-slate-400 text-sm mt-2">
+              {searchTerm || tierFilter !== 'all'
+                ? `Tidak ada hasil untuk ${searchTerm ? `"${searchTerm}"` : ''}${searchTerm && tierFilter !== 'all' ? ' dengan ' : ''}${tierFilter !== 'all' ? `filter ${tierFilter}` : ''}`
+                : 'Belum ada member yang terdaftar. Tambahkan member baru di menu "New Member"'}
+            </p>
+            {(searchTerm || tierFilter !== 'all') && (
+              <button
+                onClick={() => { setSearchTerm(''); setTierFilter('all'); }}
+                className="mt-4 px-4 py-2 text-sm font-bold text-brand-purple hover:bg-brand-purple/10 rounded-lg transition-all"
+              >
+                Reset Filter
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Mobile View */}
       {filteredCustomers.length > 0 ? (
         <>
           {/* Mobile Card View */}
@@ -160,17 +445,17 @@ export default function ManualRedeemView({
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-3 gap-3 mb-4">
-                  <div className="bg-emerald-50 rounded-xl p-3 text-center">
-                    <p className="text-xs font-semibold text-emerald-600 mb-1">Points</p>
-                    <p className="text-xl font-black text-emerald-700">{customer.totalPoints}</p>
+                  <div className="bg-brand-purple/10 rounded-xl p-3 text-center">
+                    <p className="text-xs font-semibold text-brand-purple mb-1">Points</p>
+                    <p className="text-xl font-black text-brand-purple">{customer.totalPoints}</p>
                   </div>
                   <div className="bg-slate-50 rounded-xl p-3 text-center">
                     <p className="text-xs font-semibold text-slate-500 mb-1">Visits</p>
                     <p className="text-xl font-black text-slate-700">{customer.totalVisits}x</p>
                   </div>
-                  <div className="bg-blue-50 rounded-xl p-3 text-center">
-                    <p className="text-xs font-semibold text-blue-500 mb-1">Last Visit</p>
-                    <p className="text-sm font-bold text-blue-700">{customer.lastVisit.split(' ')[0]}</p>
+                  <div className="bg-brand-teal/10 rounded-xl p-3 text-center">
+                    <p className="text-xs font-semibold text-brand-teal mb-1">Last Visit</p>
+                    <p className="text-sm font-bold text-slate-700">{customer.lastVisit.split(' ')[0]}</p>
                   </div>
                 </div>
 
@@ -180,18 +465,14 @@ export default function ManualRedeemView({
                     onClick={() => onOpenInputModal(customer)}
                     className="flex-1 flex items-center justify-center gap-2 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm font-semibold"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M12 4v16m8-8H4" />
-                    </svg>
+                    <Plus className="w-4 h-4" />
                     Add Points
                   </button>
                   <button
                     onClick={() => onOpenRedeemModal(customer)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-all shadow-sm font-semibold"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-brand-purple text-white rounded-xl hover:bg-brand-purple/90 transition-all shadow-sm font-semibold"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                      <path d="M5 13l4 4L19 7" />
-                    </svg>
+                    <Check className="w-4 h-4" />
                     Redeem
                   </button>
                   <ActionDropdown
@@ -205,146 +486,6 @@ export default function ManualRedeemView({
               </div>
             );})}
           </div>
-
-          {/* Desktop Table View */}
-          <div className="hidden md:block bg-white rounded-2xl shadow-lg border border-slate-100 min-h-[400px]" style={{ overflow: 'visible' }}>
-          <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
-            <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
-                <tr>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Member
-                  </th>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Tier
-                  </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Points
-                  </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Visits
-                  </th>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Last Visit
-                  </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paginatedCustomers.map((customer, index) => {
-                  // Open upward only for the last 2 rows when there are more than 3 items
-                  const isLastRow = index === paginatedCustomers.length - 1;
-                  const isSecondLastRow = paginatedCustomers.length > 2 && index === paginatedCustomers.length - 2;
-                  const openUpward = paginatedCustomers.length > 3 && (isLastRow || isSecondLastRow);
-                  return (
-                  <tr key={customer.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-5 whitespace-nowrap">
-                      <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 bg-slate-900 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md">
-                          {customer.name.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-800">{customer.name}</p>
-                          <p className="text-sm text-slate-500">{customer.whatsapp}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap">
-                      {getTierBadge(customer.tier)}
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap text-center">
-                      <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {customer.totalPoints}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap text-center">
-                      <span className="text-sm font-bold text-slate-700">{customer.totalVisits}x</span>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap">
-                      <span className="text-sm font-medium text-slate-600">{customer.lastVisit.split(' ')[0]}</span>
-                    </td>
-                    <td className="px-6 py-5 whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() => onOpenInputModal(customer)}
-                          className="p-2.5 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
-                          title="Add Points"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                            <path d="M12 4v16m8-8H4" />
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => onOpenRedeemModal(customer)}
-                          className="p-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all shadow-sm"
-                          title="Redeem Reward"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                            <path d="M5 13l4 4L19 7" />
-                          </svg>
-                        </button>
-                        <ActionDropdown
-                          customer={customer}
-                          onEdit={onOpenEditModal}
-                          onNotification={onOpenNotificationModal}
-                          onDeactivate={onOpenDeactivateModal}
-                          openUpward={openUpward}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {/* Spacer for dropdown when few items */}
-            {paginatedCustomers.length <= 3 && (
-              <div className="h-32"></div>
-            )}
-          </div>
-
-          {/* Desktop Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
-              <p className="text-sm text-slate-600 font-medium">
-                Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} - {Math.min(currentPage * ITEMS_PER_PAGE, filteredCustomers.length)} of {filteredCustomers.length} members
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded-lg text-sm font-bold transition-all ${
-                        page === currentPage
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
 
           {/* Mobile Pagination */}
           {totalPages > 1 && (
@@ -377,7 +518,8 @@ export default function ManualRedeemView({
           )}
         </>
       ) : (
-        <div className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
+        /* Mobile Empty State */
+        <div className="md:hidden bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center">
           <div className="h-16 w-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -385,10 +527,18 @@ export default function ManualRedeemView({
           </div>
           <h3 className="text-xl font-black text-slate-400">No Members Found</h3>
           <p className="text-slate-400 text-sm mt-2">
-            {searchTerm
-              ? `Tidak ada hasil untuk "${searchTerm}"`
+            {searchTerm || tierFilter !== 'all'
+              ? `Tidak ada hasil untuk ${searchTerm ? `"${searchTerm}"` : ''}${searchTerm && tierFilter !== 'all' ? ' dengan ' : ''}${tierFilter !== 'all' ? `filter ${tierFilter}` : ''}`
               : 'Belum ada member yang terdaftar. Tambahkan member baru di menu "New Member"'}
           </p>
+          {(searchTerm || tierFilter !== 'all') && (
+            <button
+              onClick={() => { setSearchTerm(''); setTierFilter('all'); }}
+              className="mt-4 px-4 py-2 text-sm font-bold text-brand-purple hover:bg-brand-purple/10 rounded-lg transition-all"
+            >
+              Reset Filter
+            </button>
+          )}
         </div>
       )}
     </div>

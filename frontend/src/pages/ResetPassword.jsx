@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { authAPI } from '../services/api';
+import { Gift, Eye, EyeOff, Check, ArrowLeft } from 'lucide-react';
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -49,140 +50,137 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50 to-slate-100 px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="bg-white p-10 rounded-3xl shadow-2xl border border-slate-100">
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-black text-slate-800 mb-2">
-              🎁 GiftuPoint
-            </h1>
-            <h2 className="text-xl font-bold text-slate-600">Reset Password</h2>
-          </div>
-
+        <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
           {success ? (
-            // Success state
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-black text-slate-800 mb-2">Password Berhasil Diubah!</h3>
-              <p className="text-slate-500 text-sm mb-6">
-                Silakan login dengan password baru Anda.
-              </p>
-              <Link
-                to="/login"
-                className="inline-block w-full bg-slate-900 text-white font-bold py-4 rounded-xl hover:bg-slate-800 transition-all text-center"
-              >
-                Ke Halaman Login
-              </Link>
-            </div>
-          ) : (
-            // Form state
             <>
-              <p className="text-slate-500 text-sm text-center mb-6">
-                Masukkan password baru Anda di bawah ini.
-              </p>
-
-              <form onSubmit={handleSubmit} className="space-y-5">
-                {error && (
-                  <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100">
-                    {error}
-                  </div>
-                )}
-
-                {/* New Password */}
-                <div>
-                  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
-                    Password Baru <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full px-5 py-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
-                      placeholder="Minimal 6 karakter"
-                      required
-                      minLength={6}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      {showPassword ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                        </svg>
-                      ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
+              {/* Success Header */}
+              <div className="bg-purple-50 p-8 text-center border-b border-purple-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
                 </div>
-
-                {/* Confirm Password */}
-                <div>
-                  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
-                    Konfirmasi Password <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full px-5 py-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
-                      placeholder="Ulangi password baru"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    >
-                      {showConfirmPassword ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                        </svg>
-                      ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      )}
-                    </button>
-                  </div>
-                  {password && confirmPassword && password !== confirmPassword && (
-                    <p className="text-xs text-red-500 mt-1">Password tidak cocok</p>
-                  )}
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4">
+                  <Check className="h-8 w-8 text-brand-purple" />
                 </div>
-
-                <p className="text-xs text-slate-400">
-                  <span className="text-red-500">*</span> Wajib diisi
+                <h2 className="text-xl font-black text-slate-800">Password Berhasil Diubah!</h2>
+              </div>
+              <div className="p-6">
+                <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-center">
+                  <p className="text-sm text-slate-600">Silakan login dengan password baru Anda.</p>
+                </div>
+                <Link
+                  to="/login"
+                  className="block w-full bg-brand-purple text-white font-bold py-4 rounded-xl hover:bg-[#7C3AED] transition-all text-center text-sm"
+                >
+                  Ke Halaman Login
+                </Link>
+                <div className="mt-4 text-center">
+                  <Link to="/" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-purple transition-colors">
+                    <ArrowLeft className="h-4 w-4" />
+                    Kembali ke Beranda
+                  </Link>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Form Header */}
+              <div className="bg-purple-50 p-8 text-center border-b border-purple-100">
+                <div className="flex items-center justify-center gap-2 mb-6">
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
+                </div>
+                <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-purple" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                  </svg>
+                </div>
+                <h2 className="text-xl font-black text-slate-800">Reset Password</h2>
+              </div>
+              
+              {/* Form Body */}
+              <div className="p-6">
+                <p className="text-slate-500 text-sm text-center mb-6">
+                  Masukkan password baru Anda di bawah ini.
                 </p>
 
-                <button
-                  type="submit"
-                  disabled={isLoading || !token}
-                  className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl shadow-xl hover:bg-slate-800 active:scale-95 transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
-                >
-                  {isLoading ? 'Memproses...' : 'Reset Password'}
-                </button>
-              </form>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {error && (
+                    <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100">
+                      {error}
+                    </div>
+                  )}
+
+                  {/* New Password */}
+                  <div>
+                    <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
+                      Password Baru <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full px-5 py-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-brand-purple outline-none transition-all"
+                        placeholder="Minimal 6 karakter"
+                        required
+                        minLength={6}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Confirm Password */}
+                  <div>
+                    <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
+                      Konfirmasi Password <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="w-full px-5 py-3.5 pr-12 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-brand-purple outline-none transition-all"
+                        placeholder="Ulangi password baru"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      >
+                        {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
+                    {password && confirmPassword && password !== confirmPassword && (
+                      <p className="text-xs text-red-500 mt-1">Password tidak cocok</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isLoading || !token}
+                    className="w-full bg-brand-purple text-white font-bold py-4 rounded-xl hover:bg-[#7C3AED] transition-all disabled:bg-gray-400 disabled:cursor-not-allowed text-sm"
+                  >
+                    {isLoading ? 'Memproses...' : 'Reset Password'}
+                  </button>
+                </form>
+
+                <div className="mt-6 text-center">
+                  <Link to="/login" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-purple transition-colors">
+                    <ArrowLeft className="h-4 w-4" />
+                    Kembali ke Login
+                  </Link>
+                </div>
+              </div>
             </>
           )}
-
-          <div className="text-center mt-6">
-            <Link to="/login" className="text-sm text-slate-600 hover:text-emerald-600 transition-colors">
-              ← Kembali ke Login
-            </Link>
-          </div>
         </div>
       </div>
     </div>

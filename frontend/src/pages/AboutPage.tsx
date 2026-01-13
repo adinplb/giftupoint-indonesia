@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle } from 'lucide-react';
+import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift } from 'lucide-react';
 
 // Declare Calendly on window
 declare global {
@@ -14,8 +14,7 @@ declare global {
 const AboutPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialTab = (searchParams.get('tab') as 'about' | 'terms' | 'support') || 'about';
-  const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>('about');
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
@@ -27,6 +26,14 @@ const AboutPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [newsletterSuccess, setNewsletterSuccess] = useState(false);
+
+  // Sync activeTab with URL parameter
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as 'about' | 'terms' | 'support';
+    if (tabParam && ['about', 'terms', 'support'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,59 +99,59 @@ const AboutPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen font-sans text-slate-800 bg-white">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center cursor-pointer" onClick={() => navigate('/')}>
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-            </svg>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
+    <div className="min-h-screen font-sans text-slate-800 bg-[#F8FAFC]">
+      {/* Header - Floating Pill Navbar matching LandingPage */}
+      <div className="fixed top-6 left-0 w-full z-50 px-4 flex justify-center">
+        <nav className="max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center shadow-lg">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
+            <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
           </div>
-          <nav className="hidden md:flex items-center space-x-8">
-            <a href="/#features" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+          <div className="hidden md:flex items-center space-x-8">
+            <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Features
             </a>
-            <a href="/#pricing" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+            <a href="/#pricing" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Pricing
             </a>
-            <a href="/#roi" className="font-semibold text-slate-600 hover:text-emerald-600 transition-colors">
+            <a href="/#roi-calculator" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               ROI Calculator
             </a>
-            <span className="font-semibold text-emerald-600">
+            <span className="text-[11px] font-bold tracking-widest text-brand-purple uppercase">
               About
             </span>
-          </nav>
-          <div className="flex items-center space-x-3">
-            <button onClick={() => navigate('/login')} className="text-emerald-600 font-bold py-2 px-4 hover:text-emerald-700 transition-colors">
+          </div>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
             </button>
-            <button onClick={() => navigate('/get-started')} className="bg-emerald-600 text-white font-bold py-2 px-6 rounded-full hover:bg-emerald-700 transition-colors shadow-md">
+            <button onClick={() => navigate('/get-started')} className="bg-slate-900 text-white px-6 py-2.5 rounded-full text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
             </button>
           </div>
-        </div>
-      </header>
+        </nav>
+      </div>
+
+      {/* Spacer for fixed navbar */}
+      <div className="h-28"></div>
 
       {/* Mobile Tab Navigation */}
-      <div className="md:hidden bg-slate-50 border-b border-slate-200 sticky top-[72px] z-40">
+      <div className="md:hidden bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="flex">
           <button 
             onClick={() => setActiveTab('about')} 
-            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'about' ? 'text-emerald-600 border-b-2 border-emerald-600 bg-white' : 'text-slate-500'}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'about' ? 'text-brand-purple border-b-2 border-brand-purple bg-white' : 'text-slate-500'}`}
           >
             About
           </button>
           <button 
             onClick={() => setActiveTab('terms')} 
-            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'terms' ? 'text-emerald-600 border-b-2 border-emerald-600 bg-white' : 'text-slate-500'}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'terms' ? 'text-brand-purple border-b-2 border-brand-purple bg-white' : 'text-slate-500'}`}
           >
             Terms
           </button>
           <button 
             onClick={() => setActiveTab('support')} 
-            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'support' ? 'text-emerald-600 border-b-2 border-emerald-600 bg-white' : 'text-slate-500'}`}
+            className={`flex-1 py-3 text-sm font-bold transition-colors ${activeTab === 'support' ? 'text-brand-purple border-b-2 border-brand-purple bg-white' : 'text-slate-500'}`}
           >
             Support
           </button>
@@ -152,24 +159,24 @@ const AboutPage: React.FC = () => {
       </div>
 
       {/* Desktop Tab Navigation */}
-      <div className="hidden md:block bg-slate-50 border-b border-slate-200">
+      <div className="hidden md:block bg-white border-b border-slate-200">
         <div className="container mx-auto px-6">
           <div className="flex gap-8">
             <button 
               onClick={() => setActiveTab('about')} 
-              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'about' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'about' ? 'text-brand-purple border-brand-purple' : 'text-slate-500 border-transparent hover:text-brand-purple'}`}
             >
               About Us
             </button>
             <button 
               onClick={() => setActiveTab('terms')} 
-              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'terms' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'terms' ? 'text-brand-purple border-brand-purple' : 'text-slate-500 border-transparent hover:text-brand-purple'}`}
             >
               Terms & Conditions
             </button>
             <button 
               onClick={() => setActiveTab('support')} 
-              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'support' ? 'text-emerald-600 border-emerald-600' : 'text-slate-500 border-transparent hover:text-emerald-600'}`}
+              className={`py-4 text-sm font-bold transition-colors border-b-2 ${activeTab === 'support' ? 'text-brand-purple border-brand-purple' : 'text-slate-500 border-transparent hover:text-brand-purple'}`}
             >
               Support & Contact
             </button>
@@ -185,8 +192,8 @@ const AboutPage: React.FC = () => {
             <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">About Us</h2>
             
             {/* Mission */}
-            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-3xl p-8 md:p-12 mb-8">
-              <h3 className="text-2xl font-bold text-emerald-800 mb-4">Mission</h3>
+            <div className="bg-gradient-to-br from-brand-purple/10 to-brand-teal/10 rounded-3xl p-8 md:p-12 mb-8 border-2 border-brand-purple/20">
+              <h3 className="text-2xl font-bold text-brand-purple mb-4">Mission</h3>
               <p className="text-lg text-slate-700 leading-relaxed">
                 GiftuPoint hadir untuk membantu bisnis F&B dan retail di Indonesia membangun hubungan 
                 yang lebih kuat dengan pelanggan melalui program loyalitas yang sederhana, efektif, 
@@ -217,42 +224,42 @@ const AboutPage: React.FC = () => {
             <div className="mb-12">
               <h3 className="text-2xl font-bold text-slate-800 mb-6">The Team</h3>
               <div className="grid md:grid-cols-3 gap-6">
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
-                  <div className="w-24 h-24 bg-emerald-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-emerald-600">MA</span>
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
+                  <div className="w-24 h-24 bg-brand-purple/10 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-3xl font-black text-brand-purple">MA</span>
                   </div>
                   <h4 className="font-bold text-slate-800">Muhammad Adin Palimbani</h4>
                   <p className="text-sm text-slate-500">Founder & Chief Executive Officer</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                   <div className="w-24 h-24 bg-rose-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-3xl font-black text-rose-600">NE</span>
                   </div>
                   <h4 className="font-bold text-slate-800">Ninin Ernawati</h4>
                   <p className="text-sm text-slate-500">Co-Founder & Chief Operating Officer</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                   <div className="w-24 h-24 bg-pink-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-3xl font-black text-pink-600">AD</span>
                   </div>
                   <h4 className="font-bold text-slate-800">Amelia Dinda Savitri</h4>
                   <p className="text-sm text-slate-500">Co-Founder & Chief Marketing Officer</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                   <div className="w-24 h-24 bg-amber-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-3xl font-black text-amber-600">MZ</span>
                   </div>
                   <h4 className="font-bold text-slate-800">Muhammad Zanuwar Sesariyanto</h4>
                   <p className="text-sm text-slate-500">Chief Financial Officer</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                   <div className="w-24 h-24 bg-blue-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-3xl font-black text-blue-600">AR</span>
                   </div>
                   <h4 className="font-bold text-slate-800">Ananda Dwi Rahmawati</h4>
                   <p className="text-sm text-slate-500">Chief Technology Officer</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
                   <div className="w-24 h-24 bg-purple-100 rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-3xl font-black text-purple-600">NA</span>
                   </div>
@@ -266,25 +273,25 @@ const AboutPage: React.FC = () => {
             <div>
               <h3 className="text-2xl font-bold text-slate-800 mb-6">Core Values</h3>
               <div className="grid md:grid-cols-2 gap-4">
-                <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
-                  <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-emerald-600" />
+                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
+                  <div className="w-10 h-10 bg-brand-purple/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-5 h-5 text-brand-purple" />
                   </div>
                   <div>
                     <h4 className="font-bold text-slate-800">Simplicity First</h4>
                     <p className="text-sm text-slate-600">Solusi yang mudah digunakan oleh siapa saja</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-blue-600" />
+                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
+                  <div className="w-10 h-10 bg-brand-teal/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-5 h-5 text-brand-teal" />
                   </div>
                   <div>
                     <h4 className="font-bold text-slate-800">Customer Obsessed</h4>
                     <p className="text-sm text-slate-600">Sukses pelanggan adalah sukses kami</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
+                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
                   <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
                     <CheckCircle className="w-5 h-5 text-purple-600" />
                   </div>
@@ -293,7 +300,7 @@ const AboutPage: React.FC = () => {
                     <p className="text-sm text-slate-600">Melindungi data pelanggan adalah prioritas</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-slate-50 rounded-xl">
+                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
                   <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0">
                     <CheckCircle className="w-5 h-5 text-amber-600" />
                   </div>
@@ -312,7 +319,7 @@ const AboutPage: React.FC = () => {
           <div className="max-w-4xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">Terms & Conditions</h2>
             
-            <div className="bg-slate-50 rounded-3xl p-8 md:p-12 space-y-8">
+            <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 md:p-12 space-y-8">
               <div>
                 <p className="text-sm text-slate-500 mb-4">Terakhir diperbarui: 10 Januari 2026</p>
               </div>
@@ -401,7 +408,7 @@ const AboutPage: React.FC = () => {
                   Untuk pertanyaan terkait syarat dan ketentuan ini, hubungi kami di:
                 </p>
                 <p className="text-slate-600 mt-2">
-                  <strong>Email:</strong> legal@giftupoint.com<br />
+                  <strong>Email:</strong> nexaops.app@gmail.com<br />
                   <strong>WhatsApp:</strong> +62 812-3456-7890
                 </p>
               </section>
@@ -438,11 +445,11 @@ const AboutPage: React.FC = () => {
             </div>
 
             {/* Contact Form */}
-            <div className="bg-slate-50 rounded-3xl p-8 md:p-12">
+            <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 md:p-12">
               <h3 className="text-2xl font-bold text-slate-800 mb-6">Send Us a Message</h3>
               
               {submitSuccess && (
-                <div className="bg-emerald-100 border border-emerald-200 text-emerald-800 px-6 py-4 rounded-xl mb-6 flex items-center gap-3">
+                <div className="bg-brand-purple/10 border-2 border-brand-purple/30 text-brand-purple px-6 py-4 rounded-xl mb-6 flex items-center gap-3">
                   <CheckCircle className="w-5 h-5" />
                   <span className="font-medium">Pesan berhasil dikirim! Tim kami akan segera menghubungi Anda.</span>
                 </div>
@@ -460,7 +467,7 @@ const AboutPage: React.FC = () => {
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                       placeholder="Nama lengkap Anda"
-                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
                     />
                   </div>
                   <div>
@@ -473,7 +480,7 @@ const AboutPage: React.FC = () => {
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                       placeholder="email@example.com"
-                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -487,7 +494,7 @@ const AboutPage: React.FC = () => {
                     value={contactForm.phone}
                     onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
                     placeholder="08xx-xxxx-xxxx"
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
                   />
                 </div>
 
@@ -499,7 +506,7 @@ const AboutPage: React.FC = () => {
                     required
                     value={contactForm.subject}
                     onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all bg-white"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all bg-white"
                   >
                     <option value="">Pilih topik...</option>
                     <option value="general">General Inquiry</option>
@@ -522,14 +529,14 @@ const AboutPage: React.FC = () => {
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                     placeholder="Tuliskan pesan Anda di sini..."
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all resize-none"
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all resize-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full md:w-auto px-8 py-4 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full md:w-auto px-8 py-4 bg-brand-purple text-white font-bold rounded-xl hover:bg-brand-purple/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-brand-purple/30"
                 >
                   {isSubmitting ? (
                     <>
@@ -548,20 +555,19 @@ const AboutPage: React.FC = () => {
 
             {/* Contact Info */}
             <div className="mt-12 grid md:grid-cols-3 gap-6">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
-                <Mail className="w-8 h-8 text-emerald-600 mx-auto mb-3" />
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
+                <Mail className="w-8 h-8 text-brand-purple mx-auto mb-3" />
                 <h4 className="font-bold text-slate-800 mb-1">Email</h4>
-                <p className="text-slate-600 text-sm">hello@giftupoint.com</p>
-                <p className="text-slate-600 text-sm">support@giftupoint.com</p>
+                <p className="text-slate-600 text-sm">nexaops.app@gmail.com</p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
-                <Phone className="w-8 h-8 text-emerald-600 mx-auto mb-3" />
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
+                <Phone className="w-8 h-8 text-brand-purple mx-auto mb-3" />
                 <h4 className="font-bold text-slate-800 mb-1">Phone</h4>
                 <p className="text-slate-600 text-sm">+62 812-3456-7890</p>
                 <p className="text-slate-600 text-sm">Mon-Fri, 9am-6pm WIB</p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg transition-shadow">
-                <MapPin className="w-8 h-8 text-emerald-600 mx-auto mb-3" />
+              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
+                <MapPin className="w-8 h-8 text-brand-purple mx-auto mb-3" />
                 <h4 className="font-bold text-slate-800 mb-1">Office</h4>
                 <p className="text-slate-600 text-sm">Yogyakarta, Indonesia</p>
               </div>
@@ -571,85 +577,82 @@ const AboutPage: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-white pt-16 pb-8">
+      <footer className="bg-dark-navy text-white pt-16 pb-8">
         <div className="container mx-auto px-6">
           <div className="grid md:grid-cols-4 gap-12 mb-12">
             {/* Brand */}
             <div className="md:col-span-1">
-              <div className="flex items-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-400 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-                </svg>
-                <span className="text-xl font-bold">GiftuPoint</span>
+              <div className="flex items-center mb-4 cursor-pointer" onClick={() => navigate('/')}>
+                <img src="/img/logo-full-dark.png" alt="GiftuPoint" className="h-9 w-auto" />
               </div>
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <p className="text-slate-500 font-bold leading-relaxed text-sm">
                 Program loyalitas berbasis WhatsApp untuk bisnis F&B dan retail di Indonesia.
               </p>
             </div>
 
             {/* Quick Links */}
             <div>
-              <h4 className="font-bold text-white mb-4">Quick Links</h4>
-              <ul className="space-y-2 text-slate-400 text-sm">
-                <li><a href="/" className="hover:text-emerald-400 transition-colors">Home</a></li>
-                <li><button onClick={() => { setActiveTab('about'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">About Us</button></li>
-                <li><a href="/#pricing" className="hover:text-emerald-400 transition-colors">Pricing</a></li>
-                <li><button onClick={() => { setActiveTab('support'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Contact</button></li>
+              <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-6">Quick Links</h4>
+              <ul className="space-y-3 text-slate-400 font-bold text-sm">
+                <li><a href="/" className="hover:text-brand-teal transition-colors">Home</a></li>
+                <li><button onClick={() => { setActiveTab('about'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">About Us</button></li>
+                <li><a href="/#pricing" className="hover:text-brand-teal transition-colors">Pricing</a></li>
+                <li><button onClick={() => { setActiveTab('support'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">Contact</button></li>
               </ul>
             </div>
 
             {/* Legal */}
             <div>
-              <h4 className="font-bold text-white mb-4">Legal</h4>
-              <ul className="space-y-2 text-slate-400 text-sm">
-                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Terms & Conditions</button></li>
-                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Privacy Policy</button></li>
-                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-emerald-400 transition-colors">Cookie Policy</button></li>
+              <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-6">Legal</h4>
+              <ul className="space-y-3 text-slate-400 font-bold text-sm">
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">Terms & Conditions</button></li>
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">Privacy Policy</button></li>
+                <li><button onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">Cookie Policy</button></li>
               </ul>
             </div>
 
             {/* Newsletter */}
             <div>
-              <h4 className="font-bold text-white mb-4">Newsletter</h4>
-              <p className="text-slate-400 text-sm mb-4">Dapatkan tips loyalitas dan update produk terbaru.</p>
-              <form onSubmit={handleNewsletterSubmit} className="flex gap-2">
+              <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-6">Newsletter</h4>
+              <p className="text-slate-500 font-bold text-xs mb-4">Dapatkan tips loyalitas dan update produk terbaru.</p>
+              <form onSubmit={handleNewsletterSubmit} className="flex gap-2 p-2 bg-slate-800 rounded-2xl border border-slate-700">
                 <input
                   type="email"
                   value={newsletter}
                   onChange={(e) => setNewsletter(e.target.value)}
-                  placeholder="Email Anda"
+                  placeholder="Email"
                   required
-                  className="flex-1 px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder:text-slate-500 focus:border-emerald-500 outline-none text-sm"
+                  className="bg-transparent border-none outline-none px-4 flex-grow text-sm font-bold placeholder:text-slate-600 text-white"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+                  className="p-3 bg-brand-teal text-slate-900 rounded-xl hover:opacity-90 transition-colors"
                 >
                   <Send className="w-4 h-4" />
                 </button>
               </form>
               {newsletterSuccess && (
-                <p className="text-emerald-400 text-xs mt-2">✓ Subscribed!</p>
+                <p className="text-brand-teal text-xs font-bold mt-2">✓ Subscribed!</p>
               )}
             </div>
           </div>
 
           {/* Social Media */}
-          <div className="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-slate-500 text-sm">
-              &copy; 2026 GiftuPoint by PT. Nexaops Solusi Digital. All rights reserved.
+          <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
+            <p className="text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">
+              © 2026 GiftuPoint by PT. Nexaops Solusi Digital. All rights reserved.
             </p>
-            <div className="flex items-center gap-4">
-              <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-pink-400 transition-colors">
+            <div className="flex gap-4">
+              <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-pink-400 hover:bg-slate-700 transition-all">
                 <Instagram className="w-5 h-5" />
               </a>
-              <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-blue-400 transition-colors">
+              <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700 transition-all">
                 <Linkedin className="w-5 h-5" />
               </a>
-              <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-sky-400 transition-colors">
+              <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-sky-400 hover:bg-slate-700 transition-all">
                 <Twitter className="w-5 h-5" />
               </a>
-              <a href="https://youtube.com/@giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-red-400 transition-colors">
+              <a href="https://youtube.com/@giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-slate-700 transition-all">
                 <Youtube className="w-5 h-5" />
               </a>
             </div>
