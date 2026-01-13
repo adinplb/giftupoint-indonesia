@@ -68,12 +68,12 @@ const LandingPage: React.FC = () => {
             {/* About Dropdown */}
             <div className="relative group">
               <button 
-                className="flex items-center gap-1 text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase py-2"
+                className="flex items-center gap-1 text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase"
               >
                 About <ChevronDown className="w-3 h-3 transition-transform duration-200 group-hover:rotate-180" />
               </button>
               
-              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none group-hover:pointer-events-auto">
                 <div className="w-56 bg-white border border-slate-100 rounded-2xl shadow-2xl py-2 overflow-hidden">
                   <button 
                     onClick={() => navigate('/about?tab=about')}
@@ -165,15 +165,29 @@ const LandingPage: React.FC = () => {
           </div>
           <div className="grid md:grid-cols-3 gap-12">
             {[
-              { title: 'For Customers', items: ['✓ No Download: Gunakan WhatsApp.', '✓ Instant Rewards: Notifikasi poin real-time.', '✓ Quick Access: Cek sisa poin dalam satu klik.'] },
-              { title: 'For Business', items: ['✓ Your Data: Database pelanggan milik owner.', '✓ Fair Pricing: Hanya bayar 5% dari transaksi sukses.', '✓ Auto Retention: AI mengajak pelanggan kembali.'] },
-              { title: 'Seamless Integration', items: ['✓ WA Business API: Terpercaya.', '✓ Smart Notifications: Update saldo & promo relevan.', '✓ Quick CTA: Klaim hadiah instan.'] }
+              { title: 'For Customers', items: [
+                { highlight: 'No Download', text: 'Gunakan WhatsApp.' },
+                { highlight: 'Instant Rewards', text: 'Notifikasi poin real-time.' },
+                { highlight: 'Quick Access', text: 'Cek sisa poin dalam satu klik.' }
+              ]},
+              { title: 'For Business', items: [
+                { highlight: 'Your Data', text: 'Database pelanggan milik owner.' },
+                { highlight: 'Fair Pricing', text: 'Hanya bayar 5% dari transaksi sukses.' },
+                { highlight: 'Auto Retention', text: 'AI mengajak pelanggan kembali.' }
+              ]},
+              { title: 'Seamless Integration', items: [
+                { highlight: 'WA Business API', text: 'Terpercaya.' },
+                { highlight: 'Smart Notifications', text: 'Update saldo & promo relevan.' },
+                { highlight: 'Quick CTA', text: 'Klaim hadiah instan.' }
+              ]}
             ].map((card, i) => (
               <div key={i} className="p-12 rounded-[3.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] flex flex-col hover:shadow-[16px_16px_0_#8B5CF6] transition-all">
                 <h4 className="text-2xl font-black text-slate-900 uppercase mb-8 border-b-2 border-slate-100 pb-4">{card.title}</h4>
                 <ul className="space-y-6">
                   {card.items.map((item, j) => (
-                    <li key={j} className="text-slate-600 font-bold leading-relaxed text-sm">{item}</li>
+                    <li key={j} className="text-slate-600 font-bold leading-relaxed text-sm">
+                      <span className="text-brand-purple">✓ {item.highlight}:</span> {item.text}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -185,7 +199,7 @@ const LandingPage: React.FC = () => {
       {/* Pricing Section */}
       <section id="pricing" className="py-32 px-6 bg-[#F8FAFC] scroll-mt-20">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-8">Fair Pricing: <span className="text-brand-purple whitespace-nowrap">5% Per Success</span></h2>
+          <h2 className="text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-8 whitespace-nowrap"><span className="block sm:inline">Fair Pricing:</span> <span className="text-brand-purple">5% Per Success</span></h2>
           <p className="text-xl font-bold text-slate-500 mb-20 max-w-3xl mx-auto">Hanya bayar saat sistem memberikan hasil nyata bagi bisnis Anda.</p>
           <div className="bg-white p-16 md:p-20 rounded-[4rem] border-4 border-slate-900 shadow-[20px_20px_0_#8B5CF6] inline-block w-full max-w-2xl">
             <p className="text-xs font-black text-slate-400 uppercase tracking-[0.4em] mb-4">Mulai Bisnis Anda Dengan</p>
@@ -244,12 +258,12 @@ const LandingPage: React.FC = () => {
                 <div className="border border-slate-200 rounded-xl p-6">
                   <h4 className="font-bold text-slate-800 mb-2">Dengan GiftuPoint</h4>
                   <p className="text-sm text-slate-500 mb-4">Retensi naik hingga 45% dengan sistem point & reward. Pelanggan punya alasan untuk kembali.</p>
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 space-y-2 text-sm">
                     <div className="flex justify-between items-center text-slate-600">
                       <span>Repeat Rate (~45%)</span>
                       <span className="font-bold text-slate-800">{formatIDR(retainedOmzetDengan)}</span>
                     </div>
-                    <div className="flex justify-between items-center text-emerald-700">
+                    <div className="flex justify-between items-center text-brand-purple">
                       <span className="font-bold">TAMBAHAN OMZET</span>
                       <span className="font-black">+ {formatIDR(tambahanOmzet)}</span>
                     </div>

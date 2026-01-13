@@ -100,16 +100,16 @@ const AboutPage: React.FC = () => {
 
   return (
     <div className="min-h-screen font-sans text-slate-800 bg-[#F8FAFC]">
-      {/* Header */}
-      <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-slate-100">
-        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center cursor-pointer" onClick={() => { window.location.href = '/'; }}>
-            <div className="bg-brand-purple p-1.5 rounded-lg mr-2">
+      {/* Header - Floating Pill Navbar matching LandingPage */}
+      <div className="fixed top-6 left-0 w-full z-50 px-4 flex justify-center">
+        <nav className="max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center shadow-lg">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
+            <div className="bg-brand-purple p-1.5 rounded-lg">
               <Gift className="h-5 w-5 text-white" />
             </div>
             <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
           </div>
-          <nav className="hidden md:flex items-center space-x-8">
+          <div className="hidden md:flex items-center space-x-8">
             <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Features
             </a>
@@ -122,7 +122,7 @@ const AboutPage: React.FC = () => {
             <span className="text-[11px] font-bold tracking-widest text-brand-purple uppercase">
               About
             </span>
-          </nav>
+          </div>
           <div className="flex items-center gap-4">
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
@@ -131,11 +131,14 @@ const AboutPage: React.FC = () => {
               Get Started
             </button>
           </div>
-        </div>
-      </header>
+        </nav>
+      </div>
+
+      {/* Spacer for fixed navbar */}
+      <div className="h-28"></div>
 
       {/* Mobile Tab Navigation */}
-      <div className="md:hidden bg-white border-b border-slate-200 sticky top-[72px] z-40">
+      <div className="md:hidden bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="flex">
           <button 
             onClick={() => setActiveTab('about')} 

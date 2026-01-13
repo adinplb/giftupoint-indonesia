@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { registrationAPI } from '../services/api';
+import { Gift, Check, X, AlertTriangle, Loader2, ArrowLeft } from 'lucide-react';
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -31,22 +32,23 @@ export default function VerifyEmail() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50 to-slate-100 px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="bg-white p-10 rounded-3xl shadow-2xl border border-slate-100 text-center">
+        <div className="bg-white p-10 rounded-3xl shadow-2xl border-2 border-slate-200 text-center">
           {/* Logo */}
           <div className="mb-8">
-            <h1 className="text-4xl font-black text-slate-800 mb-2">
-              🎁 GiftuPoint
-            </h1>
+            <div className="flex items-center justify-center gap-2">
+              <div className="bg-brand-purple p-1.5 rounded-lg">
+                <Gift className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+            </div>
           </div>
 
           {status === 'verifying' && (
             <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4 animate-pulse">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-blue-600 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-full mb-4 animate-pulse">
+                <Loader2 className="h-8 w-8 text-brand-purple animate-spin" />
               </div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">Memverifikasi Email...</h2>
               <p className="text-slate-500 text-sm">Mohon tunggu sebentar</p>
@@ -55,16 +57,14 @@ export default function VerifyEmail() {
 
           {status === 'success' && (
             <div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
+              <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-full mb-4">
+                <Check className="h-8 w-8 text-brand-purple" />
               </div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">Email Terverifikasi! 🎉</h2>
               <p className="text-slate-500 text-sm mb-6">{message}</p>
               <Link
                 to="/login"
-                className="inline-block w-full bg-emerald-600 text-white font-bold py-4 rounded-xl hover:bg-emerald-700 transition-all"
+                className="inline-block w-full bg-brand-purple text-white font-bold py-4 rounded-xl hover:bg-[#7C3AED] transition-all"
               >
                 Login Sekarang
               </Link>
@@ -74,9 +74,7 @@ export default function VerifyEmail() {
           {status === 'error' && (
             <div>
               <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="h-8 w-8 text-red-600" />
               </div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">Verifikasi Gagal</h2>
               <p className="text-slate-500 text-sm mb-6">{message}</p>
@@ -97,9 +95,7 @@ export default function VerifyEmail() {
           {status === 'no-token' && (
             <div>
               <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
+                <AlertTriangle className="h-8 w-8 text-amber-600" />
               </div>
               <h2 className="text-2xl font-black text-slate-800 mb-2">Link Tidak Valid</h2>
               <p className="text-slate-500 text-sm mb-6">{message}</p>
@@ -113,8 +109,9 @@ export default function VerifyEmail() {
           )}
 
           <div className="mt-6">
-            <Link to="/" className="text-sm text-slate-600 hover:text-emerald-600 transition-colors">
-              ← Kembali ke Beranda
+            <Link to="/" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-brand-purple transition-colors">
+              <ArrowLeft className="h-4 w-4" />
+              Kembali ke Beranda
             </Link>
           </div>
         </div>
