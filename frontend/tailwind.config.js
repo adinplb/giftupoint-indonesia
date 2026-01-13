@@ -7,24 +7,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Giftu Brand Colors
-        'giftu-purple': '#DDBCFD', // Giftu Gentle Purple - Primary brand color
-        'accent-mint': '#B2E0D8', // Accent Mint - Secondary/accent color
-        'expressive-green': '#7BC692', // Expressive color 1
-        'expressive-yellow': '#ECD79F', // Expressive color 2
-        'expressive-coral': '#E16565', // Expressive color 3
-        'expressive-blue': '#82A6E1', // Expressive color 4
+        // Giftu Brand Colors - New v2.0
+        'brand-purple': '#8B5CF6',
+        'brand-teal': '#5EEAD4',
+        'dark-navy': '#0F172A',
+        // Legacy colors
+        'giftu-purple': '#DDBCFD',
+        'accent-mint': '#B2E0D8',
+        'expressive-green': '#7BC692',
+        'expressive-yellow': '#ECD79F',
+        'expressive-coral': '#E16565',
+        'expressive-blue': '#82A6E1',
         primary: {
           50: '#f5f3ff',
           100: '#ede9fe',
           200: '#ddd6fe',
           300: '#c4b5fd',
           400: '#a78bfa',
-          500: '#DDBCFD', // Giftu Purple as primary
-          600: '#c99ef9',
-          700: '#a56cf5',
-          800: '#8b5cf6',
-          900: '#7c3aed',
+          500: '#8B5CF6',
+          600: '#7C3AED',
+          700: '#6D28D9',
+          800: '#5B21B6',
+          900: '#4C1D95',
         },
         accent: {
           50: '#f0fdfa',
@@ -32,17 +36,26 @@ export default {
           200: '#99f6e4',
           300: '#5eead4',
           400: '#2dd4bf',
-          500: '#B2E0D8', // Accent Mint
-          600: '#14b8a6',
-          700: '#0d9488',
-          800: '#0f766e',
-          900: '#115e59',
+          500: '#14b8a6',
+          600: '#0d9488',
+          700: '#0f766e',
+          800: '#115e59',
+          900: '#134e4a',
         },
       },
       fontFamily: {
-        // Giftu Brand Typography
-        'heading': ['"Plus Jakarta Sans"', 'sans-serif'], // For headings
-        'body': ['"SF Pro"', 'system-ui', 'sans-serif'], // For body text and numbers
+        'heading': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"SF Pro"', 'system-ui', 'sans-serif'],
+        'serif-elegant': ['"Playfair Display"', 'serif'],
+      },
+      animation: {
+        'sticker': 'sticker-float 4s ease-in-out infinite',
+      },
+      keyframes: {
+        'sticker-float': {
+          '0%, 100%': { transform: 'translateY(0) rotate(-5deg)' },
+          '50%': { transform: 'translateY(-15px) rotate(5deg)' },
+        },
       },
     },
   },

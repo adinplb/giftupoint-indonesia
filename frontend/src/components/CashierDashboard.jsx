@@ -319,6 +319,7 @@ export default function CashierDashboard() {
           <CashierAccountView
             businessName={businessName}
             onLogout={logout}
+            onOpenSupport={() => setView('support')}
           />
         );
       default:
@@ -327,13 +328,14 @@ export default function CashierDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <CashierSidebar currentView={view} setView={setView} onLogout={logout} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-[#F8FAFC] flex">
+      <CashierSidebar currentView={view} setView={setView} />
+      <div className="flex-1 flex flex-col overflow-hidden md:ml-[250px]">
         <CashierHeader 
-          businessName={businessName} 
+          businessName={businessName}
+          cashierName={user?.full_name || 'Cashier'}
           onOpenSupport={() => setView('support')}
-          onOpenAccount={() => setView('account')}
+          onLogout={logout}
         />
         <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
           {renderContent()}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
+import { Gift, Eye, EyeOff, Rocket, ArrowLeft } from 'lucide-react';
 
 // Format phone number to 62XXXXXXXXXX format
 const formatPhoneNumber = (input: string): string => {
@@ -22,7 +23,7 @@ const formatPhoneNumber = (input: string): string => {
 
 // Required field label component
 const RequiredLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <label className="block text-sm font-medium text-gray-700">
+  <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
     {children} <span className="text-red-500">*</span>
   </label>
 );
@@ -111,218 +112,212 @@ const GetStarted: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6 font-sans">
       {/* Logo Header */}
       <div 
-        className="flex items-center cursor-pointer mb-8" 
-        onClick={() => navigate('/')}
+        className="flex items-center gap-2 cursor-pointer mb-10" 
+        onClick={() => { window.location.href = '/'; }}
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-        </svg>
-        <h1 className="text-3xl font-bold text-slate-800 tracking-tight">GiftuPoint</h1>
+        <img 
+          src="/img/logo-full-light.png" 
+          alt="GiftuPoint" 
+          className="h-10 w-auto"
+        />
       </div>
 
-      <div className="w-full max-w-2xl bg-white rounded-xl shadow-lg p-8">
-        <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-800">Daftar GiftuPoint</h1>
-            <p className="text-gray-500 mt-2">Tingkatkan loyalitas pelanggan Anda hari ini.</p>
+      <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-slate-100 shadow-2xl p-10 md:p-12">
+        <div className="text-center mb-10">
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3">Daftar GiftuPoint</h1>
+          <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Tingkatkan loyalitas pelanggan Anda hari ini</p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded">
-            <p className="text-red-700">{error}</p>
+          <div className="mb-6 bg-red-50 border-2 border-red-200 p-4 rounded-xl">
+            <p className="text-red-700 font-bold text-sm">{error}</p>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <RequiredLabel>Nama Bisnis Anda</RequiredLabel>
-                    <input
-                        type="text"
-                        name="coffeeShopName"
-                        value={formData.coffeeShopName}
-                        onChange={handleChange}
-                        required
-                        disabled={isLoading}
-                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="Misal: Kopi Nusantara"
-                    />
-                </div>
-                <div>
-                    <RequiredLabel>Nama Lengkap Pemilik</RequiredLabel>
-                    <input
-                        type="text"
-                        name="ownerName"
-                        value={formData.ownerName}
-                        onChange={handleChange}
-                        required
-                        disabled={isLoading}
-                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="Misal: Budi Santoso"
-                    />
-                </div>
-                <div>
-                    <RequiredLabel>Nomor WhatsApp Aktif</RequiredLabel>
-                    <div className="mt-1 relative">
-                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                            <span className="text-gray-500">+62</span>
-                        </div>
-                        <input
-                            type="tel"
-                            name="whatsappNumber"
-                            value={formData.whatsappNumber}
-                            onChange={(e) => {
-                                // Only allow digits, max 12 chars
-                                const val = e.target.value.replace(/\D/g, '').slice(0, 12);
-                                setFormData({ ...formData, whatsappNumber: val });
-                            }}
-                            required
-                            maxLength={12}
-                            disabled={isLoading}
-                            className="w-full pl-12 pr-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                            placeholder="812xxxxxxxx"
-                        />
-                    </div>
-                    <p className="mt-1 text-xs text-gray-500">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
-                </div>
-                <div>
-                    <RequiredLabel>Email (untuk login)</RequiredLabel>
-                    <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        required
-                        disabled={isLoading}
-                        className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                        placeholder="e.g. owner@kopiku.com"
-                    />
-                </div>
-                <div>
-                    <RequiredLabel>Password</RequiredLabel>
-                    <div className="mt-1 relative">
-                        <input
-                            type={showPassword ? "text" : "password"}
-                            name="password"
-                            value={formData.password}
-                            onChange={handleChange}
-                            required
-                            minLength={6}
-                            disabled={isLoading}
-                            className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                            placeholder="Minimal 6 karakter"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
-                        >
-                            {showPassword ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                                </svg>
-                            ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            )}
-                        </button>
-                    </div>
-                </div>
-                <div>
-                    <RequiredLabel>Konfirmasi Password</RequiredLabel>
-                    <div className="mt-1 relative">
-                        <input
-                            type={showConfirmPassword ? "text" : "password"}
-                            name="confirmPassword"
-                            value={formData.confirmPassword}
-                            onChange={handleChange}
-                            required
-                            minLength={6}
-                            disabled={isLoading}
-                            className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-gray-100"
-                            placeholder="Ulangi password"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
-                        >
-                            {showConfirmPassword ? (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                                </svg>
-                            ) : (
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                            )}
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <p className="text-xs text-gray-500">
-              <span className="text-red-500">*</span> Wajib diisi
-            </p>
-
-            <button
-                type="submit"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <RequiredLabel>Nama Bisnis Anda</RequiredLabel>
+              <input
+                type="text"
+                name="coffeeShopName"
+                value={formData.coffeeShopName}
+                onChange={handleChange}
+                required
                 disabled={isLoading}
-                className="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-transform transform active:scale-95 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none"
-            >
-                {isLoading ? 'Mendaftarkan...' : 'Daftar Sekarang →'}
-            </button>
-
-            <div className="text-center">
-                <Link to="/login" className="text-sm font-medium text-gray-600 hover:text-emerald-500">
-                    &larr; Kembali ke Login
-                </Link>
+                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                placeholder="Misal: Kopi Nusantara"
+              />
             </div>
+            <div>
+              <RequiredLabel>Nama Lengkap Pemilik</RequiredLabel>
+              <input
+                type="text"
+                name="ownerName"
+                value={formData.ownerName}
+                onChange={handleChange}
+                required
+                disabled={isLoading}
+                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                placeholder="Misal: Budi Santoso"
+              />
+            </div>
+            <div>
+              <RequiredLabel>Nomor WhatsApp Aktif</RequiredLabel>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 flex items-center pl-5 pointer-events-none">
+                  <span className="text-slate-400 font-bold">+62</span>
+                </div>
+                <input
+                  type="tel"
+                  name="whatsappNumber"
+                  value={formData.whatsappNumber}
+                  onChange={(e) => {
+                    // Only allow digits, max 12 chars
+                    const val = e.target.value.replace(/\D/g, '').slice(0, 12);
+                    setFormData({ ...formData, whatsappNumber: val });
+                  }}
+                  required
+                  maxLength={12}
+                  disabled={isLoading}
+                  className="w-full pl-14 pr-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  placeholder="812xxxxxxxx"
+                />
+              </div>
+              <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tanpa 0 di depan</p>
+            </div>
+            <div>
+              <RequiredLabel>Email (untuk login)</RequiredLabel>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                disabled={isLoading}
+                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                placeholder="email@bisnis.com"
+              />
+            </div>
+            <div>
+              <RequiredLabel>Password</RequiredLabel>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  required
+                  minLength={6}
+                  disabled={isLoading}
+                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  placeholder="Minimal 6 karakter"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brand-purple transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <RequiredLabel>Konfirmasi Password</RequiredLabel>
+              <div className="relative">
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  required
+                  minLength={6}
+                  disabled={isLoading}
+                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  placeholder="Ulangi password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-brand-purple transition-colors"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <span className="text-red-500">*</span> Wajib diisi
+          </p>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
+          >
+            {isLoading ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Mendaftarkan...
+              </>
+            ) : (
+              <>
+                <Rocket className="w-5 h-5" />
+                Daftar Sekarang
+              </>
+            )}
+          </button>
+
+          <div className="text-center pt-4">
+            <Link to="/login" className="inline-flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-brand-purple transition-all">
+              <ArrowLeft className="w-4 h-4" />
+              Kembali ke Login
+            </Link>
+          </div>
         </form>
       </div>
 
       {/* Access Code Modal for Owner */}
       {showAccessCodeModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-2xl max-w-md w-full p-8">
-            <div className="text-center mb-6">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-10">
+            <div className="text-center mb-8">
               <div className="text-6xl mb-4">🎉</div>
-              <h3 className="text-2xl font-bold text-gray-800 mb-2">Selamat! Akun Berhasil Dibuat 🎉</h3>
-              <p className="text-gray-600">
+              <h3 className="text-2xl font-black text-slate-900 mb-3">Selamat! Akun Berhasil Dibuat</h3>
+              <p className="text-sm font-bold text-slate-500">
                 Berikut kode akses untuk kasir Anda:
               </p>
             </div>
 
-            <div className="bg-emerald-50 border-2 border-emerald-500 rounded-lg p-6 mb-6">
-              <p className="text-sm text-gray-600 mb-2">Kode Akses Kasir:</p>
-              <div className="flex items-center justify-between bg-white p-4 rounded border border-emerald-300">
-                <span className="text-3xl font-mono font-bold text-emerald-700">
+            <div className="bg-brand-purple/10 border-2 border-brand-purple/30 rounded-2xl p-6 mb-6">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Kode Akses Kasir</p>
+              <div className="flex items-center justify-between bg-white p-4 rounded-xl border-2 border-brand-purple/20">
+                <span className="text-3xl font-mono font-black text-brand-purple tracking-[0.3em]">
                   {ownerAccessCode}
                 </span>
                 <button
                   onClick={copyAccessCode}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded text-sm"
+                  className="bg-brand-purple hover:bg-[#7C3AED] text-white px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all"
                 >
                   📋 Copy
                 </button>
               </div>
             </div>
 
-            <div className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-4">
-              <p className="text-sm text-blue-800">
+            <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-xl mb-4">
+              <p className="text-xs text-blue-800 font-bold">
                 <strong>📧 Verifikasi Email:</strong> Kami telah mengirim email verifikasi ke <strong>{formData.email}</strong>. 
-                Silakan cek inbox (atau folder spam) dan klik link untuk mengaktifkan akun Anda.
+                Silakan cek inbox (atau folder spam) dan klik link untuk mengaktifkan akun.
               </p>
             </div>
 
-            <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6">
-              <p className="text-sm text-yellow-800">
+            <div className="bg-amber-50 border-2 border-amber-200 p-4 rounded-xl mb-8">
+              <p className="text-xs text-amber-800 font-bold">
                 <strong>⚠️ Penting:</strong> Simpan kode kasir ini dengan aman! Berikan kepada kasir Anda
                 untuk akses dashboard. Kode ini juga bisa dilihat di dashboard owner.
               </p>
@@ -330,7 +325,7 @@ const GetStarted: React.FC = () => {
 
             <button
               onClick={() => navigate('/login')}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg"
+              className="w-full bg-brand-purple text-white font-black py-4 rounded-xl hover:bg-[#7C3AED] transition-all uppercase tracking-[0.2em]"
             >
               Ke Halaman Login
             </button>

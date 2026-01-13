@@ -36,7 +36,7 @@ export default function SupportView() {
           <h4 className="font-bold text-lg mb-2 text-slate-800">Kirim Email</h4>
           <p className="text-sm text-slate-600 mb-4">Untuk pertanyaan teknis atau detail lainnya</p>
           <a
-            href="mailto:support@giftupoint.com"
+            href="mailto:nexaops.app@gmail.com"
             className="inline-flex items-center gap-2 bg-slate-800 text-white px-4 py-2 rounded-xl font-bold text-sm hover:bg-slate-700 transition-all"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
