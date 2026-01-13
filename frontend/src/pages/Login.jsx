@@ -248,7 +248,7 @@ export default function Login() {
 
             {/* Kasir Login Form */}
             {category === 'kasir' ? (
-              <form onSubmit={handleTokenSubmit} className="space-y-5">
+              <form onSubmit={handleTokenSubmit} className="space-y-6">
                 <div>
                   {isDemo && (
                     <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-4">
@@ -260,18 +260,16 @@ export default function Login() {
                   <RequiredLabel isDemo={isDemo}>Kode Akses</RequiredLabel>
                   <input
                     type="text"
-                    placeholder={isDemo ? "Isi bebas atau kosongkan" : "Masukkan kode dari pemilik bisnis"}
+                    placeholder={isDemo ? "Isi bebas" : "XXXX-XX"}
                     value={token}
                     onChange={(e) => setToken(e.target.value.toUpperCase())}
                     className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-lg font-bold tracking-[0.2em] text-center focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
                     disabled={isLoading}
                     required={!isDemo}
                   />
-                  {isDemo && (
-                    <p className="text-[10px] text-slate-400 mt-3 text-center italic">
-                      Mode Demo: Langsung klik "Masuk" tanpa kode
-                    </p>
-                  )}
+                  <p className="text-[10px] text-slate-400 mt-3 text-center font-bold uppercase tracking-widest">
+                    {isDemo ? "Mode Demo: Langsung klik \"Masuk\" tanpa kode" : "Minta kode akses dari pemilik bisnis"}
+                  </p>
                 </div>
 
                 {error && (

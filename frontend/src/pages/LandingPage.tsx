@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Gift, Rocket, TrendingUp, Flag, 
-  Send, ChevronDown
+  Send, ChevronDown, Twitter, Instagram, Linkedin, Youtube
 } from 'lucide-react';
-import { Twitter, Instagram } from 'lucide-react';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,7 +54,7 @@ const LandingPage: React.FC = () => {
       {/* Navbar */}
       <div className={`fixed top-6 left-0 w-full z-50 px-4 flex justify-center transition-all duration-300 ${scrolled ? 'top-4' : 'top-8'}`}>
         <nav className={`max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center transition-all duration-300 ${scrolled ? 'shadow-xl scale-95' : 'shadow-lg'}`}>
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.scrollTo({top: 0, behavior: 'smooth'}); }}>
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
             <div className="bg-brand-purple p-1.5 rounded-lg">
               <Gift className="w-5 h-5 text-white" />
             </div>
@@ -188,7 +187,7 @@ const LandingPage: React.FC = () => {
       {/* Pricing Section */}
       <section id="pricing" className="py-32 px-6 bg-[#F8FAFC] scroll-mt-20">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-8">Fair Pricing: <span className="text-brand-purple">5% Per Success</span></h2>
+          <h2 className="text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-8">Fair Pricing: <span className="text-brand-purple whitespace-nowrap">5% Per Success</span></h2>
           <p className="text-xl font-bold text-slate-500 mb-20 max-w-3xl mx-auto">Hanya bayar saat sistem memberikan hasil nyata bagi bisnis Anda.</p>
           <div className="bg-white p-16 md:p-20 rounded-[4rem] border-4 border-slate-900 shadow-[20px_20px_0_#8B5CF6] inline-block w-full max-w-2xl">
             <p className="text-xs font-black text-slate-400 uppercase tracking-[0.4em] mb-4">Mulai Bisnis Anda Dengan</p>
@@ -323,9 +322,11 @@ const LandingPage: React.FC = () => {
           </div>
           <div className="pt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
             <p className="text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">© 2026 GiftuPoint by PT. Nexaops Solusi Digital. All rights reserved.</p>
-            <div className="flex gap-8">
-              <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-white transition-colors"><Twitter className="w-5 h-5" /></a>
-              <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:text-white transition-colors"><Instagram className="w-5 h-5" /></a>
+            <div className="flex gap-6">
+              <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-pink-400 hover:bg-slate-700 transition-all"><Instagram className="w-5 h-5" /></a>
+              <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700 transition-all"><Linkedin className="w-5 h-5" /></a>
+              <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-sky-400 hover:bg-slate-700 transition-all"><Twitter className="w-5 h-5" /></a>
+              <a href="https://youtube.com/@giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-slate-700 transition-all"><Youtube className="w-5 h-5" /></a>
             </div>
           </div>
         </div>
