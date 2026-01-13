@@ -1,4 +1,4 @@
-import { Gift, Users, BarChart3, LogOut } from 'lucide-react';
+import { Gift, Users, BarChart3 } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -52,17 +52,6 @@ export default function OwnerSidebar({ currentView, onViewChange, onLogout, busi
           onClick={() => onViewChange('rewards')}
         />
       </nav>
-
-      {/* Logout Button */}
-      <div className="p-4 border-t border-white/5">
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-bold text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all"
-        >
-          <LogOut className="w-5 h-5" />
-          <span>Logout</span>
-        </button>
-      </div>
     </aside>
   );
 }

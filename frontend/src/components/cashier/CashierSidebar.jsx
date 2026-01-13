@@ -1,4 +1,4 @@
-import { Gift, Users, BookOpen, FileText, UserCircle, LogOut } from 'lucide-react';
+import { Gift, Users, BookOpen, FileText, UserCircle } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -14,7 +14,7 @@ const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   </button>
 );
 
-export default function CashierSidebar({ currentView, setView, onLogout, cashierName }) {
+export default function CashierSidebar({ currentView, setView, cashierName }) {
   const navItems = [
     { id: 'new', label: 'New Member', icon: FileText },
     { id: 'registered', label: 'Member List', icon: Users },
@@ -44,19 +44,13 @@ export default function CashierSidebar({ currentView, setView, onLogout, cashier
         ))}
       </nav>
 
-      {/* User Info & Logout */}
+      {/* User Info */}
       <div className="border-t border-slate-700 p-4">
         <div className="flex items-center gap-3 px-4 py-2">
           <UserCircle className="w-8 h-8 text-slate-500" />
           <div>
             <p className="font-bold text-sm text-white">{cashierName || 'Cashier'}</p>
-            <button 
-              onClick={onLogout} 
-              className="text-xs text-red-400 hover:underline flex items-center gap-1"
-            >
-              <LogOut className="w-3 h-3" />
-              Logout
-            </button>
+            <p className="text-xs text-slate-400">Cashier</p>
           </div>
         </div>
       </div>
