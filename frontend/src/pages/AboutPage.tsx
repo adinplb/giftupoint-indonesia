@@ -104,10 +104,7 @@ const AboutPage: React.FC = () => {
       <div className="fixed top-6 left-0 w-full z-50 px-4 flex justify-center">
         <nav className="max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center shadow-lg">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
-            <div className="bg-brand-purple p-1.5 rounded-lg">
-              <Gift className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+            <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
           </div>
           <div className="hidden md:flex items-center space-x-8">
             <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
@@ -587,10 +584,7 @@ const AboutPage: React.FC = () => {
             {/* Brand */}
             <div className="md:col-span-1">
               <div className="flex items-center mb-4 cursor-pointer" onClick={() => navigate('/')}>
-                <div className="bg-brand-purple p-1.5 rounded-lg mr-2">
-                  <Gift className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xl font-serif-elegant font-bold">GiftuPoint</span>
+                <img src="/img/logo-full-dark.png" alt="GiftuPoint" className="h-9 w-auto" />
               </div>
               <p className="text-slate-500 font-bold leading-relaxed text-sm">
                 Program loyalitas berbasis WhatsApp untuk bisnis F&B dan retail di Indonesia.

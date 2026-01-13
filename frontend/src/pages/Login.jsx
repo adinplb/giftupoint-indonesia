@@ -218,10 +218,11 @@ export default function Login() {
               className="flex items-center justify-center gap-2 mb-4 cursor-pointer"
               onClick={() => { window.location.href = '/'; }}
             >
-                <div className="bg-brand-purple p-1.5 rounded-lg">
-                  <Gift className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+                <img 
+                  src="/img/logo-full-light.png" 
+                  alt="GiftuPoint" 
+                  className="h-10 w-auto"
+                />
             </div>
             <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Masuk ke pusat kendali bisnis Anda</p>
             {isDemo && (

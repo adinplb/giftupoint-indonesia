@@ -54,10 +54,11 @@ const LandingPage: React.FC = () => {
       <div className={`fixed top-6 left-0 w-full z-50 px-4 flex justify-center transition-all duration-300 ${scrolled ? 'top-4' : 'top-8'}`}>
         <nav className={`max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center transition-all duration-300 ${scrolled ? 'shadow-xl scale-95' : 'shadow-lg'}`}>
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
-            <div className="bg-brand-purple p-1.5 rounded-lg">
-              <Gift className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+            <img 
+              src="/img/logo-full-light.png" 
+              alt="GiftuPoint" 
+              className="h-9 w-auto"
+            />
           </div>
           
           <div className="hidden md:flex items-center space-x-8">
@@ -301,8 +302,11 @@ const LandingPage: React.FC = () => {
           <div className="grid md:grid-cols-4 gap-12 md:gap-20 mb-24">
             <div className="col-span-1">
               <div className="flex items-center gap-3 mb-8">
-                <div className="bg-brand-purple p-1.5 rounded-lg"><Gift className="w-5 h-5 text-white" /></div>
-                <span className="text-2xl font-serif-elegant font-bold">GiftuPoint</span>
+                <img 
+                  src="/img/logo-full-dark.png" 
+                  alt="GiftuPoint" 
+                  className="h-10 w-auto"
+                />
               </div>
               <p className="text-slate-500 font-bold leading-relaxed text-sm">Program loyalitas berbasis WhatsApp untuk bisnis F&B dan retail di Indonesia.</p>
             </div>

@@ -1,4 +1,4 @@
-import { Gift, Users, BarChart3 } from 'lucide-react';
+import { Users, BarChart3, Gift } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -18,11 +18,12 @@ export default function OwnerSidebar({ currentView, onViewChange, onLogout, busi
   return (
     <aside className="hidden md:flex md:flex-col w-[250px] bg-[#0F172A] min-h-screen fixed h-full z-30 border-r border-white/5">
       {/* Logo & Business Name */}
-      <div className="p-8 flex items-center gap-3 group cursor-pointer">
-        <div className="p-2 bg-brand-purple rounded-lg">
-          <Gift className="w-5 h-5 text-white" />
-        </div>
-        <span className="text-xl font-serif-elegant font-bold text-white tracking-tighter">GiftuPoint</span>
+      <div className="p-6 flex items-center gap-3 group cursor-pointer">
+        <img 
+          src="/img/logo-full-dark.png" 
+          alt="GiftuPoint" 
+          className="h-10 w-auto"
+        />
       </div>
 
       {/* Business Name */}

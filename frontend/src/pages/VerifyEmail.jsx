@@ -61,10 +61,7 @@ export default function VerifyEmail() {
               {/* Success Header */}
               <div className="bg-purple-50 p-8 text-center border-b border-purple-100">
                 <div className="flex items-center justify-center gap-2 mb-6">
-                  <div className="bg-brand-purple p-1.5 rounded-lg">
-                    <Gift className="h-5 w-5 text-white" />
-                  </div>
-                  <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
                 </div>
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4">
                   <Check className="h-8 w-8 text-brand-purple" />
@@ -96,10 +93,7 @@ export default function VerifyEmail() {
               {/* Error Header */}
               <div className="bg-red-50 p-8 text-center border-b border-red-100">
                 <div className="flex items-center justify-center gap-2 mb-6">
-                  <div className="bg-brand-purple p-1.5 rounded-lg">
-                    <Gift className="h-5 w-5 text-white" />
-                  </div>
-                  <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
                 </div>
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-2xl mb-4">
                   <X className="h-8 w-8 text-red-600" />
@@ -128,10 +122,7 @@ export default function VerifyEmail() {
               {/* Warning Header */}
               <div className="bg-amber-50 p-8 text-center border-b border-amber-100">
                 <div className="flex items-center justify-center gap-2 mb-6">
-                  <div className="bg-brand-purple p-1.5 rounded-lg">
-                    <Gift className="h-5 w-5 text-white" />
-                  </div>
-                  <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
+                  <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
                 </div>
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-2xl mb-4">
                   <AlertTriangle className="h-8 w-8 text-amber-600" />
