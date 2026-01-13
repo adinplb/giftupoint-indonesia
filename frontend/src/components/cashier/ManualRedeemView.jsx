@@ -1,14 +1,14 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 10;
 
 const getTierBadge = (tier) => {
-  switch (tier) {
+  switch (tier?.toUpperCase()) {
+    case 'PLATINUM':
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-800 border border-violet-200">💎 Platinum</span>;
     case 'GOLD':
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">🏆 Gold</span>;
-    case 'SILVER':
-      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">⭐ Silver</span>;
     default:
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">🥉 Bronze</span>;
   }
@@ -79,18 +79,25 @@ export default function ManualRedeemView({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'bronze' | 'gold' | 'platinum'
 
   const filteredCustomers = useMemo(() => {
-    return customers.filter(customer =>
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.whatsapp.includes(searchTerm)
-    );
-  }, [customers, searchTerm]);
+    return customers.filter(customer => {
+      // Search filter
+      const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        customer.whatsapp.includes(searchTerm);
+      
+      // Tier filter
+      if (tierFilter === 'all') return matchesSearch;
+      const customerTier = customer.tier?.toUpperCase() || 'BRONZE';
+      return matchesSearch && customerTier === tierFilter.toUpperCase();
+    });
+  }, [customers, searchTerm, tierFilter]);
 
-  // Reset to page 1 when search term changes
+  // Reset to page 1 when search term or filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, tierFilter]);
 
   const totalPages = Math.ceil(filteredCustomers.length / ITEMS_PER_PAGE);
   const paginatedCustomers = useMemo(() => {
@@ -98,31 +105,119 @@ export default function ManualRedeemView({
     return filteredCustomers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   }, [filteredCustomers, currentPage]);
 
+  // Calculate tier statistics
+  const tierStats = useMemo(() => {
+    const stats = {
+      total: customers.length,
+      bronze: 0,
+      gold: 0,
+      platinum: 0,
+    };
+    customers.forEach(c => {
+      const tier = c.tier?.toUpperCase();
+      if (tier === 'PLATINUM') stats.platinum++;
+      else if (tier === 'GOLD') stats.gold++;
+      else stats.bronze++;
+    });
+    return stats;
+  }, [customers]);
+
   return (
     <div className="max-w-7xl mx-auto animate-in fade-in duration-500">
-      {/* Search Header */}
+      {/* Header */}
       <div className="mb-6">
-        <div className="bg-white p-5 rounded-2xl shadow-lg border-2 border-slate-100 flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              placeholder="Search by name or WhatsApp number..."
-              className="w-full pl-12 pr-6 py-3 bg-slate-50 rounded-xl border-2 border-transparent focus:bg-white focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all font-semibold text-slate-800 placeholder:text-slate-400"
-            />
-            <div className="absolute left-4 top-1/2 -translate-y-1/2">
-              <Search className="w-5 h-5 text-slate-400" />
+        <h2 className="text-2xl font-black text-slate-800">Member List</h2>
+        <p className="text-slate-500 text-sm mt-1">Kelola dan lihat semua member terdaftar</p>
+      </div>
+
+      {/* Summary Boxes */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        {/* Total Customers */}
+        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-purple-100 text-xs font-medium uppercase tracking-wide">Total Customer</p>
+              <p className="text-3xl font-black mt-1">{tierStats.total}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Users className="w-6 h-6" />
             </div>
           </div>
-          <div className="flex items-center gap-2 px-4 py-2 bg-brand-purple/10 rounded-xl border border-brand-purple/20">
-            <Users className="w-5 h-5 text-brand-purple" />
-            <span className="text-sm font-black text-brand-purple">{filteredCustomers.length} Member</span>
+        </div>
+
+        {/* Bronze */}
+        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-orange-100 text-xs font-medium uppercase tracking-wide">Bronze</p>
+              <p className="text-3xl font-black mt-1">{tierStats.bronze}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Medal className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Gold */}
+        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-amber-100 text-xs font-medium uppercase tracking-wide">Gold</p>
+              <p className="text-3xl font-black mt-1">{tierStats.gold}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Award className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Platinum */}
+        <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-violet-100 text-xs font-medium uppercase tracking-wide">Platinum</p>
+              <p className="text-3xl font-black mt-1">{tierStats.platinum}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Crown className="w-6 h-6" />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Table */}
+      {/* Member List Table */}
+      {/* Mobile Search & Filter */}
+      <div className="md:hidden mb-4 flex flex-col gap-3">
+        <div className="relative">
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            placeholder="Search member..."
+            className="w-full pl-10 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all text-sm font-medium text-slate-800 placeholder:text-slate-400"
+          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="w-4 h-4 text-slate-400" />
+          <div className="flex gap-2 flex-1">
+            {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+              <button
+                key={tier}
+                onClick={() => setTierFilter(tier)}
+                className={`flex-1 px-3 py-2 rounded-lg text-xs font-bold capitalize transition-all ${
+                  tierFilter === tier
+                    ? 'bg-brand-purple text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {tier === 'all' ? 'All' : tier}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {filteredCustomers.length > 0 ? (
         <>
           {/* Mobile Card View */}
@@ -192,26 +287,64 @@ export default function ManualRedeemView({
 
           {/* Desktop Table View */}
           <div className="hidden md:block bg-white rounded-2xl shadow-lg border-2 border-slate-100 min-h-[400px]" style={{ overflow: 'visible' }}>
+          {/* Search & Filter Bar inside table */}
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+            {/* Search - Left */}
+            <div className="relative w-64">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                placeholder="Search member..."
+                className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-lg border border-slate-200 focus:bg-white focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all text-sm font-medium text-slate-800 placeholder:text-slate-400"
+              />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            </div>
+            
+            {/* Filter - Right */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Filter:</span>
+              <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+                {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+                  <button
+                    key={tier}
+                    onClick={() => setTierFilter(tier)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize transition-all ${
+                      tierFilter === tier
+                        ? 'bg-white text-brand-purple shadow-sm'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    {tier === 'all' ? 'All' : tier}
+                  </button>
+                ))}
+              </div>
+              <span className="ml-2 text-xs font-semibold text-slate-500">
+                {filteredCustomers.length} member{filteredCustomers.length !== 1 ? 's' : ''}
+              </span>
+            </div>
+          </div>
+          
           <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
             <table className="w-full">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Member
                   </th>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Tier
                   </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Points
                   </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Visits
                   </th>
-                  <th className="px-6 py-5 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
                     Last Visit
                   </th>
-                  <th className="px-6 py-5 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -365,10 +498,18 @@ export default function ManualRedeemView({
           </div>
           <h3 className="text-xl font-black text-slate-400">No Members Found</h3>
           <p className="text-slate-400 text-sm mt-2">
-            {searchTerm
-              ? `Tidak ada hasil untuk "${searchTerm}"`
+            {searchTerm || tierFilter !== 'all'
+              ? `Tidak ada hasil untuk ${searchTerm ? `"${searchTerm}"` : ''}${searchTerm && tierFilter !== 'all' ? ' dengan ' : ''}${tierFilter !== 'all' ? `filter ${tierFilter}` : ''}`
               : 'Belum ada member yang terdaftar. Tambahkan member baru di menu "New Member"'}
           </p>
+          {(searchTerm || tierFilter !== 'all') && (
+            <button
+              onClick={() => { setSearchTerm(''); setTierFilter('all'); }}
+              className="mt-4 px-4 py-2 text-sm font-bold text-brand-purple hover:bg-brand-purple/10 rounded-lg transition-all"
+            >
+              Reset Filter
+            </button>
+          )}
         </div>
       )}
     </div>

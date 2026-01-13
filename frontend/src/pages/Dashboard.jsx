@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Store, Users, Receipt, Gift } from 'lucide-react';
+import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
-import AccessCodeWidget from '../components/AccessCodeWidget';
+import ConfirmationModal from '../components/ConfirmationModal';
 import OwnerSidebar from '../components/OwnerSidebar';
 import OwnerHeader from '../components/OwnerHeader';
 import OwnerBottomNav from '../components/OwnerBottomNav';
@@ -36,6 +36,14 @@ export default function Dashboard() {
   const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
   const [isSaving, setIsSaving] = useState(false);
   const toast = useToast();
+  
+  // Cashier Management state
+  const [showCashierSection, setShowCashierSection] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const refreshAccessCode = useAuthStore((state) => state.refreshAccessCode);
 
   const { data: stores } = useQuery({
     queryKey: ['stores'],
@@ -91,6 +99,31 @@ export default function Dashboard() {
       color: 'bg-pink-500',
     },
   ];
+
+  // Cashier Management handlers
+  const displayCode = showCode ? storeAccessCode : storeAccessCode?.replace(/./g, '•');
+  
+  const handleCopy = () => {
+    if (storeAccessCode) {
+      navigator.clipboard.writeText(storeAccessCode);
+      setCopied(true);
+      toast.success('Kode berhasil disalin!');
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleRefreshCode = async () => {
+    setIsRegenerating(true);
+    try {
+      await refreshAccessCode();
+      toast.success('Kode akses baru berhasil dibuat!');
+      setShowConfirmModal(false);
+    } catch (error) {
+      toast.error('Gagal membuat kode baru. Silakan coba lagi.');
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
 
   // Render current view
   const renderView = () => {
@@ -156,13 +189,6 @@ export default function Dashboard() {
 
         {/* Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
-          {/* Access Code Widget - Only for Owner */}
-          {user?.role === 'owner' && currentView === 'performance' && (
-            <div className="mb-8 animate-in fade-in duration-500">
-              <AccessCodeWidget storeId={stores?.[0]?.id || stores?.[0]?.store_id} />
-            </div>
-          )}
-
           {/* View Content */}
           <div className="animate-in fade-in duration-500">
             {renderView()}
@@ -421,6 +447,93 @@ export default function Dashboard() {
                 )}
               </div>
 
+              {/* Cashier Management Section */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <button
+                  onClick={() => setShowCashierSection(!showCashierSection)}
+                  className="w-full flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 bg-brand-purple text-white rounded-lg flex items-center justify-center">
+                      <Key className="w-4 h-4" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-bold text-slate-800">Cashier Management</p>
+                      <p className="text-xs text-slate-500">Kelola kode akses kasir</p>
+                    </div>
+                  </div>
+                  <svg 
+                    className={`w-5 h-5 text-slate-400 transition-transform ${showCashierSection ? 'rotate-180' : ''}`} 
+                    fill="none" 
+                    viewBox="0 0 24 24" 
+                    stroke="currentColor"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                
+                {showCashierSection && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 space-y-4">
+                    {storeAccessCode ? (
+                      <>
+                        {/* Access Code Display */}
+                        <div>
+                          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                            Kode Akses Kasir
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 font-mono text-lg tracking-widest text-slate-800 font-bold">
+                              {displayCode}
+                            </div>
+                            <button
+                              onClick={() => setShowCode(!showCode)}
+                              className="p-3 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all"
+                              title={showCode ? 'Sembunyikan kode' : 'Tampilkan kode'}
+                            >
+                              {showCode ? (
+                                <EyeOff className="w-5 h-5 text-slate-500" />
+                              ) : (
+                                <Eye className="w-5 h-5 text-slate-500" />
+                              )}
+                            </button>
+                            <button
+                              onClick={handleCopy}
+                              className={`p-3 rounded-xl border transition-all ${
+                                copied 
+                                  ? 'bg-green-50 border-green-200 text-green-600' 
+                                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-500'
+                              }`}
+                              title="Salin kode"
+                            >
+                              <Copy className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Regenerate Button */}
+                        <button
+                          onClick={() => setShowConfirmModal(true)}
+                          disabled={isRegenerating}
+                          className="w-full flex items-center justify-center gap-2 py-3 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-xl border border-amber-200 transition-all font-bold text-sm disabled:opacity-50"
+                        >
+                          <RefreshCw className={`w-4 h-4 ${isRegenerating ? 'animate-spin' : ''}`} />
+                          {isRegenerating ? 'Membuat Kode Baru...' : 'Buat Kode Baru'}
+                        </button>
+
+                        <p className="text-xs text-slate-500 text-center">
+                          ⚠️ Membuat kode baru akan menonaktifkan kode lama
+                        </p>
+                      </>
+                    ) : (
+                      <div className="text-center py-4">
+                        <p className="text-slate-500 text-sm">Tidak ada kode akses tersedia</p>
+                        <p className="text-slate-400 text-xs mt-1">Buat toko terlebih dahulu untuk mendapatkan kode akses</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Logout Button */}
               <button
                 onClick={() => {
@@ -438,6 +551,18 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      {/* Confirmation Modal for Regenerating Access Code */}
+      <ConfirmationModal
+        isOpen={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        onConfirm={handleRefreshCode}
+        title="Buat Kode Akses Baru?"
+        message="Kode akses lama akan dinonaktifkan dan semua kasir perlu memasukkan kode baru untuk login. Lanjutkan?"
+        confirmText={isRegenerating ? 'Memproses...' : 'Ya, Buat Baru'}
+        cancelText="Batal"
+        isLoading={isRegenerating}
+      />
     </div>
   );
 }
