@@ -115,13 +115,13 @@ const GetStarted: React.FC = () => {
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6 font-sans">
       {/* Logo Header */}
       <div 
-        className="flex items-center cursor-pointer mb-10" 
-        onClick={() => navigate('/')}
+        className="flex items-center gap-2 cursor-pointer mb-10" 
+        onClick={() => { window.location.href = '/'; }}
       >
-        <div className="bg-brand-purple p-2 rounded-xl mr-3">
-          <Gift className="h-6 w-6 text-white" />
+        <div className="bg-brand-purple p-1.5 rounded-lg">
+          <Gift className="h-5 w-5 text-white" />
         </div>
-        <span className="text-2xl font-serif-elegant font-bold text-slate-900">GiftuPoint</span>
+        <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
       </div>
 
       <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-slate-100 shadow-2xl p-10 md:p-12">

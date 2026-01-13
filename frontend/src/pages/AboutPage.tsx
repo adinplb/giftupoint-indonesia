@@ -103,31 +103,31 @@ const AboutPage: React.FC = () => {
       {/* Header */}
       <header className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50 border-b border-slate-100">
         <div className="container mx-auto px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center cursor-pointer" onClick={() => navigate('/')}>
-            <div className="bg-brand-purple p-2 rounded-xl mr-2">
-              <Gift className="h-6 w-6 text-white" />
+          <div className="flex items-center cursor-pointer" onClick={() => { window.location.href = '/'; }}>
+            <div className="bg-brand-purple p-1.5 rounded-lg mr-2">
+              <Gift className="h-5 w-5 text-white" />
             </div>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight">GiftuPoint</h1>
+            <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
           </div>
           <nav className="hidden md:flex items-center space-x-8">
-            <a href="/#features" className="font-semibold text-slate-600 hover:text-brand-purple transition-colors">
+            <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Features
             </a>
-            <a href="/#pricing" className="font-semibold text-slate-600 hover:text-brand-purple transition-colors">
+            <a href="/#pricing" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Pricing
             </a>
-            <a href="/#roi" className="font-semibold text-slate-600 hover:text-brand-purple transition-colors">
+            <a href="/#roi-calculator" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               ROI Calculator
             </a>
-            <span className="font-semibold text-brand-purple">
+            <span className="text-[11px] font-bold tracking-widest text-brand-purple uppercase">
               About
             </span>
           </nav>
-          <div className="flex items-center space-x-3">
-            <button onClick={() => navigate('/login')} className="text-brand-purple font-bold py-2 px-4 hover:text-brand-purple/80 transition-colors">
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
             </button>
-            <button onClick={() => navigate('/get-started')} className="bg-brand-purple text-white font-bold py-2 px-6 rounded-full hover:bg-brand-purple/90 transition-colors shadow-lg shadow-brand-purple/30">
+            <button onClick={() => navigate('/get-started')} className="bg-slate-900 text-white px-6 py-2.5 rounded-full text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
             </button>
           </div>

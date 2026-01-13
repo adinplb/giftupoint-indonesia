@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { Gift } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import { authAPI, registrationAPI } from '../services/api';
 
@@ -214,15 +215,13 @@ export default function Login() {
       <div className="w-full max-w-[450px] bg-white rounded-2xl border-2 border-slate-100 shadow-2xl p-10">
         <div className="text-center mb-10">
             <div 
-              className="flex items-center justify-center gap-3 mb-4 cursor-pointer"
-              onClick={() => navigate('/')}
+              className="flex items-center justify-center gap-2 mb-4 cursor-pointer"
+              onClick={() => { window.location.href = '/'; }}
             >
-                <div className="bg-brand-purple p-2 rounded-xl">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-                  </svg>
+                <div className="bg-brand-purple p-1.5 rounded-lg">
+                  <Gift className="h-5 w-5 text-white" />
                 </div>
-                <span className="text-2xl font-serif-elegant font-bold text-slate-900">GiftuPoint</span>
+                <span className="text-xl font-serif-elegant font-bold tracking-tight text-slate-900">GiftuPoint</span>
             </div>
             <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Masuk ke pusat kendali bisnis Anda</p>
             {isDemo && (
