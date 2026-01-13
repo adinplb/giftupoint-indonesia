@@ -400,7 +400,6 @@ export default function Login() {
           ← Kembali ke Beranda
         </button>
       </div>
-    </div>
 
       {/* Forgot Password Modal */}
       {showForgotPassword && (
