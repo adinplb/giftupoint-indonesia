@@ -86,12 +86,16 @@ class WhatsAppService:
         Returns:
             bool: True if sent successfully
         """
+        print(f"[WHATSAPP] send_points_notification called for {customer_name} ({customer_whatsapp})")
+        
         if not self.client:
+            print("[WHATSAPP] send_points_notification: Client not initialized")
             logger.error("WhatsApp service not initialized")
             return False
 
         try:
             to_number = self._format_whatsapp_number(customer_whatsapp)
+            print(f"[WHATSAPP] Sending simple notification to {to_number}")
 
             message_body = f"""✨ *Poin Berhasil Ditambahkan!*
 
@@ -113,13 +117,16 @@ _Powered by GiftuPoint_"""
                 body=message_body
             )
 
+            print(f"[WHATSAPP] Points notification sent! SID: {message.sid}")
             logger.info(f"Points notification sent to {customer_name} ({customer_whatsapp}): +{points_earned} points, SID {message.sid}")
             return True
 
         except TwilioRestException as e:
+            print(f"[WHATSAPP] TwilioRestException in send_points_notification: {e.msg}")
             logger.error(f"Failed to send points notification: {e.msg}")
             return False
         except Exception as e:
+            print(f"[WHATSAPP] Error in send_points_notification: {str(e)}")
             logger.error(f"Unexpected error sending points notification: {str(e)}")
             return False
 
@@ -427,24 +434,33 @@ _Powered by NexaOps Rewards_"""
                 "types": types
             }
             
+            print(f"[WHATSAPP] Creating content template: {friendly_name}")
+            print(f"[WHATSAPP] Account SID: {self.account_sid[:10]}... Auth Token: {self.auth_token[:5]}...")
+            
             async with httpx.AsyncClient() as client:
                 response = await client.post(
                     url,
                     json=payload,
                     auth=(self.account_sid, self.auth_token),
-                    headers={"Content-Type": "application/json"}
+                    headers={"Content-Type": "application/json"},
+                    timeout=30.0
                 )
+                
+                print(f"[WHATSAPP] Content API response: {response.status_code}")
                 
                 if response.status_code in (200, 201):
                     data = response.json()
                     content_sid = data.get("sid")
+                    print(f"[WHATSAPP] Created content template: {content_sid}")
                     logger.info(f"Created content template: {content_sid}")
                     return content_sid
                 else:
+                    print(f"[WHATSAPP] Failed to create content: {response.status_code} - {response.text}")
                     logger.error(f"Failed to create content: {response.status_code} - {response.text}")
                     return None
                     
         except Exception as e:
+            print(f"[WHATSAPP] Error creating content template: {str(e)}")
             logger.error(f"Error creating content template: {str(e)}")
             return None
 
@@ -510,11 +526,16 @@ _Powered by NexaOps Rewards_"""
             bool: True if sent successfully
         """
         if not self.client:
+            print("[WHATSAPP] WhatsApp service not initialized - client is None")
             logger.error("WhatsApp service not initialized")
             return False
 
         try:
+            print(f"[WHATSAPP] send_transaction_carousel called for {customer_name} ({customer_phone})")
+            print(f"[WHATSAPP] Memberships count: {len(memberships)}")
+            
             to_number = self._format_whatsapp_number(customer_phone)
+            print(f"[WHATSAPP] Formatted number: {to_number}")
             
             # Format transaction amount with thousands separator
             formatted_amount = f"{transaction_amount:,}".replace(",", ".")
@@ -564,11 +585,13 @@ Tukarkan poinmu dengan diskon menarik atau produk gratis!"""
                 )
                 
                 if not content_sid:
+                    print("[WHATSAPP] Failed to create card content - falling back to simple notification")
                     logger.error("Failed to create card content")
                     return await self.send_points_notification(
                         customer_phone, customer_name, points_earned, total_points, store_name
                     )
                 
+                print(f"[WHATSAPP] Created single card content: {content_sid}")
                 logger.info(f"Created single card content: {content_sid}")
                 
             else:
@@ -648,6 +671,7 @@ Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
             )
             
             msg_type = "card" if len(memberships) == 1 else "carousel"
+            print(f"[WHATSAPP] Dynamic {msg_type} sent! SID: {message.sid}, Status: {message.status}")
             logger.info(f"Dynamic {msg_type} sent to {customer_name}: SID {message.sid}, Status: {message.status}")
             logger.info(f"Memberships: {len(memberships)}")
             
@@ -657,12 +681,16 @@ Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
             return True
 
         except TwilioRestException as e:
+            print(f"[WHATSAPP] TwilioRestException: {e.msg} (Code: {e.code})")
             logger.error(f"Failed to send dynamic content: {e.msg} (Code: {e.code})")
             # Fallback to simple notification
             return await self.send_points_notification(
                 customer_phone, customer_name, points_earned, total_points, store_name
             )
         except Exception as e:
+            print(f"[WHATSAPP] Unexpected error: {str(e)}")
+            import traceback
+            traceback.print_exc()
             logger.error(f"Unexpected error sending dynamic content: {str(e)}")
             return False
 
