@@ -91,6 +91,7 @@ class StoreBase(BaseModel):
     name: str
     address: Optional[str] = ""
     phone_number: Optional[str] = ""
+    image_url: Optional[str] = None  # Store/merchant image for WhatsApp carousel
     is_active: bool = True
 
 
@@ -102,6 +103,7 @@ class StoreUpdate(BaseModel):
     name: Optional[str] = None
     address: Optional[str] = None
     phone_number: Optional[str] = None
+    image_url: Optional[str] = None
     is_active: Optional[bool] = None
 
 

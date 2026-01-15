@@ -1,7 +1,7 @@
-import { HelpCircle, ChevronDown, LogOut } from 'lucide-react';
+import { HelpCircle, ChevronDown, LogOut, Store } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-export default function CashierHeader({ businessName, cashierName, onOpenSupport, onLogout }) {
+export default function CashierHeader({ businessName, cashierName, storeImage, onOpenSupport, onLogout }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -21,11 +21,18 @@ export default function CashierHeader({ businessName, cashierName, onOpenSupport
       <div className="container mx-auto px-6 sm:px-8">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center gap-3">
-            <img 
-              src="/img/logo-icon-color.png" 
-              alt="GiftuPoint" 
-              className="h-10 w-auto"
-            />
+            {/* Store image or default icon */}
+            {storeImage ? (
+              <img 
+                src={storeImage} 
+                alt={businessName} 
+                className="h-10 w-10 rounded-lg object-cover border border-slate-200"
+              />
+            ) : (
+              <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-teal-100 to-teal-200 flex items-center justify-center">
+                <Store className="h-5 w-5 text-teal-600" />
+              </div>
+            )}
             <div>
               <h1 className="text-lg font-black text-slate-800 leading-none">{businessName}</h1>
               <p className="text-[10px] font-black text-brand-purple uppercase tracking-widest mt-1">

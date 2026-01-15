@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { authAPI, registrationAPI } from '../services/api';
+import { authAPI, registrationAPI, storesAPI } from '../services/api';
 
 const useAuthStore = create((set) => ({
   user: JSON.parse(localStorage.getItem('user')) || null,
@@ -191,6 +191,33 @@ const useAuthStore = create((set) => ({
       localStorage.removeItem('accessCode');
     }
     set({ accessCode });
+  },
+
+  refreshAccessCode: async (storeId = null) => {
+    const state = useAuthStore.getState();
+    const user = state.user;
+    
+    // Use provided storeId or fall back to user's store_id
+    const targetStoreId = storeId || user?.store_id;
+    
+    if (!targetStoreId) {
+      throw new Error('No store found');
+    }
+
+    try {
+      const response = await storesAPI.regenerateAccessCode(targetStoreId);
+      const newAccessCode = response.data?.access_code;
+      
+      if (newAccessCode) {
+        localStorage.setItem('accessCode', newAccessCode);
+        set({ accessCode: newAccessCode });
+      }
+      
+      return { success: true, accessCode: newAccessCode };
+    } catch (error) {
+      console.error('Failed to regenerate access code:', error);
+      throw error;
+    }
   },
 }));
 

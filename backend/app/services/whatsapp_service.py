@@ -10,6 +10,7 @@ Template Messages:
 """
 
 import os
+import asyncio
 from typing import List, Dict, Optional
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioRestException
@@ -35,8 +36,8 @@ class WhatsAppService:
             self.whatsapp_number = raw_number
 
         # Content Template SIDs (from Twilio Console → Content Editor)
-        # Only 2 templates needed:
-        self.template_carousel = os.getenv("TWILIO_TEMPLATE_CAROUSEL", "HXd47f12dca45d4db83dc94818cbcd25d1")  # giftupoint_carousel_v4
+        # Simplified carousel - all 7 cards show SAME store data
+        self.template_carousel = os.getenv("TWILIO_TEMPLATE_CAROUSEL", "HXd47f12dca45d4db83dc94818cbcd25d1")  # giftupoint_carousel_v5
         self.template_reward_list = os.getenv("TWILIO_TEMPLATE_REWARD_LIST", "HX5dbd3a91caff32c0d005a4824c48fa5d")  # giftupoint_reward_list
 
         if not self.account_sid or not self.auth_token:
@@ -410,21 +411,13 @@ _Powered by NexaOps Rewards_"""
         memberships: List[Dict]
     ) -> bool:
         """
-        Send transaction confirmation with multi-card carousel (MARKETING)
-        Uses giftupoint_carousel_v4 template
+        Send transaction confirmation with DYNAMIC carousel
         
-        Template variables:
-        - {{1}} = Customer name
-        - {{2}} = Store name (current transaction)
-        - {{3}} = Transaction amount (formatted)
-        - {{4}} = Points earned
-        - {{5}} = Total points at current store
+        Creates carousel dynamically based on actual number of memberships.
+        Uses Twilio Content API to generate carousel JSON at runtime.
         
-        For each card (up to 7 cards):
-        - {{6}}, {{11}}, {{16}}, {{21}}, {{26}}, {{31}}, {{36}} = Store name (card title)
-        - {{8}}, {{13}}, {{18}}, {{23}}, {{28}}, {{33}}, {{38}} = Points at this store
-        - {{9}}, {{14}}, {{19}}, {{24}}, {{29}}, {{34}}, {{39}} = Last update date
-        - {{10}}, {{15}}, {{20}}, {{25}}, {{30}}, {{35}}, {{40}} = Store ID (for button callbacks)
+        - 1 membership = 2 cards (minimum required by Twilio)
+        - 2-10 memberships = exact number of cards
         
         Args:
             customer_phone: Customer WhatsApp number
@@ -445,101 +438,164 @@ _Powered by NexaOps Rewards_"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            # Card image URLs (carousel background images)
-            card_images = [
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-2.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-3.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-4.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-5.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-6.png",
-                "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-7.png",
-            ]
-            
             # Format transaction amount with thousands separator
             formatted_amount = f"{transaction_amount:,}".replace(",", ".")
             
-            # Build content variables for the template
-            content_vars = {
-                "1": customer_name,
-                "2": store_name,
-                "3": formatted_amount,
-                "4": str(points_earned),
-                "5": str(total_points)
-            }
+            # Default card image (fallback if store has no image)
+            default_image = "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png"
             
-            # Card variable mappings (up to 7 cards)
-            # Card 1: 6 (title), 8 (points), 9 (date), 10 (store_id)
-            # Card 2: 11 (title), 13 (points), 14 (date), 15 (store_id)
-            # Card 3: 16 (title), 18 (points), 19 (date), 20 (store_id)
-            # Card 4: 21 (title), 23 (points), 24 (date), 25 (store_id)
-            # Card 5: 26 (title), 28 (points), 29 (date), 30 (store_id)
-            # Card 6: 31 (title), 33 (points), 34 (date), 35 (store_id)
-            # Card 7: 36 (title), 38 (points), 39 (date), 40 (store_id)
-            card_mappings = [
-                {"title": "6", "points": "8", "date": "9", "store_id": "10"},
-                {"title": "11", "points": "13", "date": "14", "store_id": "15"},
-                {"title": "16", "points": "18", "date": "19", "store_id": "20"},
-                {"title": "21", "points": "23", "date": "24", "store_id": "25"},
-                {"title": "26", "points": "28", "date": "29", "store_id": "30"},
-                {"title": "31", "points": "33", "date": "34", "store_id": "35"},
-                {"title": "36", "points": "38", "date": "39", "store_id": "40"},
-            ]
+            # For SINGLE membership: use twilio/card (single card with image + buttons)
+            # For MULTIPLE memberships: use twilio/carousel (swipeable cards)
             
-            # Limit to 7 cards
-            cards_to_show = memberships[:7]
-            
-            for idx, membership in enumerate(cards_to_show):
-                mapping = card_mappings[idx]
+            if len(memberships) == 1:
+                # Single membership - send a SINGLE CARD (not carousel)
+                membership = memberships[0]
+                store_name_card = membership.get("store_name", membership.get("merchant_name", "Merchant"))
+                store_id = membership.get("store_id", "unknown")
+                # Use store's image_url if available, otherwise use default
+                store_image = membership.get("image_url") or default_image
                 
-                # Get store name and format date
-                store_name_card = membership.get("store_name", membership.get("merchant_name", "Unknown Store"))
-                store_id = membership.get("store_id", "")
-                member_points = membership.get("total_points", membership.get("points", 0))
+                card_body = f"""Hai {customer_name}! Transaksi berhasil di {store_name}!
+
+Total Belanja: Rp {formatted_amount}
+Poin Tambahan: +{points_earned} poin
+Total Poin Kamu: {total_points} poin
+
+Tukarkan poinmu dengan diskon menarik atau produk gratis!"""
+
+                content = self.client.content.v1.contents.create(
+                    friendly_name=f"card_{customer_phone}_{datetime.now().strftime('%Y%m%d%H%M%S')}",
+                    language="id",
+                    types={
+                        "twilio/card": {
+                            "title": store_name_card[:24],
+                            "body": card_body,
+                            "media": [store_image],
+                            "actions": [
+                                {
+                                    "type": "QUICK_REPLY",
+                                    "title": "Cek Poin & Reward",
+                                    "id": f"CHECK_REWARDS:{store_id}"
+                                },
+                                {
+                                    "type": "QUICK_REPLY",
+                                    "title": "Riwayat Transaksi",
+                                    "id": f"VIEW_HISTORY:{store_id}"
+                                }
+                            ]
+                        }
+                    }
+                )
                 
-                # Format last visit date
-                last_visit = membership.get("last_visit") or membership.get("joined_at")
-                if isinstance(last_visit, datetime):
-                    date_str = last_visit.strftime("%d %b %Y")
-                elif last_visit:
-                    date_str = str(last_visit)[:10]
-                else:
-                    date_str = datetime.now().strftime("%d %b %Y")
+                logger.info(f"Created single card content: {content.sid}")
                 
-                content_vars[mapping["title"]] = store_name_card[:24]  # Max 24 chars for title
-                content_vars[mapping["points"]] = str(member_points)
-                content_vars[mapping["date"]] = date_str
-                content_vars[mapping["store_id"]] = store_id
+            else:
+                # Multiple memberships - send CAROUSEL (2-10 cards)
+                cards = []
+                cards_to_create = memberships[:10]  # Max 10 cards
+                
+                for idx, membership in enumerate(cards_to_create):
+                    store_name_card = membership.get("store_name", membership.get("merchant_name", "Merchant"))
+                    store_id = membership.get("store_id", "unknown")
+                    member_points = membership.get("total_points", membership.get("points", 0))
+                    # Use store's image_url if available, otherwise use default
+                    store_image = membership.get("image_url") or default_image
+                    
+                    # Format last visit date
+                    last_visit = membership.get("last_visit") or membership.get("joined_at")
+                    if isinstance(last_visit, datetime):
+                        date_str = last_visit.strftime("%d %b %Y")
+                    elif last_visit:
+                        date_str = str(last_visit)[:10]
+                    else:
+                        date_str = datetime.now().strftime("%d %b %Y")
+                    
+                    card = {
+                        "title": store_name_card[:24],
+                        "body": f"Kamu punya {member_points} poin di sini! Tukarkan poinmu dengan diskon menarik atau produk gratis. Update: {date_str}",
+                        "media": store_image,
+                        "actions": [
+                            {
+                                "type": "QUICK_REPLY",
+                                "title": "Cek Poin & Reward",
+                                "id": f"CHECK_REWARDS:{store_id}"
+                            },
+                            {
+                                "type": "QUICK_REPLY",
+                                "title": "Riwayat Transaksi",
+                                "id": f"VIEW_HISTORY:{store_id}"
+                            }
+                        ]
+                    }
+                    cards.append(card)
+                
+                # Build the dynamic carousel content
+                carousel_body = f"""Hai {customer_name}! Transaksi berhasil di {store_name}!
+
+Total Belanja: Rp {formatted_amount}
+Poin Tambahan: +{points_earned} poin
+Total Poin Kamu di {store_name}: {total_points} poin
+
+Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
+
+                content = self.client.content.v1.contents.create(
+                    friendly_name=f"carousel_{customer_phone}_{datetime.now().strftime('%Y%m%d%H%M%S')}",
+                    language="id",
+                    types={
+                        "twilio/carousel": {
+                            "body": carousel_body,
+                            "cards": cards
+                        }
+                    }
+                )
+                
+                logger.info(f"Created dynamic carousel content: {content.sid} with {len(cards)} cards")
             
-            # Fill remaining card slots with empty/placeholder values
-            for idx in range(len(cards_to_show), 7):
-                mapping = card_mappings[idx]
-                content_vars[mapping["title"]] = "-"
-                content_vars[mapping["points"]] = "0"
-                content_vars[mapping["date"]] = "-"
-                content_vars[mapping["store_id"]] = ""
-            
-            logger.info(f"Sending carousel to {to_number} with {len(cards_to_show)} cards")
-            
+            # Send the message using the dynamically created content
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
                 to=to_number,
-                content_sid=self.template_carousel,
-                content_variables=json.dumps(content_vars)
+                content_sid=content.sid
             )
             
-            logger.info(f"Transaction carousel sent to {customer_name}: SID {message.sid}, Status: {message.status}")
+            msg_type = "card" if len(memberships) == 1 else "carousel"
+            logger.info(f"Dynamic {msg_type} sent to {customer_name}: SID {message.sid}, Status: {message.status}")
+            logger.info(f"Memberships: {len(memberships)}")
+            
+            # Schedule cleanup of dynamic content after delay (to ensure message is delivered)
+            asyncio.create_task(self._cleanup_dynamic_content(content.sid, delay_seconds=60))
+            
             return True
 
         except TwilioRestException as e:
-            logger.error(f"Failed to send transaction carousel: {e.msg} (Code: {e.code})")
+            logger.error(f"Failed to send dynamic content: {e.msg} (Code: {e.code})")
             # Fallback to simple notification
             return await self.send_points_notification(
                 customer_phone, customer_name, points_earned, total_points, store_name
             )
         except Exception as e:
-            logger.error(f"Unexpected error sending transaction carousel: {str(e)}")
+            logger.error(f"Unexpected error sending dynamic content: {str(e)}")
             return False
+
+    async def _cleanup_dynamic_content(self, content_sid: str, delay_seconds: int = 60) -> None:
+        """
+        Delete dynamic content after a delay to avoid Twilio account clutter.
+        
+        Args:
+            content_sid: The SID of the content to delete
+            delay_seconds: Seconds to wait before deletion (default 60s)
+        """
+        try:
+            await asyncio.sleep(delay_seconds)
+            
+            if self.client:
+                self.client.content.v1.contents(content_sid).delete()
+                logger.info(f"Cleaned up dynamic content: {content_sid}")
+        except TwilioRestException as e:
+            # Content might already be deleted or doesn't exist
+            logger.warning(f"Could not delete content {content_sid}: {e.msg}")
+        except Exception as e:
+            logger.warning(f"Error cleaning up content {content_sid}: {str(e)}")
 
     async def send_reward_list_picker(
         self,

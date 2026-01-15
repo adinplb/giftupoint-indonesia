@@ -4,6 +4,9 @@ from ..models.schemas import TransactionCreate, TransactionCreateManual, Transac
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
@@ -109,42 +112,49 @@ async def create_transaction(
             break
 
     # Send WhatsApp transaction carousel with all customer's loyalty cards
-    if points_earned > 0:
+    # Always send regardless of points earned (user wants to see their loyalty cards)
+    try:
+        # Enrich memberships with store names and images for the carousel
+        enriched_memberships = []
+        for m in memberships:
+            m_store_id = m.get("store_id")
+            m_store = await db.get("stores", m_store_id)
+            enriched_membership = {
+                **m,
+                "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store",
+                "image_url": m_store.get("image_url") if m_store else None  # Store's image for carousel
+            }
+            enriched_memberships.append(enriched_membership)
+        
+        logger.info(f"Sending transaction carousel to {customer['whatsapp_number']} for store {store['name']}")
+        logger.info(f"Points earned: {points_earned}, Total points: {current_store_points}, Memberships: {len(enriched_memberships)}")
+        
+        result = await whatsapp_service.send_transaction_carousel(
+            customer_phone=customer["whatsapp_number"],
+            customer_name=customer["full_name"],
+            store_name=store["name"],
+            transaction_amount=transaction_data.transaction_amount,
+            points_earned=points_earned,
+            total_points=current_store_points,
+            memberships=enriched_memberships
+        )
+        
+        logger.info(f"Transaction carousel send result: {result}")
+        
+    except Exception as e:
+        # Log error but don't fail transaction creation
+        logger.error(f"Failed to send transaction carousel: {str(e)}", exc_info=True)
+        # Fallback to simple notification
         try:
-            # Enrich memberships with store names for the carousel
-            enriched_memberships = []
-            for m in memberships:
-                m_store_id = m.get("store_id")
-                m_store = await db.get("stores", m_store_id)
-                enriched_membership = {
-                    **m,
-                    "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store"
-                }
-                enriched_memberships.append(enriched_membership)
-            
-            await whatsapp_service.send_transaction_carousel(
-                customer_phone=customer["whatsapp_number"],
+            await whatsapp_service.send_points_notification(
+                customer_whatsapp=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
-                store_name=store["name"],
-                transaction_amount=transaction_data.transaction_amount,
                 points_earned=points_earned,
-                total_points=current_store_points,
-                memberships=enriched_memberships
+                total_points=updated_customer.get("total_points", 0),
+                store_name=store["name"]
             )
-        except Exception as e:
-            # Log error but don't fail transaction creation
-            print(f"Failed to send transaction carousel: {str(e)}")
-            # Fallback to simple notification
-            try:
-                await whatsapp_service.send_points_notification(
-                    customer_whatsapp=customer["whatsapp_number"],
-                    customer_name=customer["full_name"],
-                    points_earned=points_earned,
-                    total_points=updated_customer["total_points"],
-                    store_name=store["name"]
-                )
-            except Exception as e2:
-                print(f"Failed to send fallback notification: {str(e2)}")
+        except Exception as e2:
+            logger.error(f"Failed to send fallback notification: {str(e2)}", exc_info=True)
 
     return TransactionResponse(**created_transaction)
 

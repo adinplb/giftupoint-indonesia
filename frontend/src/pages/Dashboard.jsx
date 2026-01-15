@@ -114,10 +114,16 @@ export default function Dashboard() {
   const handleRefreshCode = async () => {
     setIsRegenerating(true);
     try {
-      await refreshAccessCode();
+      // Get store ID from user or first store in list
+      const storeId = user?.store_id || stores?.[0]?.id;
+      if (!storeId) {
+        throw new Error('No store found');
+      }
+      await refreshAccessCode(storeId);
       toast.success('Kode akses baru berhasil dibuat!');
       setShowConfirmModal(false);
     } catch (error) {
+      console.error('Refresh access code error:', error);
       toast.error('Gagal membuat kode baru. Silakan coba lagi.');
     } finally {
       setIsRegenerating(false);

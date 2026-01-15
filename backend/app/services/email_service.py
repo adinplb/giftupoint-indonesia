@@ -91,7 +91,7 @@ async def send_password_reset_email(to: str, reset_token: str) -> dict:
                 
                 <!-- Content -->
                 <div style="text-align: center;">
-                    <div style="width: 64px; height: 64px; background: #ecfdf5; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 64px; height: 64px; background: #EDE9FE; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
                         <span style="font-size: 32px;">🔐</span>
                     </div>
                     
@@ -105,7 +105,7 @@ async def send_password_reset_email(to: str, reset_token: str) -> dict:
                     </p>
                     
                     <a href="{reset_link}" 
-                       style="display: inline-block; background: #10b981; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none; margin-bottom: 32px;">
+                       style="display: inline-block; background: #8B5CF6; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none; margin-bottom: 32px;">
                         Reset Password
                     </a>
                     
@@ -169,7 +169,7 @@ async def send_email_verification(to: str, verification_token: str, name: str = 
                 
                 <!-- Content -->
                 <div style="text-align: center;">
-                    <div style="width: 64px; height: 64px; background: #ecfdf5; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 64px; height: 64px; background: #EDE9FE; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
                         <span style="font-size: 32px;">✉️</span>
                     </div>
                     
@@ -187,7 +187,7 @@ async def send_email_verification(to: str, verification_token: str, name: str = 
                     </p>
                     
                     <a href="{verify_link}" 
-                       style="display: inline-block; background: #10b981; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none; margin-bottom: 32px;">
+                       style="display: inline-block; background: #8B5CF6; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none; margin-bottom: 32px;">
                         Verifikasi Email
                     </a>
                     
@@ -248,7 +248,7 @@ async def send_welcome_email(to: str, name: str, business_name: str) -> dict:
                 
                 <!-- Content -->
                 <div style="text-align: center;">
-                    <div style="width: 64px; height: 64px; background: #ecfdf5; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
+                    <div style="width: 64px; height: 64px; background: #EDE9FE; border-radius: 50%; margin: 0 auto 24px; display: flex; align-items: center; justify-content: center;">
                         <span style="font-size: 32px;">🎉</span>
                     </div>
                     
@@ -274,7 +274,7 @@ async def send_welcome_email(to: str, name: str, business_name: str) -> dict:
                     </div>
                     
                     <a href="{dashboard_link}" 
-                       style="display: inline-block; background: #10b981; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none;">
+                       style="display: inline-block; background: #8B5CF6; color: white; font-size: 16px; font-weight: 700; padding: 16px 48px; border-radius: 12px; text-decoration: none;">
                         Masuk ke Dashboard
                     </a>
                 </div>
