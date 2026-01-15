@@ -62,6 +62,27 @@ class MongoDB:
     
     # ==================== HELPER METHODS ====================
     
+    def calculate_tier(self, points: int) -> str:
+        """
+        Calculate customer tier based on total points.
+        
+        Tier thresholds:
+        - Bronze: 0-119 points
+        - Silver: 120-719 points
+        - Gold: 720-999 points
+        - Platinum: 1000+ points
+        
+        Returns lowercase tier string: 'bronze', 'silver', 'gold', 'platinum'
+        """
+        if points >= 1000:
+            return 'platinum'
+        elif points >= 720:
+            return 'gold'
+        elif points >= 120:
+            return 'silver'
+        else:
+            return 'bronze'
+    
     def _generate_id(self, prefix: str = "") -> str:
         """Generate a unique ID with optional prefix"""
         random_part = ''.join(random.choices(string.ascii_lowercase + string.digits, k=12))

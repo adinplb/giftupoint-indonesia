@@ -30,6 +30,8 @@ const formatPhoneNumber = (phone) => {
 
 const getTierColor = (tier) => {
   switch (tier?.toUpperCase()) {
+    case 'PLATINUM':
+      return 'bg-violet-100 text-violet-700 border-violet-200';
     case 'GOLD':
       return 'bg-amber-100 text-amber-700 border-amber-200';
     case 'SILVER':

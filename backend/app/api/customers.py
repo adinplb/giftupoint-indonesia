@@ -15,6 +15,24 @@ from ..services.whatsapp_service import whatsapp_service
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
+def enrich_customer_with_tier(customer: dict) -> dict:
+    """
+    Enrich customer data with calculated tier based on points.
+    Also enriches each membership with calculated tier.
+    """
+    # Calculate overall tier based on total_points
+    total_points = customer.get("total_points", 0)
+    customer["tier"] = db.calculate_tier(total_points)
+    
+    # Also calculate tier for each membership
+    memberships = customer.get("memberships", [])
+    for m in memberships:
+        m_points = m.get("total_points", 0)
+        m["tier"] = db.calculate_tier(m_points)
+    
+    return customer
+
+
 @router.get("/debug/all")
 async def debug_all_customers(current_user: dict = Depends(get_current_user)):
     """DEBUG: Get ALL customers in database (for debugging only)"""
@@ -153,7 +171,7 @@ async def create_customer(
         # Log error but don't fail customer creation
         print(f"Failed to send transaction carousel: {str(e)}")
 
-    return CustomerResponse(**created_customer)
+    return CustomerResponse(**enrich_customer_with_tier(created_customer))
 
 
 @router.get("", response_model=List[CustomerResponse])
@@ -217,7 +235,7 @@ async def get_customers(
         # Apply pagination
         customers = all_customers[offset:offset + limit]
 
-    return [CustomerResponse(**customer) for customer in customers]
+    return [CustomerResponse(**enrich_customer_with_tier(customer)) for customer in customers]
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
@@ -234,7 +252,7 @@ async def get_customer(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**customer)
+    return CustomerResponse(**enrich_customer_with_tier(customer))
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
@@ -257,7 +275,7 @@ async def update_customer(
     await db.update("customers", customer_id, update_dict)
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.get("/{customer_id}/points-breakdown", response_model=List[CustomerPointsPerStore])
@@ -308,7 +326,7 @@ async def deactivate_customer(
     await db.update("customers", customer_id, {"is_active": False})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
@@ -391,7 +409,7 @@ async def reactivate_customer(
     await db.update("customers", customer_id, {"is_active": True})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.get("/search/by-whatsapp")
@@ -408,7 +426,7 @@ async def search_customer_by_whatsapp(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**customer)
+    return CustomerResponse(**enrich_customer_with_tier(customer))
 
 
 # ============= MULTI-CARD ENDPOINTS =============

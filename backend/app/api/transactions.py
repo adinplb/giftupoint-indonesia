@@ -62,7 +62,8 @@ async def create_transaction(
             )
 
     # Calculate points based on transaction amount, rules, and customer tier
-    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x)
+    # Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
     points_earned, applied_rule_id = await db.calculate_points_from_transaction(
         transaction_amount=transaction_data.transaction_amount,
         store_id=transaction_data.store_id,
@@ -114,13 +115,15 @@ async def create_transaction(
     # Send WhatsApp transaction carousel with all customer's loyalty cards
     # Always send regardless of points earned (user wants to see their loyalty cards)
     try:
-        # Enrich memberships with store names and images for the carousel
+        # Enrich memberships with store names, images, and calculated tier for the carousel
         enriched_memberships = []
         for m in memberships:
             m_store_id = m.get("store_id")
             m_store = await db.get("stores", m_store_id)
+            m_points = m.get("total_points", 0)
             enriched_membership = {
                 **m,
+                "tier": db.calculate_tier(m_points),  # Calculate tier based on membership points
                 "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store",
                 "image_url": m_store.get("image_url") if m_store else None  # Store's image for carousel
             }

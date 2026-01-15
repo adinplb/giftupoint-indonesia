@@ -494,7 +494,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
     let points = Math.floor(amount / 10000);
 
     // Apply tier multiplier (handle both uppercase and lowercase tier values)
-    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5 };
+    // Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5, PLATINUM: 2.0 };
     const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
     const tierMult = tierMultipliers[customerTier] || 1.0;
     points = Math.floor(points * tierMult);

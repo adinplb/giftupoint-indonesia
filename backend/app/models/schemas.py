@@ -121,9 +121,10 @@ class StoreResponse(StoreBase):
 # ============= CUSTOMER SCHEMAS =============
 
 class CustomerTier(str, Enum):
-    BRONZE = "bronze"  # 0-999 points
-    SILVER = "silver"  # 1000-4999 points
-    GOLD = "gold"      # 5000+ points
+    BRONZE = "bronze"    # 0-119 points
+    SILVER = "silver"    # 120-719 points
+    GOLD = "gold"        # 720-999 points
+    PLATINUM = "platinum"  # 1000+ points
 
 
 class CustomerSegment(str, Enum):

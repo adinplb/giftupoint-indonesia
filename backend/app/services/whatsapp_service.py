@@ -160,8 +160,9 @@ _Powered by GiftuPoint_"""
                 tier_emoji = {
                     'BRONZE': '🥉',
                     'SILVER': '🥈',
-                    'GOLD': '🥇'
-                }.get(card.get('tier', 'BRONZE').upper(), '💎')
+                    'GOLD': '🥇',
+                    'PLATINUM': '💎'
+                }.get(card.get('tier', 'BRONZE').upper(), '🥉')
 
                 rows.append({
                     "id": f"merchant_{idx}",
