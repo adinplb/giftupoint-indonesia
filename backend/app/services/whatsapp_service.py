@@ -40,6 +40,20 @@ class WhatsAppService:
         # Content Template SID for reward list picker (static template)
         self.template_reward_list = os.getenv("TWILIO_TEMPLATE_REWARD_LIST", "HX5dbd3a91caff32c0d005a4824c48fa5d")
         
+        # Carousel template SID (7-card static template for fallback outside session window)
+        self.template_carousel = os.getenv("TWILIO_TEMPLATE_CAROUSEL", "HXd47f12dca45d4db83dc94818cbcd25d1")
+        
+        # Default images for carousel cards
+        self.carousel_images = [
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-2.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-3.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-4.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-5.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-6.png",
+            "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-7.png",
+        ]
+        
         # Default image for cards when store has no uploaded image
         self.default_card_image = "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png"
 
@@ -505,10 +519,12 @@ _Powered by NexaOps Rewards_"""
         memberships: List[Dict]
     ) -> bool:
         """
-        Send transaction confirmation with media message (image + text)
+        Send transaction confirmation with dynamic carousel.
         
-        Uses WhatsApp Media Message which doesn't require template approval.
-        Shows transaction details with store image.
+        Strategy:
+        1. Try dynamic carousel via Content API (works within 24h session window)
+        2. If that fails (outside window), use approved 7-card static template
+        3. If that fails, fall back to simple text message
         
         Args:
             customer_phone: Customer WhatsApp number
@@ -532,97 +548,108 @@ _Powered by NexaOps Rewards_"""
             print(f"[WHATSAPP] Memberships count: {len(memberships)}")
             
             to_number = self._format_whatsapp_number(customer_phone)
-            print(f"[WHATSAPP] Formatted number: {to_number}")
-            
-            # Format transaction amount with thousands separator
             formatted_amount = f"{transaction_amount:,}".replace(",", ".")
             
-            # Get store image from first membership or use default
-            store_image = self.default_card_image
-            if memberships and len(memberships) > 0:
-                raw_image_url = memberships[0].get("image_url")
-                if raw_image_url:
-                    # Use the image URL as-is (should be absolute URL from API domain)
-                    store_image = raw_image_url
-            
-            # Get tier for customer
-            tier = "BRONZE"
-            tier_emoji = "🥉"
-            if memberships and len(memberships) > 0:
-                tier = memberships[0].get("tier", "BRONZE").upper()
-                tier_emoji = {
-                    'BRONZE': '🥉',
-                    'SILVER': '🥈',
-                    'GOLD': '🥇',
-                    'PLATINUM': '💎'
-                }.get(tier, '🥉')
-            
-            # Build message body with membership summary
-            if len(memberships) == 1:
-                message_body = f"""✨ *Transaksi Berhasil!*
-
-Hai {customer_name} {tier_emoji}
-
-🏪 *{store_name}*
-💵 Total Belanja: Rp {formatted_amount}
-🎁 Poin Diperoleh: *+{points_earned} poin*
-💰 Total Poin: *{total_points} poin*
-🏆 Level: *{tier}*
-
-Tukarkan poinmu dengan diskon menarik atau produk gratis!
-
----
-_Powered by GiftuPoint_"""
-            else:
-                # Multiple memberships - show summary
-                membership_lines = []
-                for m in memberships[:5]:  # Show max 5
-                    m_name = m.get("store_name", m.get("merchant_name", "Merchant"))[:20]
-                    m_points = m.get("total_points", m.get("points", 0))
-                    m_tier = m.get("tier", "BRONZE").upper()
-                    m_emoji = {'BRONZE': '🥉', 'SILVER': '🥈', 'GOLD': '🥇', 'PLATINUM': '💎'}.get(m_tier, '🥉')
-                    membership_lines.append(f"   {m_emoji} {m_name}: {m_points} poin")
+            # Build carousel cards from memberships (max 10 cards)
+            cards = []
+            for idx, membership in enumerate(memberships[:10]):
+                store_name_card = membership.get("store_name", membership.get("merchant_name", "Merchant"))
+                store_id = membership.get("store_id", "unknown")
+                member_points = membership.get("total_points", membership.get("points", 0))
                 
-                memberships_text = "\n".join(membership_lines)
-                more_text = f"\n   ... dan {len(memberships) - 5} lainnya" if len(memberships) > 5 else ""
+                # Use store's image_url if available, otherwise use rotating default images
+                store_image = membership.get("image_url") or self.carousel_images[idx % len(self.carousel_images)]
                 
-                message_body = f"""✨ *Transaksi Berhasil!*
-
-Hai {customer_name} {tier_emoji}
-
-🏪 *{store_name}*
-💵 Total Belanja: Rp {formatted_amount}
-🎁 Poin Diperoleh: *+{points_earned} poin*
-💰 Total Poin: *{total_points} poin*
-
-📋 *Keanggotaanmu ({len(memberships)} toko):*
-{memberships_text}{more_text}
-
-Kumpulkan poin di semua toko favoritmu!
-
----
-_Powered by GiftuPoint_"""
+                # Format last visit date
+                last_visit = membership.get("last_visit") or membership.get("joined_at")
+                if isinstance(last_visit, datetime):
+                    date_str = last_visit.strftime("%d %b %Y")
+                elif last_visit:
+                    date_str = str(last_visit)[:10]
+                else:
+                    date_str = datetime.now().strftime("%d %b %Y")
+                
+                card = {
+                    "title": store_name_card[:24],
+                    "body": f"Kamu punya {member_points} poin di sini! Tukarkan dengan diskon menarik atau produk gratis. Update: {date_str}",
+                    "media": store_image,
+                    "actions": [
+                        {
+                            "type": "QUICK_REPLY",
+                            "title": "Cek Poin & Reward",
+                            "id": f"CHECK_REWARDS:{store_id}"
+                        },
+                        {
+                            "type": "QUICK_REPLY",
+                            "title": "Riwayat Transaksi",
+                            "id": f"VIEW_HISTORY:{store_id}"
+                        }
+                    ]
+                }
+                cards.append(card)
             
-            print(f"[WHATSAPP] Sending media message with image: {store_image}")
-            
-            # Send as Media Message (image + caption)
-            # This works without template approval!
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                body=message_body,
-                media_url=[store_image]
+            # Carousel body message
+            carousel_body = f"""Hai {customer_name}! Transaksi berhasil di {store_name}!
+
+Total Belanja: Rp {formatted_amount}
+Poin Tambahan: +{points_earned} poin
+Total Poin Kamu di {store_name}: {total_points} poin
+
+Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
+
+            # Try dynamic carousel first (works within 24h session window)
+            print(f"[WHATSAPP] Attempting dynamic carousel with {len(cards)} cards")
+            content_sid = await self._create_content_template(
+                friendly_name=f"carousel_{customer_phone}_{datetime.now().strftime('%Y%m%d%H%M%S')}",
+                language="id",
+                types={
+                    "twilio/carousel": {
+                        "body": carousel_body,
+                        "cards": cards
+                    }
+                }
             )
             
-            print(f"[WHATSAPP] Media message sent! SID: {message.sid}, Status: {message.status}")
-            logger.info(f"Media message sent to {customer_name}: SID {message.sid}, Status: {message.status}")
+            if content_sid:
+                try:
+                    message = self.client.messages.create(
+                        from_=self.whatsapp_number,
+                        to=to_number,
+                        content_sid=content_sid
+                    )
+                    
+                    print(f"[WHATSAPP] Dynamic carousel sent! SID: {message.sid}, Status: {message.status}")
+                    logger.info(f"Dynamic carousel sent to {customer_name}: SID {message.sid}")
+                    
+                    # Schedule cleanup of dynamic content
+                    asyncio.create_task(self._cleanup_dynamic_content(content_sid, delay_seconds=120))
+                    return True
+                    
+                except TwilioRestException as e:
+                    print(f"[WHATSAPP] Dynamic carousel failed: {e.code} - {e.msg}")
+                    # Clean up the content template
+                    asyncio.create_task(self._cleanup_dynamic_content(content_sid, delay_seconds=5))
+                    
+                    # If outside session window, try approved static template
+                    if e.code in [63016, 63021]:
+                        print("[WHATSAPP] Outside session window, trying approved static template...")
+                        return await self._send_static_carousel_template(
+                            to_number, customer_name, store_name, formatted_amount,
+                            points_earned, total_points, memberships
+                        )
+                    raise
             
-            return True
+            # If content creation failed, try static template
+            print("[WHATSAPP] Content creation failed, trying approved static template...")
+            return await self._send_static_carousel_template(
+                to_number, customer_name, store_name, formatted_amount,
+                points_earned, total_points, memberships
+            )
 
         except TwilioRestException as e:
             print(f"[WHATSAPP] TwilioRestException: {e.msg} (Code: {e.code})")
-            logger.error(f"Failed to send media message: {e.msg} (Code: {e.code})")
-            # Fallback to simple text notification (no image)
+            logger.error(f"Failed to send carousel: {e.msg} (Code: {e.code})")
+            # Final fallback to simple text notification
             return await self.send_points_notification(
                 customer_phone, customer_name, points_earned, total_points, store_name
             )
@@ -630,8 +657,118 @@ _Powered by GiftuPoint_"""
             print(f"[WHATSAPP] Unexpected error: {str(e)}")
             import traceback
             traceback.print_exc()
-            logger.error(f"Unexpected error sending media message: {str(e)}")
+            logger.error(f"Unexpected error sending carousel: {str(e)}")
             return False
+
+    async def _send_static_carousel_template(
+        self,
+        to_number: str,
+        customer_name: str,
+        store_name: str,
+        formatted_amount: str,
+        points_earned: int,
+        total_points: int,
+        memberships: List[Dict]
+    ) -> bool:
+        """
+        Send using the approved 7-card static carousel template.
+        This works outside the 24h session window.
+        
+        Template variables:
+        {{1}} = customer name
+        {{2}} = store name
+        {{3}} = transaction amount
+        {{4}} = points earned
+        {{5}} = total points
+        Then for each card (7 cards):
+        {{6}}, {{11}}, {{16}}, {{21}}, {{26}}, {{31}}, {{36}} = card title (store name)
+        {{8}}, {{13}}, {{18}}, {{23}}, {{28}}, {{33}}, {{38}} = points
+        {{9}}, {{14}}, {{19}}, {{24}}, {{29}}, {{34}}, {{39}} = date
+        {{10}}, {{15}}, {{20}}, {{25}}, {{30}}, {{35}}, {{40}} = store_id (for buttons)
+        """
+        try:
+            # Prepare 7 cards worth of data (repeat if less than 7 memberships)
+            cards_data = []
+            for i in range(7):
+                if i < len(memberships):
+                    m = memberships[i]
+                    cards_data.append({
+                        "name": m.get("store_name", m.get("merchant_name", "Merchant"))[:24],
+                        "points": str(m.get("total_points", m.get("points", 0))),
+                        "date": datetime.now().strftime("%d %b %Y"),
+                        "store_id": m.get("store_id", "unknown")
+                    })
+                else:
+                    # Repeat the last membership or first if only one
+                    ref = memberships[-1] if memberships else {"store_name": store_name, "points": total_points}
+                    cards_data.append({
+                        "name": ref.get("store_name", ref.get("merchant_name", store_name))[:24],
+                        "points": str(ref.get("total_points", ref.get("points", total_points))),
+                        "date": datetime.now().strftime("%d %b %Y"),
+                        "store_id": ref.get("store_id", "unknown")
+                    })
+            
+            # Build content_variables for the 7-card template
+            content_vars = {
+                "1": customer_name,
+                "2": store_name,
+                "3": formatted_amount,
+                "4": str(points_earned),
+                "5": str(total_points),
+                # Card 1
+                "6": cards_data[0]["name"],
+                "8": cards_data[0]["points"],
+                "9": cards_data[0]["date"],
+                "10": cards_data[0]["store_id"],
+                # Card 2
+                "11": cards_data[1]["name"],
+                "13": cards_data[1]["points"],
+                "14": cards_data[1]["date"],
+                "15": cards_data[1]["store_id"],
+                # Card 3
+                "16": cards_data[2]["name"],
+                "18": cards_data[2]["points"],
+                "19": cards_data[2]["date"],
+                "20": cards_data[2]["store_id"],
+                # Card 4
+                "21": cards_data[3]["name"],
+                "23": cards_data[3]["points"],
+                "24": cards_data[3]["date"],
+                "25": cards_data[3]["store_id"],
+                # Card 5
+                "26": cards_data[4]["name"],
+                "28": cards_data[4]["points"],
+                "29": cards_data[4]["date"],
+                "30": cards_data[4]["store_id"],
+                # Card 6
+                "31": cards_data[5]["name"],
+                "33": cards_data[5]["points"],
+                "34": cards_data[5]["date"],
+                "35": cards_data[5]["store_id"],
+                # Card 7
+                "36": cards_data[6]["name"],
+                "38": cards_data[6]["points"],
+                "39": cards_data[6]["date"],
+                "40": cards_data[6]["store_id"],
+            }
+            
+            print(f"[WHATSAPP] Sending static carousel template: {self.template_carousel}")
+            
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=self.template_carousel,
+                content_variables=json.dumps(content_vars)
+            )
+            
+            print(f"[WHATSAPP] Static carousel sent! SID: {message.sid}, Status: {message.status}")
+            logger.info(f"Static carousel sent: SID {message.sid}")
+            return True
+            
+        except TwilioRestException as e:
+            print(f"[WHATSAPP] Static carousel failed: {e.code} - {e.msg}")
+            logger.error(f"Static carousel failed: {e.msg}")
+            raise
 
     async def _cleanup_dynamic_content(self, content_sid: str, delay_seconds: int = 60) -> None:
         """
