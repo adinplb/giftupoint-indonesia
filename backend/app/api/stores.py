@@ -11,8 +11,9 @@ from ..services.mongodb import db
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 
-# Directory for uploaded store images
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "stores")
+# Directory for uploaded store images - must match the path mounted in main.py
+# main.py mounts /uploads to backend/app/uploads/
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", "stores")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
@@ -245,9 +246,9 @@ async def upload_store_image(
     with open(filepath, "wb") as f:
         f.write(content)
 
-    # Generate public URL - use relative path that works with nginx proxy
-    # The frontend and backend are served from the same domain via nginx
-    image_url = f"/uploads/stores/{filename}"
+    # Generate public URL - use API domain since uploads are served by backend
+    api_base = os.getenv("API_BASE_URL", "https://api-dev.giftupoint.com")
+    image_url = f"{api_base}/uploads/stores/{filename}"
 
     # Update store with image URL
     await db.update("stores", store_id, {"image_url": image_url})

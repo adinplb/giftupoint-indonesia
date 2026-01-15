@@ -21,6 +21,7 @@ services:
       - DEBUG=True
       - SECRET_KEY=${SECRET_KEY}
       - API_V1_PREFIX=/api/v1
+      - API_BASE_URL=https://api-dev.giftupoint.com
       
       # Database - MongoDB (separate dev database)
       - USE_FIRESTORE=False
