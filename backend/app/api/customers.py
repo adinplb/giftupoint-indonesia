@@ -117,48 +117,41 @@ async def create_customer(
 
     # Get updated customer data
     created_customer = await db.get("customers", customer_id)
+    
+    # Get initial points for this store membership
+    initial_points = customer_data.initial_points or 0
+    memberships = created_customer.get("memberships", [])
+    current_membership = next(
+        (m for m in memberships if m.get("store_id") == customer_data.store_id),
+        None
+    )
+    if current_membership:
+        initial_points = current_membership.get("total_points", 0)
 
-    # Send welcome message via WhatsApp (only for new customers)
-    if is_new_customer:
-        try:
-            # Calculate initial points (if any from first transaction)
-            initial_points = 0
-            membership = next(
-                (m for m in created_customer.get("memberships", []) if m["store_id"] == customer_data.store_id),
-                None
-            )
-            if membership:
-                initial_points = membership.get("total_points", 0)
+    # Enrich memberships with store names for carousel
+    enriched_memberships = []
+    for m in memberships:
+        m_store = await db.get("stores", m.get("store_id"))
+        enriched_memberships.append({
+            **m,
+            "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store"
+        })
 
-            whatsapp_service.send_welcome_message(
-                customer_phone=created_customer["whatsapp_number"],
-                customer_name=created_customer["full_name"],
-                business_name=store["name"],
-                initial_points=initial_points
-            )
-        except Exception as e:
-            # Log error but don't fail customer creation
-            print(f"Failed to send welcome message: {str(e)}")
-    else:
-        # Existing customer - send notification about new card
-        try:
-            merchant_name = store["name"]
-            message = f"""🎉 Selamat!
-
-Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
-
-Mulai kumpulkan poin di {merchant_name} dan dapatkan reward menarik.
-
-Ketik *KARTU* untuk melihat semua kartu loyalitas Anda.
-
-_GiftuPoint - Your Loyalty Wallet_"""
-
-            await whatsapp_service.send_message(
-                to=created_customer["whatsapp_number"],
-                message=message
-            )
-        except Exception as e:
-            print(f"Failed to send new membership notification: {str(e)}")
+    # Send WhatsApp transaction carousel (works for both new and existing customers)
+    # Shows their loyalty cards with current points and buttons to check rewards/history
+    try:
+        await whatsapp_service.send_transaction_carousel(
+            customer_phone=created_customer["whatsapp_number"],
+            customer_name=created_customer["full_name"],
+            store_name=store["name"],  # Current store name
+            transaction_amount=0,  # No transaction amount for registration
+            points_earned=initial_points,  # Initial points as "earned"
+            total_points=initial_points,  # Total points at this store
+            memberships=enriched_memberships
+        )
+    except Exception as e:
+        # Log error but don't fail customer creation
+        print(f"Failed to send transaction carousel: {str(e)}")
 
     return CustomerResponse(**created_customer)
 

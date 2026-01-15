@@ -99,20 +99,52 @@ async def create_transaction(
 
     # Get updated customer
     updated_customer = await db.get("customers", transaction_data.customer_id)
+    
+    # Get current store's membership points
+    current_store_points = 0
+    memberships = updated_customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == transaction_data.store_id:
+            current_store_points = m.get("total_points", 0)
+            break
 
-    # Send WhatsApp notification for earned points
+    # Send WhatsApp transaction carousel with all customer's loyalty cards
     if points_earned > 0:
         try:
-            await whatsapp_service.send_points_notification(
-                customer_whatsapp=customer["whatsapp_number"],
+            # Enrich memberships with store names for the carousel
+            enriched_memberships = []
+            for m in memberships:
+                m_store_id = m.get("store_id")
+                m_store = await db.get("stores", m_store_id)
+                enriched_membership = {
+                    **m,
+                    "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store"
+                }
+                enriched_memberships.append(enriched_membership)
+            
+            await whatsapp_service.send_transaction_carousel(
+                customer_phone=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
+                store_name=store["name"],
+                transaction_amount=transaction_data.transaction_amount,
                 points_earned=points_earned,
-                total_points=updated_customer["total_points"],
-                store_name=store["name"]
+                total_points=current_store_points,
+                memberships=enriched_memberships
             )
         except Exception as e:
             # Log error but don't fail transaction creation
-            print(f"Failed to send points notification: {str(e)}")
+            print(f"Failed to send transaction carousel: {str(e)}")
+            # Fallback to simple notification
+            try:
+                await whatsapp_service.send_points_notification(
+                    customer_whatsapp=customer["whatsapp_number"],
+                    customer_name=customer["full_name"],
+                    points_earned=points_earned,
+                    total_points=updated_customer["total_points"],
+                    store_name=store["name"]
+                )
+            except Exception as e2:
+                print(f"Failed to send fallback notification: {str(e2)}")
 
     return TransactionResponse(**created_transaction)
 

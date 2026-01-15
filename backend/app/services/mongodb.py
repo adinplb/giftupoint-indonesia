@@ -528,6 +528,35 @@ class MongoDB:
         transactions = await cursor.to_list(length=limit)
         return [self._serialize_doc(t) for t in transactions]
     
+    async def get_customer_transactions(self, customer_id: str, store_id: str = None, limit: int = 50) -> List[Dict]:
+        """
+        Get transaction history for a specific customer
+        
+        Args:
+            customer_id: Customer ID
+            store_id: Optional store ID to filter transactions
+            limit: Maximum number of transactions to return
+            
+        Returns:
+            List of transaction documents
+        """
+        query = {'customer_id': customer_id}
+        if store_id:
+            query['store_id'] = store_id
+        
+        cursor = self.db.transactions.find(query).sort('created_at', -1).limit(limit)
+        transactions = await cursor.to_list(length=limit)
+        
+        result = []
+        for t in transactions:
+            doc = self._serialize_doc(t, "transactions")
+            # Add id alias
+            if 'transaction_id' in doc:
+                doc['id'] = doc['transaction_id']
+            result.append(doc)
+        
+        return result
+    
     async def count_transactions_by_store(self, store_id: str) -> int:
         """Count transactions for a store"""
         return await self.db.transactions.count_documents({'store_id': store_id})

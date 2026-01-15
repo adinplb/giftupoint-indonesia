@@ -6,11 +6,12 @@ Endpoints (UTILITY messages only):
 1. POST /broadcast-rewards - Send rewards catalog to all store customers
 2. POST /send-multi-merchant - Send multi-merchant info to specific customer
 3. POST /send-deactivation - Send deactivation notice to specific customer
+4. POST /webhook - Handle Twilio webhook callbacks for button interactions
 """
 
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
@@ -352,4 +353,245 @@ async def send_deactivation_notice(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to send deactivation notice: {str(e)}"
+        )
+
+
+@router.post("/webhook", status_code=status.HTTP_200_OK)
+async def handle_twilio_webhook(request: Request):
+    """
+    Handle Twilio WhatsApp webhook callbacks
+    
+    This endpoint receives callbacks when customers interact with:
+    - Transaction carousel buttons (CHECK_REWARDS:store_id, VIEW_HISTORY:store_id)
+    - List picker selections (REWARD:reward_id)
+    
+    Twilio sends form data with:
+    - From: Customer's WhatsApp number
+    - Body: Message body (for text messages)
+    - ButtonPayload: Button ID for quick reply buttons
+    - ListId: Item ID for list picker selections
+    """
+    try:
+        # Parse form data from Twilio
+        form_data = await request.form()
+        
+        from_number = form_data.get("From", "")
+        message_body = form_data.get("Body", "")
+        button_payload = form_data.get("ButtonPayload", "")
+        list_id = form_data.get("ListId", "")
+        
+        # Clean phone number (remove whatsapp: prefix)
+        if from_number.startswith("whatsapp:"):
+            from_number = from_number.replace("whatsapp:", "")
+        
+        # Remove + prefix if present
+        clean_phone = from_number.lstrip("+")
+        
+        logger.info(f"Webhook received - From: {clean_phone}, Button: {button_payload}, List: {list_id}, Body: {message_body}")
+        
+        # Handle button payloads from carousels
+        if button_payload:
+            # Transaction carousel buttons (with store_id)
+            if button_payload.startswith("CHECK_REWARDS:"):
+                store_id = button_payload.replace("CHECK_REWARDS:", "")
+                await handle_check_rewards(clean_phone, store_id)
+                return {"status": "processed", "action": "check_rewards"}
+            
+            elif button_payload.startswith("VIEW_HISTORY:"):
+                store_id = button_payload.replace("VIEW_HISTORY:", "")
+                await handle_view_history(clean_phone, store_id)
+                return {"status": "processed", "action": "view_history"}
+        
+        # Handle list picker selections
+        if list_id:
+            if list_id.startswith("REWARD:"):
+                reward_id = list_id.replace("REWARD:", "")
+                await handle_reward_selection(clean_phone, reward_id)
+                return {"status": "processed", "action": "reward_selection"}
+        
+        # Handle text messages (fallback)
+        if message_body:
+            logger.info(f"Received text message from {clean_phone}: {message_body}")
+            # You can add keyword-based handling here if needed
+        
+        return {"status": "received", "message": "No action required"}
+        
+    except Exception as e:
+        logger.error(f"Webhook processing error: {str(e)}")
+        # Return 200 OK to prevent Twilio retries
+        return {"status": "error", "message": str(e)}
+
+
+async def handle_check_rewards(phone_number: str, store_id: str):
+    """
+    Handle CHECK_REWARDS button callback
+    
+    Retrieves customer's points and available rewards for the store,
+    then sends a List Picker message
+    """
+    try:
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        if not customer:
+            logger.warning(f"Customer not found for phone: {phone_number}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, data pelanggan tidak ditemukan. Silakan hubungi merchant."
+            )
+            return
+        
+        # Get store info
+        store = await db.get("stores", store_id)
+        if not store:
+            logger.warning(f"Store not found: {store_id}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, toko tidak ditemukan."
+            )
+            return
+        
+        store_name = store.get("name", "Unknown Store")
+        
+        # Get customer's points at this store from memberships
+        customer_points = 0
+        memberships = customer.get("memberships", [])
+        for m in memberships:
+            if m.get("store_id") == store_id:
+                customer_points = m.get("total_points", 0)
+                break
+        
+        # Get active rewards for this store
+        rewards = await db.get_rewards_by_store(store_id, active_only=True)
+        
+        if not rewards:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message=f"Poin kamu di {store_name}: {customer_points} poin\n\nBelum ada reward tersedia saat ini. Nantikan promo menarik!"
+            )
+            return
+        
+        # Send reward list picker
+        await whatsapp_service.send_reward_list_picker(
+            customer_phone=phone_number,
+            store_name=store_name,
+            customer_points=customer_points,
+            rewards=rewards
+        )
+        
+        logger.info(f"Sent reward list picker to {phone_number} for store {store_id}")
+        
+    except Exception as e:
+        logger.error(f"Error handling CHECK_REWARDS: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+        )
+
+
+async def handle_view_history(phone_number: str, store_id: str):
+    """
+    Handle VIEW_HISTORY button callback
+    
+    Retrieves customer's transaction history for the store
+    and sends a formatted text message
+    """
+    try:
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        if not customer:
+            logger.warning(f"Customer not found for phone: {phone_number}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, data pelanggan tidak ditemukan. Silakan hubungi merchant."
+            )
+            return
+        
+        customer_id = customer.get("customer_id", customer.get("id"))
+        
+        # Get store info
+        store = await db.get("stores", store_id)
+        if not store:
+            logger.warning(f"Store not found: {store_id}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, toko tidak ditemukan."
+            )
+            return
+        
+        store_name = store.get("name", "Unknown Store")
+        
+        # Get customer's transactions at this store
+        transactions = await db.get_customer_transactions(customer_id, store_id, limit=10)
+        
+        # Send transaction history
+        await whatsapp_service.send_transaction_history(
+            customer_phone=phone_number,
+            store_name=store_name,
+            transactions=transactions
+        )
+        
+        logger.info(f"Sent transaction history to {phone_number} for store {store_id}")
+        
+    except Exception as e:
+        logger.error(f"Error handling VIEW_HISTORY: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+        )
+
+
+async def handle_reward_selection(phone_number: str, reward_id: str):
+    """
+    Handle REWARD list picker selection
+    
+    Shows reward details and how to redeem
+    """
+    try:
+        if not reward_id:
+            return
+        
+        # Get reward details
+        reward = await db.get("rewards", reward_id)
+        if not reward:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, reward tidak ditemukan."
+            )
+            return
+        
+        reward_name = reward.get("name", "Reward")
+        points_required = reward.get("points_required", 0)
+        description = reward.get("description", "")
+        
+        # Get store name
+        store_id = reward.get("store_id")
+        store = await db.get("stores", store_id) if store_id else None
+        store_name = store.get("name", "Unknown Store") if store else "Toko"
+        
+        message = f"""🎁 *{reward_name}*
+
+💰 Poin Dibutuhkan: {points_required} poin
+📍 {store_name}
+
+{description}
+
+Untuk menukarkan reward ini:
+1. Datang ke {store_name}
+2. Tunjukkan pesan ini ke kasir
+3. Kasir akan memproses penukaran poin kamu
+
+_Powered by GiftuPoint_"""
+
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message=message
+        )
+        
+        logger.info(f"Sent reward info for {reward_id} to {phone_number}")
+        
+    except Exception as e:
+        logger.error(f"Error handling REWARD selection: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
         )
