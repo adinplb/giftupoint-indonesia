@@ -52,17 +52,17 @@ export default function Dashboard() {
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
+  const { data: stores } = useQuery({
+    queryKey: ['stores'],
+    queryFn: () => storesAPI.getAll().then(res => res.data),
+  });
+
   // Initialize store address when stores load
   useEffect(() => {
     if (stores?.[0]?.address) {
       setStoreAddress(stores[0].address);
     }
   }, [stores]);
-
-  const { data: stores } = useQuery({
-    queryKey: ['stores'],
-    queryFn: () => storesAPI.getAll().then(res => res.data),
-  });
 
   const { data: customers, refetch: refetchCustomers } = useQuery({
     queryKey: ['customers'],
