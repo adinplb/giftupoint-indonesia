@@ -2,11 +2,12 @@
 WhatsApp Service using Twilio API
 Handles sending utility messages for GiftuPoint multi-tenant loyalty system
 
-Template Messages:
-1. Transaction Carousel - multi-card carousel after transaction (giftupoint_carousel_v4)
-   - Buttons: "Cek Poin & Reward" and "Riwayat Transaksi"
-2. Reward List Picker - list picker for rewards (giftupoint_reward_list)
-   - Button: "Lihat Semua Reward"
+Features:
+1. Dynamic Transaction Carousel - creates carousel at runtime with exact card count
+   - 1 membership = single card (twilio/card)
+   - 2+ memberships = carousel (twilio/carousel)
+   - Uses store's uploaded image_url for each card
+2. Reward List Picker - list picker for rewards (static template)
 """
 
 import os
@@ -35,10 +36,11 @@ class WhatsAppService:
         else:
             self.whatsapp_number = raw_number
 
-        # Content Template SIDs (from Twilio Console → Content Editor)
-        # Simplified carousel - all 7 cards show SAME store data
-        self.template_carousel = os.getenv("TWILIO_TEMPLATE_CAROUSEL", "HXd47f12dca45d4db83dc94818cbcd25d1")  # giftupoint_carousel_v5
-        self.template_reward_list = os.getenv("TWILIO_TEMPLATE_REWARD_LIST", "HX5dbd3a91caff32c0d005a4824c48fa5d")  # giftupoint_reward_list
+        # Content Template SID for reward list picker (static template)
+        self.template_reward_list = os.getenv("TWILIO_TEMPLATE_REWARD_LIST", "HX5dbd3a91caff32c0d005a4824c48fa5d")
+        
+        # Default image for cards when store has no uploaded image
+        self.default_card_image = "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png"
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
@@ -46,7 +48,6 @@ class WhatsAppService:
         else:
             self.client = Client(self.account_sid, self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
-            logger.info(f"Carousel template: {self.template_carousel}")
             logger.info(f"Reward list template: {self.template_reward_list}")
 
     def _format_whatsapp_number(self, phone: str) -> str:
@@ -441,9 +442,6 @@ _Powered by NexaOps Rewards_"""
             # Format transaction amount with thousands separator
             formatted_amount = f"{transaction_amount:,}".replace(",", ".")
             
-            # Default card image (fallback if store has no image)
-            default_image = "https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftu-images-1.png"
-            
             # For SINGLE membership: use twilio/card (single card with image + buttons)
             # For MULTIPLE memberships: use twilio/carousel (swipeable cards)
             
@@ -453,7 +451,7 @@ _Powered by NexaOps Rewards_"""
                 store_name_card = membership.get("store_name", membership.get("merchant_name", "Merchant"))
                 store_id = membership.get("store_id", "unknown")
                 # Use store's image_url if available, otherwise use default
-                store_image = membership.get("image_url") or default_image
+                store_image = membership.get("image_url") or self.default_card_image
                 
                 card_body = f"""Hai {customer_name}! Transaksi berhasil di {store_name}!
 
@@ -499,7 +497,7 @@ Tukarkan poinmu dengan diskon menarik atau produk gratis!"""
                     store_id = membership.get("store_id", "unknown")
                     member_points = membership.get("total_points", membership.get("points", 0))
                     # Use store's image_url if available, otherwise use default
-                    store_image = membership.get("image_url") or default_image
+                    store_image = membership.get("image_url") or self.default_card_image
                     
                     # Format last visit date
                     last_visit = membership.get("last_visit") or membership.get("joined_at")
