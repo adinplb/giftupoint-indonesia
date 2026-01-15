@@ -245,10 +245,9 @@ async def upload_store_image(
     with open(filepath, "wb") as f:
         f.write(content)
 
-    # Generate public URL (will be served via /uploads/stores/filename)
-    # In production, you might want to use a CDN or cloud storage
-    api_base = os.getenv("API_BASE_URL", "http://localhost:8000")
-    image_url = f"{api_base}/uploads/stores/{filename}"
+    # Generate public URL - use relative path that works with nginx proxy
+    # The frontend and backend are served from the same domain via nginx
+    image_url = f"/uploads/stores/{filename}"
 
     # Update store with image URL
     await db.update("stores", store_id, {"image_url": image_url})

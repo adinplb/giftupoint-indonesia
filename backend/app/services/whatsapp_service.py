@@ -540,7 +540,15 @@ _Powered by NexaOps Rewards_"""
             # Get store image from first membership or use default
             store_image = self.default_card_image
             if memberships and len(memberships) > 0:
-                store_image = memberships[0].get("image_url") or self.default_card_image
+                raw_image_url = memberships[0].get("image_url")
+                if raw_image_url:
+                    # Convert relative URL to absolute URL for Twilio
+                    if raw_image_url.startswith("/"):
+                        # Use public domain for the image
+                        public_domain = os.getenv("PUBLIC_DOMAIN", "https://dev.giftupoint.com")
+                        store_image = f"{public_domain}{raw_image_url}"
+                    else:
+                        store_image = raw_image_url
             
             # Get tier for customer
             tier = "BRONZE"
