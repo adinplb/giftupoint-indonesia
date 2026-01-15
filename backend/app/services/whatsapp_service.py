@@ -12,6 +12,7 @@ Features:
 
 import os
 import asyncio
+import httpx
 from typing import List, Dict, Optional
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioRestException
@@ -402,6 +403,81 @@ _Powered by NexaOps Rewards_"""
             logger.error(f"Unexpected error sending deactivation notice: {str(e)}")
             return False
 
+    async def _create_content_template(self, friendly_name: str, language: str, types: Dict) -> Optional[str]:
+        """
+        Create a Content template using Twilio Content API via HTTP.
+        
+        The SDK's content.v1.contents doesn't have a create() method in newer versions,
+        so we use the HTTP API directly.
+        
+        Args:
+            friendly_name: Unique name for the template
+            language: Language code (e.g., 'id' for Indonesian)
+            types: The content types dictionary (e.g., twilio/card, twilio/carousel)
+            
+        Returns:
+            Content SID if successful, None otherwise
+        """
+        try:
+            url = "https://content.twilio.com/v1/Content"
+            
+            payload = {
+                "friendly_name": friendly_name,
+                "language": language,
+                "types": types
+            }
+            
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    url,
+                    json=payload,
+                    auth=(self.account_sid, self.auth_token),
+                    headers={"Content-Type": "application/json"}
+                )
+                
+                if response.status_code in (200, 201):
+                    data = response.json()
+                    content_sid = data.get("sid")
+                    logger.info(f"Created content template: {content_sid}")
+                    return content_sid
+                else:
+                    logger.error(f"Failed to create content: {response.status_code} - {response.text}")
+                    return None
+                    
+        except Exception as e:
+            logger.error(f"Error creating content template: {str(e)}")
+            return None
+
+    async def _delete_content_template(self, content_sid: str) -> bool:
+        """
+        Delete a Content template using Twilio Content API via HTTP.
+        
+        Args:
+            content_sid: The SID of the content to delete
+            
+        Returns:
+            True if deleted successfully, False otherwise
+        """
+        try:
+            url = f"https://content.twilio.com/v1/Content/{content_sid}"
+            
+            async with httpx.AsyncClient() as client:
+                response = await client.delete(
+                    url,
+                    auth=(self.account_sid, self.auth_token)
+                )
+                
+                if response.status_code in (200, 204):
+                    logger.info(f"Deleted content template: {content_sid}")
+                    return True
+                else:
+                    logger.warning(f"Failed to delete content {content_sid}: {response.status_code}")
+                    return False
+                    
+        except Exception as e:
+            logger.warning(f"Error deleting content template: {str(e)}")
+            return False
+
     async def send_transaction_carousel(
         self,
         customer_phone: str,
@@ -462,7 +538,8 @@ Total Poin Kamu: {total_points} poin
 
 Tukarkan poinmu dengan diskon menarik atau produk gratis!"""
 
-                content = self.client.content.v1.contents.create(
+                # Create content using HTTP API
+                content_sid = await self._create_content_template(
                     friendly_name=f"card_{customer_phone}_{datetime.now().strftime('%Y%m%d%H%M%S')}",
                     language="id",
                     types={
@@ -486,7 +563,13 @@ Tukarkan poinmu dengan diskon menarik atau produk gratis!"""
                     }
                 )
                 
-                logger.info(f"Created single card content: {content.sid}")
+                if not content_sid:
+                    logger.error("Failed to create card content")
+                    return await self.send_points_notification(
+                        customer_phone, customer_name, points_earned, total_points, store_name
+                    )
+                
+                logger.info(f"Created single card content: {content_sid}")
                 
             else:
                 # Multiple memberships - send CAROUSEL (2-10 cards)
@@ -537,7 +620,8 @@ Total Poin Kamu di {store_name}: {total_points} poin
 
 Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
 
-                content = self.client.content.v1.contents.create(
+                # Create content using HTTP API
+                content_sid = await self._create_content_template(
                     friendly_name=f"carousel_{customer_phone}_{datetime.now().strftime('%Y%m%d%H%M%S')}",
                     language="id",
                     types={
@@ -548,13 +632,19 @@ Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
                     }
                 )
                 
-                logger.info(f"Created dynamic carousel content: {content.sid} with {len(cards)} cards")
+                if not content_sid:
+                    logger.error("Failed to create carousel content")
+                    return await self.send_points_notification(
+                        customer_phone, customer_name, points_earned, total_points, store_name
+                    )
+                
+                logger.info(f"Created dynamic carousel content: {content_sid} with {len(cards)} cards")
             
             # Send the message using the dynamically created content
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
                 to=to_number,
-                content_sid=content.sid
+                content_sid=content_sid
             )
             
             msg_type = "card" if len(memberships) == 1 else "carousel"
@@ -562,7 +652,7 @@ Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
             logger.info(f"Memberships: {len(memberships)}")
             
             # Schedule cleanup of dynamic content after delay (to ensure message is delivered)
-            asyncio.create_task(self._cleanup_dynamic_content(content.sid, delay_seconds=60))
+            asyncio.create_task(self._cleanup_dynamic_content(content_sid, delay_seconds=60))
             
             return True
 
@@ -587,12 +677,8 @@ Setiap transaksi membawa kamu lebih dekat ke hadiah istimewa!"""
         try:
             await asyncio.sleep(delay_seconds)
             
-            if self.client:
-                self.client.content.v1.contents(content_sid).delete()
-                logger.info(f"Cleaned up dynamic content: {content_sid}")
-        except TwilioRestException as e:
-            # Content might already be deleted or doesn't exist
-            logger.warning(f"Could not delete content {content_sid}: {e.msg}")
+            # Use HTTP API for deletion
+            await self._delete_content_template(content_sid)
         except Exception as e:
             logger.warning(f"Error cleaning up content {content_sid}: {str(e)}")
 
