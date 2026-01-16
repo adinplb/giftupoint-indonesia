@@ -90,10 +90,15 @@ export default function RewardsView({ ownerId, stores = [] }) {
     fetchRewards();
   }, []);
   
+  // Get today's date in YYYY-MM-DD format for min date validation
+  const today = new Date().toISOString().split('T')[0];
+  
   const [rewardForm, setRewardForm] = useState({
     name: '',
     points_required: '',
     description: '',
+    valid_from: today,
+    valid_until: '',
   });
 
   const createMutation = useMutation({
@@ -105,6 +110,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
         name: '',
         points_required: '',
         description: '',
+        valid_from: today,
+        valid_until: '',
       });
       toast.success('Reward berhasil ditambahkan!');
     },
@@ -130,6 +137,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
         name: '',
         points_required: '',
         description: '',
+        valid_from: today,
+        valid_until: '',
       });
       toast.success('Reward berhasil diperbarui!');
     },
@@ -144,12 +153,20 @@ export default function RewardsView({ ownerId, stores = [] }) {
       toast.warning('Nama dan Poin Dibutuhkan harus diisi.');
       return;
     }
+    
+    // Validate dates
+    if (rewardForm.valid_until && rewardForm.valid_from > rewardForm.valid_until) {
+      toast.warning('Tanggal berakhir harus setelah tanggal mulai.');
+      return;
+    }
 
     const data = {
       name: rewardForm.name,
       points_required: Number(rewardForm.points_required),
       description: rewardForm.description || '',
       is_active: true,
+      valid_from: rewardForm.valid_from ? new Date(rewardForm.valid_from).toISOString() : null,
+      valid_until: rewardForm.valid_until ? new Date(rewardForm.valid_until).toISOString() : null,
     };
 
     // Edit mode
@@ -186,6 +203,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
       name: reward.name,
       points_required: String(reward.points_required),
       description: reward.description || '',
+      valid_from: reward.valid_from ? reward.valid_from.split('T')[0] : today,
+      valid_until: reward.valid_until ? reward.valid_until.split('T')[0] : '',
     });
     // Scroll to form
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -197,6 +216,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
       name: '',
       points_required: '',
       description: '',
+      valid_from: today,
+      valid_until: '',
     });
   };
 
@@ -219,7 +240,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
   
   const activeRewardsCount = rewardsList.filter(r => {
     if (r.is_active === false) return false;
-    const end = r.end_date ? new Date(r.end_date) : null;
+    const end = r.valid_until ? new Date(r.valid_until) : null;
     if (end) {
       end.setHours(0, 0, 0, 0);
       return now <= end;
@@ -228,7 +249,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
   }).length;
   
   const expiredRewardsCount = rewardsList.filter(r => {
-    const end = r.end_date ? new Date(r.end_date) : null;
+    const end = r.valid_until ? new Date(r.valid_until) : null;
     if (end) {
       end.setHours(0, 0, 0, 0);
       return now > end;
@@ -371,6 +392,46 @@ export default function RewardsView({ ownerId, stores = [] }) {
             </div>
           </div>
 
+          {/* Date Range Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            {/* Valid From */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                Tanggal Mulai <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="date"
+                  value={rewardForm.valid_from}
+                  onChange={(e) => setRewardForm({ ...rewardForm, valid_from: e.target.value })}
+                  min={today}
+                  className="w-full p-3 pl-10 rounded-xl border-2 border-slate-200 text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+                  required
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Reward berlaku mulai tanggal ini</p>
+            </div>
+
+            {/* Valid Until */}
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
+                Tanggal Berakhir (Opsional)
+              </label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  type="date"
+                  value={rewardForm.valid_until}
+                  onChange={(e) => setRewardForm({ ...rewardForm, valid_until: e.target.value })}
+                  min={rewardForm.valid_from || today}
+                  className="w-full p-3 pl-10 rounded-xl border-2 border-slate-200 text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Kosongkan jika berlaku selamanya</p>
+            </div>
+          </div>
+
           <div className="mt-4 flex justify-end">
             <button
               type="submit"
@@ -421,7 +482,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                       Poin Diperlukan
                     </th>
                     <th className="text-center py-4 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Dibuat
+                      Periode Berlaku
                     </th>
                     <th className="text-center py-4 px-5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                       Ditukar
@@ -436,8 +497,21 @@ export default function RewardsView({ ownerId, stores = [] }) {
                 </thead>
                 <tbody>
                   {paginatedRewards.map((reward) => {
-                    const status = getStatus(reward.start_date, reward.end_date, reward.is_active !== false);
+                    const status = getStatus(reward.valid_from, reward.valid_until, reward.is_active !== false);
                     const redeemedCount = reward.redeemed_count || 0;
+                    
+                    // Format validity period
+                    const formatDate = (dateStr) => {
+                      if (!dateStr) return null;
+                      return new Date(dateStr).toLocaleDateString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      });
+                    };
+                    const validFrom = formatDate(reward.valid_from);
+                    const validUntil = formatDate(reward.valid_until);
+                    
                     return (
                       <tr key={reward.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
                         {/* Reward Name */}
@@ -458,19 +532,25 @@ export default function RewardsView({ ownerId, stores = [] }) {
                           </span>
                         </td>
 
-                        {/* Created Date */}
+                        {/* Validity Period */}
                         <td className="py-4 px-5 text-center">
-                          <span className="text-sm text-slate-600 flex items-center justify-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {reward.created_at 
-                              ? new Date(reward.created_at).toLocaleDateString('id-ID', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })
-                              : '-'
-                            }
-                          </span>
+                          <div className="text-sm text-slate-600">
+                            {validFrom && validUntil ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                <span>{validFrom}</span>
+                                <span className="text-slate-400">-</span>
+                                <span>{validUntil}</span>
+                              </div>
+                            ) : validFrom ? (
+                              <div className="flex items-center justify-center gap-1">
+                                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                <span>Mulai {validFrom}</span>
+                              </div>
+                            ) : (
+                              <span className="text-slate-400">Selamanya</span>
+                            )}
+                          </div>
                         </td>
 
                         {/* Redeemed By */}

@@ -91,6 +91,7 @@ class StoreBase(BaseModel):
     name: str
     address: Optional[str] = ""
     phone_number: Optional[str] = ""
+    image_url: Optional[str] = None  # Store/merchant image for WhatsApp carousel
     is_active: bool = True
 
 
@@ -102,6 +103,7 @@ class StoreUpdate(BaseModel):
     name: Optional[str] = None
     address: Optional[str] = None
     phone_number: Optional[str] = None
+    image_url: Optional[str] = None
     is_active: Optional[bool] = None
 
 
@@ -119,9 +121,10 @@ class StoreResponse(StoreBase):
 # ============= CUSTOMER SCHEMAS =============
 
 class CustomerTier(str, Enum):
-    BRONZE = "bronze"  # 0-999 points
-    SILVER = "silver"  # 1000-4999 points
-    GOLD = "gold"      # 5000+ points
+    BRONZE = "bronze"    # 0-119 points
+    SILVER = "silver"    # 120-719 points
+    GOLD = "gold"        # 720-999 points
+    PLATINUM = "platinum"  # 1000+ points
 
 
 class CustomerSegment(str, Enum):

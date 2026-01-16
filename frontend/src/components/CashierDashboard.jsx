@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
-import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI } from '../services/api';
+import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -34,6 +34,7 @@ export default function CashierDashboard() {
   const [customers, setCustomers] = useState([]);
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);
+  const [storeData, setStoreData] = useState(null); // Store data including image_url
   const [isScannerOpen, setScannerOpen] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -78,7 +79,23 @@ export default function CashierDashboard() {
     fetchPointRules();
   }, [user?.store_id, view]); // Reload when view changes
 
-  const businessName = user?.store_name || 'Kopi Kenangan Demo';
+  // Fetch store data (including image_url) for header
+  useEffect(() => {
+    const fetchStoreData = async () => {
+      try {
+        if (user?.store_id) {
+          const response = await storesAPI.getOne(user.store_id);
+          setStoreData(response.data);
+        }
+      } catch (error) {
+        console.error('Error loading store data:', error);
+      }
+    };
+    fetchStoreData();
+  }, [user?.store_id]);
+
+  const businessName = user?.store_name || storeData?.name || 'Kopi Kenangan Demo';
+  const storeImage = storeData?.image_url || null;
   const ownerId = user?.user_id || 'owner-123';
   const accessCode = user?.access_code || '';
 
@@ -334,6 +351,7 @@ export default function CashierDashboard() {
         <CashierHeader 
           businessName={businessName}
           cashierName={user?.full_name || 'Cashier'}
+          storeImage={storeImage}
           onOpenSupport={() => setView('support')}
           onLogout={logout}
         />
@@ -476,7 +494,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
     let points = Math.floor(amount / 10000);
 
     // Apply tier multiplier (handle both uppercase and lowercase tier values)
-    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5 };
+    // Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5, PLATINUM: 2.0 };
     const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
     const tierMult = tierMultipliers[customerTier] || 1.0;
     points = Math.floor(points * tierMult);

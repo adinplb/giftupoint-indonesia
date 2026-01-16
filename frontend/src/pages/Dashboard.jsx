@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, Camera, MapPin, Trash2 } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -43,11 +43,26 @@ export default function Dashboard() {
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const refreshAccessCode = useAuthStore((state) => state.refreshAccessCode);
+  
+  // Store edit state
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef(null);
+  const [storeAddress, setStoreAddress] = useState('');
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: stores } = useQuery({
     queryKey: ['stores'],
     queryFn: () => storesAPI.getAll().then(res => res.data),
   });
+
+  // Initialize store address when stores load
+  useEffect(() => {
+    if (stores?.[0]?.address) {
+      setStoreAddress(stores[0].address);
+    }
+  }, [stores]);
 
   const { data: customers, refetch: refetchCustomers } = useQuery({
     queryKey: ['customers'],
@@ -114,13 +129,83 @@ export default function Dashboard() {
   const handleRefreshCode = async () => {
     setIsRegenerating(true);
     try {
-      await refreshAccessCode();
+      // Get store ID from user or first store in list
+      const storeId = user?.store_id || stores?.[0]?.id;
+      if (!storeId) {
+        throw new Error('No store found');
+      }
+      await refreshAccessCode(storeId);
       toast.success('Kode akses baru berhasil dibuat!');
       setShowConfirmModal(false);
     } catch (error) {
+      console.error('Refresh access code error:', error);
       toast.error('Gagal membuat kode baru. Silakan coba lagi.');
     } finally {
       setIsRegenerating(false);
+    }
+  };
+
+  // Store image handlers
+  const handleImageUpload = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    const store = stores?.[0];
+    if (!file || !store) return;
+
+    // Validate file type
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('Format tidak didukung. Gunakan JPEG, PNG, atau WebP');
+      return;
+    }
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ukuran file maksimal 5MB');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      await storesAPI.uploadImage(store.id, file);
+      queryClient.invalidateQueries(['stores']);
+      toast.success('Foto toko berhasil diupload!');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal upload foto');
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteImage = async () => {
+    const store = stores?.[0];
+    if (!store?.image_url) return;
+    
+    try {
+      await storesAPI.deleteImage(store.id);
+      queryClient.invalidateQueries(['stores']);
+      toast.success('Foto toko berhasil dihapus');
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal menghapus foto');
+    }
+  };
+
+  const handleSaveAddress = async () => {
+    const store = stores?.[0];
+    if (!store) return;
+
+    setIsSavingAddress(true);
+    try {
+      await storesAPI.update(store.id, { address: storeAddress });
+      queryClient.invalidateQueries(['stores']);
+      toast.success('Alamat toko berhasil diperbarui');
+      setIsEditingAddress(false);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal menyimpan alamat');
+    } finally {
+      setIsSavingAddress(false);
     }
   };
 
@@ -316,9 +401,18 @@ export default function Dashboard() {
       {/* Account Modal - Edit Profile */}
       {accountView === 'profile' && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
+            {/* Hidden file input */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+            />
+            
             {/* Header */}
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl sticky top-0">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -327,13 +421,14 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <h3 className="font-black text-slate-800">Edit Profile</h3>
-                  <p className="text-xs text-slate-500">Update info akun Anda</p>
+                  <p className="text-xs text-slate-500">Update info akun & toko Anda</p>
                 </div>
               </div>
               <button
                 onClick={() => {
                   setAccountView(null);
                   setIsEditingPhone(false);
+                  setIsEditingAddress(false);
                 }}
                 className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
               >
@@ -342,12 +437,124 @@ export default function Dashboard() {
             </div>
 
             <div className="p-6 space-y-4">
+              {/* Store Image */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                  Foto Toko (untuk WhatsApp)
+                </p>
+                <div className="relative h-32 bg-gradient-to-br from-teal-50 to-teal-100 rounded-xl overflow-hidden">
+                  {stores?.[0]?.image_url ? (
+                    <>
+                      <img
+                        src={stores[0].image_url}
+                        alt={stores[0].name}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        onClick={handleDeleteImage}
+                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-lg"
+                        title="Hapus foto"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={handleImageUpload}
+                        disabled={isUploadingImage}
+                        className="absolute bottom-2 right-2 p-2 bg-white/90 text-teal-600 rounded-full hover:bg-white transition-colors shadow-lg"
+                        title="Ganti foto"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center">
+                      <Store className="w-10 h-10 text-teal-300 mb-2" />
+                      <button
+                        onClick={handleImageUpload}
+                        disabled={isUploadingImage}
+                        className="flex items-center px-3 py-1.5 bg-teal-600 text-white text-sm rounded-lg hover:bg-teal-700 transition-colors"
+                      >
+                        {isUploadingImage ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Camera className="w-4 h-4 mr-1.5" />
+                            Upload Foto
+                          </>
+                        )}
+                      </button>
+                      <p className="text-xs text-teal-500 mt-1">Tampil di notifikasi WhatsApp</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Business Name */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
                   Nama Bisnis
                 </p>
                 <p className="text-lg font-black text-slate-800">{businessName}</p>
+              </div>
+
+              {/* Store Address - Editable */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    Alamat Toko
+                  </p>
+                  {!isEditingAddress && (
+                    <button
+                      onClick={() => setIsEditingAddress(true)}
+                      className="text-xs text-brand-purple font-bold hover:underline"
+                    >
+                      Ubah
+                    </button>
+                  )}
+                </div>
+                
+                {isEditingAddress ? (
+                  <div className="space-y-3 mt-2">
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <textarea
+                        value={storeAddress}
+                        onChange={(e) => setStoreAddress(e.target.value)}
+                        placeholder="Jl. Contoh No. 123, Kota"
+                        rows={2}
+                        className="w-full pl-9 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple outline-none transition-all font-medium resize-none"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleSaveAddress}
+                        disabled={isSavingAddress}
+                        className="flex-1 bg-brand-purple text-white py-2 rounded-xl font-bold text-sm hover:bg-[#7C3AED] transition-all disabled:bg-gray-400"
+                      >
+                        {isSavingAddress ? 'Menyimpan...' : 'Simpan'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsEditingAddress(false);
+                          setStoreAddress(stores?.[0]?.address || '');
+                        }}
+                        className="px-4 py-2 text-slate-600 font-bold text-sm hover:bg-slate-100 rounded-xl transition-all"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm font-medium text-slate-800">
+                      {stores?.[0]?.address || <span className="text-slate-400 italic">Belum diisi</span>}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Email */}

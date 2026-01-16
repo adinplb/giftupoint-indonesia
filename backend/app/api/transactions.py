@@ -4,6 +4,9 @@ from ..models.schemas import TransactionCreate, TransactionCreateManual, Transac
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
@@ -59,7 +62,8 @@ async def create_transaction(
             )
 
     # Calculate points based on transaction amount, rules, and customer tier
-    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x)
+    # Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
     points_earned, applied_rule_id = await db.calculate_points_from_transaction(
         transaction_amount=transaction_data.transaction_amount,
         store_id=transaction_data.store_id,
@@ -99,20 +103,61 @@ async def create_transaction(
 
     # Get updated customer
     updated_customer = await db.get("customers", transaction_data.customer_id)
+    
+    # Get current store's membership points
+    current_store_points = 0
+    memberships = updated_customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == transaction_data.store_id:
+            current_store_points = m.get("total_points", 0)
+            break
 
-    # Send WhatsApp notification for earned points
-    if points_earned > 0:
+    # Send WhatsApp transaction carousel with all customer's loyalty cards
+    # Always send regardless of points earned (user wants to see their loyalty cards)
+    try:
+        # Enrich memberships with store names, images, and calculated tier for the carousel
+        enriched_memberships = []
+        for m in memberships:
+            m_store_id = m.get("store_id")
+            m_store = await db.get("stores", m_store_id)
+            m_points = m.get("total_points", 0)
+            enriched_membership = {
+                **m,
+                "tier": db.calculate_tier(m_points),  # Calculate tier based on membership points
+                "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store",
+                "image_url": m_store.get("image_url") if m_store else None  # Store's image for carousel
+            }
+            enriched_memberships.append(enriched_membership)
+        
+        logger.info(f"Sending transaction carousel to {customer['whatsapp_number']} for store {store['name']}")
+        logger.info(f"Points earned: {points_earned}, Total points: {current_store_points}, Memberships: {len(enriched_memberships)}")
+        
+        result = await whatsapp_service.send_transaction_carousel(
+            customer_phone=customer["whatsapp_number"],
+            customer_name=customer["full_name"],
+            store_name=store["name"],
+            transaction_amount=transaction_data.transaction_amount,
+            points_earned=points_earned,
+            total_points=current_store_points,
+            memberships=enriched_memberships
+        )
+        
+        logger.info(f"Transaction carousel send result: {result}")
+        
+    except Exception as e:
+        # Log error but don't fail transaction creation
+        logger.error(f"Failed to send transaction carousel: {str(e)}", exc_info=True)
+        # Fallback to simple notification
         try:
             await whatsapp_service.send_points_notification(
                 customer_whatsapp=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
                 points_earned=points_earned,
-                total_points=updated_customer["total_points"],
+                total_points=updated_customer.get("total_points", 0),
                 store_name=store["name"]
             )
-        except Exception as e:
-            # Log error but don't fail transaction creation
-            print(f"Failed to send points notification: {str(e)}")
+        except Exception as e2:
+            logger.error(f"Failed to send fallback notification: {str(e2)}", exc_info=True)
 
     return TransactionResponse(**created_transaction)
 

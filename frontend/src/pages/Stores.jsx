@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Store, MapPin, Phone, X, Building } from 'lucide-react';
+import { Plus, Store, MapPin, Phone, X, Building, Camera, Upload, Trash2 } from 'lucide-react';
 import { storesAPI } from '../services/api';
 import { useToast } from '../components/Toast';
 
@@ -9,6 +9,8 @@ export default function Stores() {
   const [storeName, setStoreName] = useState('');
   const [storeAddress, setStoreAddress] = useState('');
   const [storePhone, setStorePhone] = useState('');
+  const [uploadingStoreId, setUploadingStoreId] = useState(null);
+  const fileInputRef = useRef(null);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -34,6 +36,60 @@ export default function Stores() {
       toast.error('Gagal menambahkan toko: ' + errorMessage);
     }
   });
+
+  const uploadImageMutation = useMutation({
+    mutationFn: async ({ storeId, file }) => {
+      return await storesAPI.uploadImage(storeId, file);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['stores']);
+      setUploadingStoreId(null);
+      toast.success('Foto toko berhasil diupload!');
+    },
+    onError: (error) => {
+      const errorMessage = error.response?.data?.detail || error.message;
+      toast.error('Gagal upload foto: ' + errorMessage);
+      setUploadingStoreId(null);
+    }
+  });
+
+  const deleteImageMutation = useMutation({
+    mutationFn: async (storeId) => {
+      return await storesAPI.deleteImage(storeId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['stores']);
+      toast.success('Foto toko berhasil dihapus!');
+    },
+    onError: (error) => {
+      const errorMessage = error.response?.data?.detail || error.message;
+      toast.error('Gagal menghapus foto: ' + errorMessage);
+    }
+  });
+
+  const handleImageUpload = (storeId) => {
+    setUploadingStoreId(storeId);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file && uploadingStoreId) {
+      // Validate file type
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        toast.error('Format file tidak didukung. Gunakan JPEG, PNG, atau WebP');
+        return;
+      }
+      // Validate file size (5MB max)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error('Ukuran file terlalu besar. Maksimal 5MB');
+        return;
+      }
+      uploadImageMutation.mutate({ storeId: uploadingStoreId, file });
+    }
+    // Reset file input
+    e.target.value = '';
+  };
 
   const handleAddStore = (e) => {
     e.preventDefault();
@@ -153,43 +209,109 @@ export default function Stores() {
         </div>
       )}
 
+      {/* Hidden file input for image upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {isLoading ? (
           // Skeleton loaders
           [...Array(3)].map((_, i) => (
             <div key={i} className="bg-white rounded-xl shadow-sm p-5 sm:p-6 animate-pulse border border-gray-100">
+              <div className="h-32 bg-gray-200 rounded-lg mb-3"></div>
               <div className="h-5 bg-gray-200 rounded w-3/4 mb-3"></div>
               <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
               <div className="h-4 bg-gray-200 rounded w-1/2 mb-4"></div>
-              <div className="h-6 bg-gray-200 rounded w-16"></div>
             </div>
           ))
         ) : stores && stores.length > 0 ? (
           stores.map((store) => (
-            <div key={store.id} className="bg-white rounded-xl shadow-sm p-5 sm:p-6 border border-gray-100 hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center">
-                  <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center mr-3">
-                    <Store className="w-5 h-5 text-teal-600" />
+            <div key={store.id} className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow overflow-hidden">
+              {/* Store Image */}
+              <div className="relative h-40 bg-gradient-to-br from-teal-50 to-teal-100">
+                {store.image_url ? (
+                  <>
+                    <img
+                      src={store.image_url}
+                      alt={store.name}
+                      className="w-full h-full object-cover"
+                    />
+                    {/* Delete image button */}
+                    <button
+                      onClick={() => deleteImageMutation.mutate(store.id)}
+                      disabled={deleteImageMutation.isPending}
+                      className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors shadow-lg"
+                      title="Hapus foto"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center">
+                    <Store className="w-12 h-12 text-teal-300 mb-2" />
+                    <button
+                      onClick={() => handleImageUpload(store.id)}
+                      disabled={uploadImageMutation.isPending && uploadingStoreId === store.id}
+                      className="flex items-center px-3 py-1.5 bg-teal-600 text-white text-sm rounded-lg hover:bg-teal-700 transition-colors"
+                    >
+                      {uploadImageMutation.isPending && uploadingStoreId === store.id ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="w-4 h-4 mr-1.5" />
+                          Upload Foto
+                        </>
+                      )}
+                    </button>
+                    <p className="text-xs text-teal-500 mt-1">Foto akan tampil di WhatsApp</p>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">{store.name}</h3>
-                </div>
-                <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
-                  store.is_active
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-gray-100 text-gray-600'
-                }`}>
-                  {store.is_active ? 'Aktif' : 'Nonaktif'}
-                </span>
+                )}
+                {/* Upload overlay button when image exists */}
+                {store.image_url && (
+                  <button
+                    onClick={() => handleImageUpload(store.id)}
+                    disabled={uploadImageMutation.isPending && uploadingStoreId === store.id}
+                    className="absolute bottom-2 right-2 p-2 bg-white/90 text-teal-600 rounded-full hover:bg-white transition-colors shadow-lg"
+                    title="Ganti foto"
+                  >
+                    <Camera className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <div className="space-y-2 text-sm text-gray-600">
-                <div className="flex items-start">
-                  <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
-                  <span>{store.address}</span>
+              
+              {/* Store Info */}
+              <div className="p-5">
+                <div className="flex items-start justify-between mb-3">
+                  <h3 className="text-lg font-bold text-gray-900">{store.name}</h3>
+                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
+                    store.is_active
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {store.is_active ? 'Aktif' : 'Nonaktif'}
+                  </span>
                 </div>
-                <div className="flex items-center">
-                  <Phone className="w-4 h-4 mr-2 text-gray-400" />
-                  <span>{store.phone_number}</span>
+                <div className="space-y-2 text-sm text-gray-600">
+                  {store.address && (
+                    <div className="flex items-start">
+                      <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
+                      <span>{store.address}</span>
+                    </div>
+                  )}
+                  {store.phone_number && (
+                    <div className="flex items-center">
+                      <Phone className="w-4 h-4 mr-2 text-gray-400" />
+                      <span>{store.phone_number}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

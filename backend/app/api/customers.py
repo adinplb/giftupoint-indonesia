@@ -15,6 +15,24 @@ from ..services.whatsapp_service import whatsapp_service
 router = APIRouter(prefix="/customers", tags=["Customers"])
 
 
+def enrich_customer_with_tier(customer: dict) -> dict:
+    """
+    Enrich customer data with calculated tier based on points.
+    Also enriches each membership with calculated tier.
+    """
+    # Calculate overall tier based on total_points
+    total_points = customer.get("total_points", 0)
+    customer["tier"] = db.calculate_tier(total_points)
+    
+    # Also calculate tier for each membership
+    memberships = customer.get("memberships", [])
+    for m in memberships:
+        m_points = m.get("total_points", 0)
+        m["tier"] = db.calculate_tier(m_points)
+    
+    return customer
+
+
 @router.get("/debug/all")
 async def debug_all_customers(current_user: dict = Depends(get_current_user)):
     """DEBUG: Get ALL customers in database (for debugging only)"""
@@ -117,50 +135,43 @@ async def create_customer(
 
     # Get updated customer data
     created_customer = await db.get("customers", customer_id)
+    
+    # Get initial points for this store membership
+    initial_points = customer_data.initial_points or 0
+    memberships = created_customer.get("memberships", [])
+    current_membership = next(
+        (m for m in memberships if m.get("store_id") == customer_data.store_id),
+        None
+    )
+    if current_membership:
+        initial_points = current_membership.get("total_points", 0)
 
-    # Send welcome message via WhatsApp (only for new customers)
-    if is_new_customer:
-        try:
-            # Calculate initial points (if any from first transaction)
-            initial_points = 0
-            membership = next(
-                (m for m in created_customer.get("memberships", []) if m["store_id"] == customer_data.store_id),
-                None
-            )
-            if membership:
-                initial_points = membership.get("total_points", 0)
+    # Enrich memberships with store names for carousel
+    enriched_memberships = []
+    for m in memberships:
+        m_store = await db.get("stores", m.get("store_id"))
+        enriched_memberships.append({
+            **m,
+            "store_name": m_store.get("name", "Unknown Store") if m_store else "Unknown Store"
+        })
 
-            whatsapp_service.send_welcome_message(
-                customer_phone=created_customer["whatsapp_number"],
-                customer_name=created_customer["full_name"],
-                business_name=store["name"],
-                initial_points=initial_points
-            )
-        except Exception as e:
-            # Log error but don't fail customer creation
-            print(f"Failed to send welcome message: {str(e)}")
-    else:
-        # Existing customer - send notification about new card
-        try:
-            merchant_name = store["name"]
-            message = f"""🎉 Selamat!
+    # Send WhatsApp transaction carousel (works for both new and existing customers)
+    # Shows their loyalty cards with current points and buttons to check rewards/history
+    try:
+        await whatsapp_service.send_transaction_carousel(
+            customer_phone=created_customer["whatsapp_number"],
+            customer_name=created_customer["full_name"],
+            store_name=store["name"],  # Current store name
+            transaction_amount=0,  # No transaction amount for registration
+            points_earned=initial_points,  # Initial points as "earned"
+            total_points=initial_points,  # Total points at this store
+            memberships=enriched_memberships
+        )
+    except Exception as e:
+        # Log error but don't fail customer creation
+        print(f"Failed to send transaction carousel: {str(e)}")
 
-Anda sekarang tergabung dengan program loyalitas *{merchant_name}*!
-
-Mulai kumpulkan poin di {merchant_name} dan dapatkan reward menarik.
-
-Ketik *KARTU* untuk melihat semua kartu loyalitas Anda.
-
-_GiftuPoint - Your Loyalty Wallet_"""
-
-            await whatsapp_service.send_message(
-                to=created_customer["whatsapp_number"],
-                message=message
-            )
-        except Exception as e:
-            print(f"Failed to send new membership notification: {str(e)}")
-
-    return CustomerResponse(**created_customer)
+    return CustomerResponse(**enrich_customer_with_tier(created_customer))
 
 
 @router.get("", response_model=List[CustomerResponse])
@@ -224,7 +235,7 @@ async def get_customers(
         # Apply pagination
         customers = all_customers[offset:offset + limit]
 
-    return [CustomerResponse(**customer) for customer in customers]
+    return [CustomerResponse(**enrich_customer_with_tier(customer)) for customer in customers]
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
@@ -241,7 +252,7 @@ async def get_customer(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**customer)
+    return CustomerResponse(**enrich_customer_with_tier(customer))
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
@@ -264,7 +275,7 @@ async def update_customer(
     await db.update("customers", customer_id, update_dict)
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.get("/{customer_id}/points-breakdown", response_model=List[CustomerPointsPerStore])
@@ -315,7 +326,7 @@ async def deactivate_customer(
     await db.update("customers", customer_id, {"is_active": False})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
@@ -398,7 +409,7 @@ async def reactivate_customer(
     await db.update("customers", customer_id, {"is_active": True})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**updated_customer)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
 
 
 @router.get("/search/by-whatsapp")
@@ -415,7 +426,7 @@ async def search_customer_by_whatsapp(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**customer)
+    return CustomerResponse(**enrich_customer_with_tier(customer))
 
 
 # ============= MULTI-CARD ENDPOINTS =============

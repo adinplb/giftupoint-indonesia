@@ -9,6 +9,8 @@ const getTierBadge = (tier) => {
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-800 border border-violet-200">💎 Platinum</span>;
     case 'GOLD':
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">🏆 Gold</span>;
+    case 'SILVER':
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">🥈 Silver</span>;
     default:
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">🥉 Bronze</span>;
   }
@@ -110,6 +112,7 @@ export default function ManualRedeemView({
     const stats = {
       total: customers.length,
       bronze: 0,
+      silver: 0,
       gold: 0,
       platinum: 0,
     };
@@ -117,6 +120,7 @@ export default function ManualRedeemView({
       const tier = c.tier?.toUpperCase();
       if (tier === 'PLATINUM') stats.platinum++;
       else if (tier === 'GOLD') stats.gold++;
+      else if (tier === 'SILVER') stats.silver++;
       else stats.bronze++;
     });
     return stats;
@@ -131,12 +135,12 @@ export default function ManualRedeemView({
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {/* Total Customers */}
         <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white shadow-lg">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-xs font-medium uppercase tracking-wide">Total Customer</p>
+              <p className="text-purple-100 text-xs font-medium uppercase tracking-wide">Total</p>
               <p className="text-3xl font-black mt-1">{tierStats.total}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
@@ -151,6 +155,19 @@ export default function ManualRedeemView({
             <div>
               <p className="text-orange-100 text-xs font-medium uppercase tracking-wide">Bronze</p>
               <p className="text-3xl font-black mt-1">{tierStats.bronze}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Medal className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Silver */}
+        <div className="bg-gradient-to-br from-slate-400 to-slate-500 rounded-2xl p-5 text-white shadow-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-100 text-xs font-medium uppercase tracking-wide">Silver</p>
+              <p className="text-3xl font-black mt-1">{tierStats.silver}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
               <Medal className="w-6 h-6" />
@@ -201,7 +218,7 @@ export default function ManualRedeemView({
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <div className="flex gap-2 flex-1">
-            {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+            {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
@@ -238,7 +255,7 @@ export default function ManualRedeemView({
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Filter:</span>
             <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
-              {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+              {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
                 <button
                   key={tier}
                   onClick={() => setTierFilter(tier)}
