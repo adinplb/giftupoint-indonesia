@@ -297,12 +297,12 @@ async def create_redemption(
     # Send WhatsApp notification with redemption code
     try:
         await whatsapp_service.send_redemption_notification(
-            customer_whatsapp=customer["whatsapp_number"],
+            customer_phone=customer["whatsapp_number"],
             customer_name=customer["full_name"],
+            store_name=store["name"],
             reward_name=reward["name"],
             points_used=points_required,
             remaining_points=updated_customer["total_points"],
-            store_name=store["name"],
             redemption_code=created_redemption["redemption_code"]
         )
     except Exception as e:

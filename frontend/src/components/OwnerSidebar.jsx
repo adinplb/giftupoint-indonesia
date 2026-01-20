@@ -1,4 +1,4 @@
-import { Users, BarChart3, Gift } from 'lucide-react';
+import { Users, BarChart3, Gift, CreditCard } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -51,6 +51,12 @@ export default function OwnerSidebar({ currentView, onViewChange, onLogout, busi
           label="Reward & Loyalty"
           isActive={currentView === 'rewards'}
           onClick={() => onViewChange('rewards')}
+        />
+        <NavItem
+          icon={CreditCard}
+          label="Billing & Invoice"
+          isActive={currentView === 'billing'}
+          onClick={() => onViewChange('billing')}
         />
       </nav>
     </aside>

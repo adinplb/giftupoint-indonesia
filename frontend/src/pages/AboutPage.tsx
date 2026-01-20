@@ -188,12 +188,12 @@ const AboutPage: React.FC = () => {
       <main className="container mx-auto px-6 py-12">
         {/* About Us Tab */}
         {activeTab === 'about' && (
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">About Us</h2>
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter mb-8">About Us</h2>
             
             {/* Mission */}
-            <div className="bg-gradient-to-br from-brand-purple/10 to-brand-teal/10 rounded-3xl p-8 md:p-12 mb-8 border-2 border-brand-purple/20">
-              <h3 className="text-2xl font-bold text-brand-purple mb-4">Mission</h3>
+            <div className="p-8 md:p-12 mb-8 rounded-[2.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-gradient-to-br from-brand-purple/10 to-brand-teal/10 hover:shadow-[16px_16px_0_#8B5CF6] transition-all">
+              <h3 className="text-2xl font-black text-slate-900 uppercase mb-4">Mission</h3>
               <p className="text-lg text-slate-700 leading-relaxed">
                 GiftuPoint hadir untuk membantu bisnis F&B dan retail di Indonesia membangun hubungan 
                 yang lebih kuat dengan pelanggan melalui program loyalitas yang sederhana, efektif, 
@@ -203,110 +203,112 @@ const AboutPage: React.FC = () => {
 
             {/* Story */}
             <div className="mb-12">
-              <h3 className="text-2xl font-bold text-slate-800 mb-4">The Story</h3>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Bermula dari banyaknya pemilik usaha kecil dan menengah di Indonesia yang kesulitan 
-                mempertahankan pelanggan setia. Mereka mencoba berbagai aplikasi loyalitas, namun pelanggan 
-                enggan mengunduh aplikasi baru. Dari situlah ide GiftuPoint lahir.
-              </p>
-              <p className="text-slate-600 leading-relaxed mb-4">
-                Dengan memanfaatkan WhatsApp yang sudah ada di ponsel hampir setiap orang Indonesia, 
-                kami menciptakan solusi loyalitas yang frictionless — pelanggan cukup scan QR code, 
-                dan langsung mendapat notifikasi poin via WhatsApp.
-              </p>
-              <p className="text-slate-600 leading-relaxed">
-                Kini GiftuPoint siap membantu bisnis Anda meningkatkan repeat customer rate 
-                dan membangun database pelanggan yang berharga.
-              </p>
+              <h3 className="text-2xl font-black text-slate-900 uppercase mb-6">The Story</h3>
+              <div className="space-y-4">
+                <p className="text-slate-600 leading-relaxed font-medium">
+                  Bermula dari banyaknya pemilik usaha kecil dan menengah di Indonesia yang kesulitan 
+                  mempertahankan pelanggan setia. Mereka mencoba berbagai aplikasi loyalitas, namun pelanggan 
+                  enggan mengunduh aplikasi baru. Dari situlah ide GiftuPoint lahir.
+                </p>
+                <p className="text-slate-600 leading-relaxed font-medium">
+                  Dengan memanfaatkan WhatsApp yang sudah ada di ponsel hampir setiap orang Indonesia, 
+                  kami menciptakan solusi loyalitas yang frictionless — pelanggan cukup scan QR code, 
+                  dan langsung mendapat notifikasi poin via WhatsApp.
+                </p>
+                <p className="text-slate-600 leading-relaxed font-medium">
+                  Kini GiftuPoint siap membantu bisnis Anda meningkatkan repeat customer rate 
+                  dan membangun database pelanggan yang berharga.
+                </p>
+              </div>
             </div>
 
             {/* Team */}
             <div className="mb-12">
-              <h3 className="text-2xl font-bold text-slate-800 mb-6">The Team</h3>
+              <h3 className="text-2xl font-black text-slate-900 uppercase mb-8">The Team</h3>
               <div className="grid md:grid-cols-3 gap-6">
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-brand-purple/10 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-brand-purple">MA</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-brand-purple rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">MA</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Muhammad Adin Palimbani</h4>
-                  <p className="text-sm text-slate-500">Founder & Chief Executive Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Muhammad Adin Palimbani</h4>
+                  <p className="text-sm text-slate-500 font-bold">Founder & CEO</p>
                 </div>
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-rose-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-rose-600">NE</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-rose-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">NE</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Ninin Ernawati</h4>
-                  <p className="text-sm text-slate-500">Co-Founder & Chief Operating Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Ninin Ernawati</h4>
+                  <p className="text-sm text-slate-500 font-bold">Co-Founder & COO</p>
                 </div>
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-pink-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-pink-600">AD</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-pink-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">AD</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Amelia Dinda Savitri</h4>
-                  <p className="text-sm text-slate-500">Co-Founder & Chief Marketing Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Amelia Dinda Savitri</h4>
+                  <p className="text-sm text-slate-500 font-bold">Co-Founder & CMO</p>
                 </div>
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-amber-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-amber-600">MZ</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-amber-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">MZ</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Muhammad Zanuwar Sesariyanto</h4>
-                  <p className="text-sm text-slate-500">Chief Financial Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Muhammad Zanuwar Sesariyanto</h4>
+                  <p className="text-sm text-slate-500 font-bold">CFO</p>
                 </div>
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-blue-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-blue-600">AR</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">AR</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Ananda Dwi Rahmawati</h4>
-                  <p className="text-sm text-slate-500">Chief Technology Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Ananda Dwi Rahmawati</h4>
+                  <p className="text-sm text-slate-500 font-bold">CTO</p>
                 </div>
-                <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                  <div className="w-24 h-24 bg-purple-100 rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <span className="text-3xl font-black text-purple-600">NA</span>
+                <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
+                  <div className="w-20 h-20 bg-violet-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <span className="text-2xl font-black text-white">NA</span>
                   </div>
-                  <h4 className="font-bold text-slate-800">Naufal Akbar Alamsjah</h4>
-                  <p className="text-sm text-slate-500">Chief Partnership Officer</p>
+                  <h4 className="font-black text-slate-800 uppercase">Naufal Akbar Alamsjah</h4>
+                  <p className="text-sm text-slate-500 font-bold">CPO</p>
                 </div>
               </div>
             </div>
 
             {/* Values */}
             <div>
-              <h3 className="text-2xl font-bold text-slate-800 mb-6">Core Values</h3>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
-                  <div className="w-10 h-10 bg-brand-purple/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-brand-purple" />
+              <h3 className="text-2xl font-black text-slate-900 uppercase mb-8">Core Values</h3>
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="flex items-start gap-4 p-6 rounded-2xl border-4 border-slate-200 bg-white hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                  <div className="w-12 h-12 bg-brand-purple rounded-xl flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Simplicity First</h4>
-                    <p className="text-sm text-slate-600">Solusi yang mudah digunakan oleh siapa saja</p>
+                    <h4 className="font-black text-slate-800 uppercase">Simplicity First</h4>
+                    <p className="text-sm text-slate-600 font-medium">Solusi yang mudah digunakan oleh siapa saja</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
-                  <div className="w-10 h-10 bg-brand-teal/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-brand-teal" />
+                <div className="flex items-start gap-4 p-6 rounded-2xl border-4 border-slate-200 bg-white hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                  <div className="w-12 h-12 bg-brand-teal rounded-xl flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-6 h-6 text-slate-900" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Customer Obsessed</h4>
-                    <p className="text-sm text-slate-600">Sukses pelanggan adalah sukses kami</p>
+                    <h4 className="font-black text-slate-800 uppercase">Customer Obsessed</h4>
+                    <p className="text-sm text-slate-600 font-medium">Sukses pelanggan adalah sukses kami</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
-                  <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-purple-600" />
+                <div className="flex items-start gap-4 p-6 rounded-2xl border-4 border-slate-200 bg-white hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                  <div className="w-12 h-12 bg-violet-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Data Privacy</h4>
-                    <p className="text-sm text-slate-600">Melindungi data pelanggan adalah prioritas</p>
+                    <h4 className="font-black text-slate-800 uppercase">Data Privacy</h4>
+                    <p className="text-sm text-slate-600 font-medium">Melindungi data pelanggan adalah prioritas</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4 p-4 bg-white border-2 border-slate-200 rounded-xl hover:border-brand-purple/30 transition-all">
-                  <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <CheckCircle className="w-5 h-5 text-amber-600" />
+                <div className="flex items-start gap-4 p-6 rounded-2xl border-4 border-slate-200 bg-white hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                  <div className="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-800">Continuous Innovation</h4>
-                    <p className="text-sm text-slate-600">Selalu berkembang dan berinovasi</p>
+                    <h4 className="font-black text-slate-800 uppercase">Continuous Innovation</h4>
+                    <p className="text-sm text-slate-600 font-medium">Selalu berkembang dan berinovasi</p>
                   </div>
                 </div>
               </div>
@@ -316,17 +318,17 @@ const AboutPage: React.FC = () => {
 
         {/* Terms & Conditions Tab */}
         {activeTab === 'terms' && (
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">Terms & Conditions</h2>
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter mb-8">Terms & Conditions</h2>
             
-            <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 md:p-12 space-y-8">
+            <div className="p-8 md:p-12 rounded-[2.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-white space-y-8">
               <div>
-                <p className="text-sm text-slate-500 mb-4">Terakhir diperbarui: 10 Januari 2026</p>
+                <p className="text-sm text-slate-400 font-bold">Terakhir diperbarui: 10 Januari 2026</p>
               </div>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">1. Ketentuan Umum</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">1. Ketentuan Umum</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   Dengan menggunakan layanan GiftuPoint, Anda menyetujui untuk terikat oleh syarat dan 
                   ketentuan ini. GiftuPoint adalah platform program loyalitas berbasis WhatsApp yang 
                   disediakan oleh PT. Nexaops Solusi Digital.
@@ -334,8 +336,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">2. Layanan</h3>
-                <ul className="list-disc list-inside text-slate-600 space-y-2">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">2. Layanan</h3>
+                <ul className="list-disc list-inside text-slate-600 space-y-2 font-medium">
                   <li>GiftuPoint menyediakan sistem manajemen poin loyalitas</li>
                   <li>Notifikasi otomatis via WhatsApp kepada pelanggan</li>
                   <li>Dashboard analitik untuk pemilik bisnis</li>
@@ -344,12 +346,12 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">3. Akun Pengguna</h3>
-                <p className="text-slate-600 leading-relaxed mb-3">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">3. Akun Pengguna</h3>
+                <p className="text-slate-600 leading-relaxed mb-3 font-medium">
                   Anda bertanggung jawab untuk menjaga kerahasiaan kredensial akun Anda. Setiap aktivitas 
                   yang terjadi melalui akun Anda adalah tanggung jawab Anda.
                 </p>
-                <ul className="list-disc list-inside text-slate-600 space-y-2">
+                <ul className="list-disc list-inside text-slate-600 space-y-2 font-medium">
                   <li>Gunakan password yang kuat dan unik</li>
                   <li>Jangan bagikan access code kasir kepada pihak tidak berwenang</li>
                   <li>Segera laporkan jika ada akses tidak sah</li>
@@ -357,8 +359,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">4. Biaya Layanan</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">4. Biaya Layanan</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   GiftuPoint mengenakan biaya berdasarkan persentase dari transaksi yang tercatat 
                   melalui sistem. Detail biaya dapat dilihat pada halaman Pricing. Biaya dapat 
                   berubah dengan pemberitahuan 30 hari sebelumnya.
@@ -366,8 +368,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">5. Privasi Data</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">5. Privasi Data</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   Kami menghormati privasi data pelanggan Anda. Data yang dikumpulkan hanya digunakan 
                   untuk keperluan program loyalitas dan tidak akan dijual kepada pihak ketiga. 
                   Lihat Kebijakan Privasi kami untuk detail lebih lanjut.
@@ -375,8 +377,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">6. Penggunaan yang Dilarang</h3>
-                <ul className="list-disc list-inside text-slate-600 space-y-2">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">6. Penggunaan yang Dilarang</h3>
+                <ul className="list-disc list-inside text-slate-600 space-y-2 font-medium">
                   <li>Menggunakan layanan untuk aktivitas ilegal</li>
                   <li>Mengirim spam atau konten yang tidak pantas via WhatsApp</li>
                   <li>Mencoba mengakses sistem secara tidak sah</li>
@@ -385,8 +387,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">7. Pembatasan Tanggung Jawab</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">7. Pembatasan Tanggung Jawab</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   GiftuPoint tidak bertanggung jawab atas kerugian tidak langsung, insidental, atau 
                   konsekuensial yang timbul dari penggunaan layanan. Layanan disediakan "sebagaimana adanya" 
                   tanpa jaminan apapun.
@@ -394,8 +396,8 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">8. Perubahan Ketentuan</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">8. Perubahan Ketentuan</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   GiftuPoint berhak mengubah syarat dan ketentuan ini kapan saja. Perubahan akan 
                   diumumkan melalui email dan/atau notifikasi di dashboard. Penggunaan layanan 
                   setelah perubahan berarti Anda menyetujui ketentuan baru.
@@ -403,13 +405,13 @@ const AboutPage: React.FC = () => {
               </section>
 
               <section>
-                <h3 className="text-xl font-bold text-slate-800 mb-3">9. Kontak</h3>
-                <p className="text-slate-600 leading-relaxed">
+                <h3 className="text-xl font-black text-slate-900 uppercase mb-3">9. Kontak</h3>
+                <p className="text-slate-600 leading-relaxed font-medium">
                   Untuk pertanyaan terkait syarat dan ketentuan ini, hubungi kami di:
                 </p>
-                <p className="text-slate-600 mt-2">
-                  <strong>Email:</strong> nexaops.app@gmail.com<br />
-                  <strong>WhatsApp:</strong> +62 812-3456-7890
+                <p className="text-slate-700 mt-2 font-bold">
+                  <span className="text-brand-purple">Email:</span> nexaops.app@gmail.com<br />
+                  <span className="text-brand-purple">WhatsApp:</span> +62 812-3456-7890
                 </p>
               </section>
             </div>
@@ -418,47 +420,47 @@ const AboutPage: React.FC = () => {
 
         {/* Support Tab */}
         {activeTab === 'support' && (
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-8">Support & Contact</h2>
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter mb-8">Support & Contact</h2>
             
             <div className="grid md:grid-cols-2 gap-8 mb-12">
               {/* Quick Contact Cards */}
               <button
                 onClick={openWhatsApp}
-                className="bg-gradient-to-br from-green-500 to-green-600 text-white p-8 rounded-3xl hover:from-green-600 hover:to-green-700 transition-all hover:scale-[1.02] text-left group"
+                className="p-8 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#22c55e] bg-gradient-to-br from-green-500 to-green-600 text-white hover:shadow-[12px_12px_0_#22c55e] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
               >
                 <MessageCircle className="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" />
-                <h3 className="text-2xl font-bold mb-2">WhatsApp Support</h3>
-                <p className="text-green-100">Hubungi kami langsung via WhatsApp untuk respon cepat</p>
-                <p className="text-sm mt-4 text-green-200">+62 812-3456-7890</p>
+                <h3 className="text-2xl font-black uppercase mb-2">WhatsApp Support</h3>
+                <p className="text-green-100 font-medium">Hubungi kami langsung via WhatsApp untuk respon cepat</p>
+                <p className="text-sm mt-4 text-green-200 font-bold">+62 812-3456-7890</p>
               </button>
 
               <button
                 onClick={openCalendly}
-                className="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-8 rounded-3xl hover:from-blue-600 hover:to-blue-700 transition-all hover:scale-[1.02] text-left group"
+                className="p-8 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#3b82f6] bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:shadow-[12px_12px_0_#3b82f6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
               >
                 <Calendar className="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" />
-                <h3 className="text-2xl font-bold mb-2">Schedule a Demo</h3>
-                <p className="text-blue-100">Jadwalkan meeting untuk demo produk atau konsultasi</p>
-                <p className="text-sm mt-4 text-blue-200">Pilih waktu yang sesuai</p>
+                <h3 className="text-2xl font-black uppercase mb-2">Schedule a Demo</h3>
+                <p className="text-blue-100 font-medium">Jadwalkan meeting untuk demo produk atau konsultasi</p>
+                <p className="text-sm mt-4 text-blue-200 font-bold">Pilih waktu yang sesuai</p>
               </button>
             </div>
 
             {/* Contact Form */}
-            <div className="bg-white border-2 border-slate-200 rounded-3xl p-8 md:p-12">
-              <h3 className="text-2xl font-bold text-slate-800 mb-6">Send Us a Message</h3>
+            <div className="p-8 md:p-12 rounded-[2.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-white">
+              <h3 className="text-2xl font-black text-slate-900 uppercase mb-8">Send Us a Message</h3>
               
               {submitSuccess && (
-                <div className="bg-brand-purple/10 border-2 border-brand-purple/30 text-brand-purple px-6 py-4 rounded-xl mb-6 flex items-center gap-3">
+                <div className="bg-brand-purple/10 border-4 border-brand-purple text-brand-purple px-6 py-4 rounded-2xl mb-6 flex items-center gap-3 font-bold">
                   <CheckCircle className="w-5 h-5" />
-                  <span className="font-medium">Pesan berhasil dikirim! Tim kami akan segera menghubungi Anda.</span>
+                  <span>Pesan berhasil dikirim! Tim kami akan segera menghubungi Anda.</span>
                 </div>
               )}
 
               <form onSubmit={handleContactSubmit} className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                       Name <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -467,11 +469,11 @@ const AboutPage: React.FC = () => {
                       value={contactForm.name}
                       onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                       placeholder="Nama lengkap Anda"
-                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
+                      className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-2">
+                    <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                       Email <span className="text-red-500">*</span>
                     </label>
                     <input
@@ -480,13 +482,13 @@ const AboutPage: React.FC = () => {
                       value={contactForm.email}
                       onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                       placeholder="email@example.com"
-                      className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
+                      className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                     Phone / WhatsApp
                   </label>
                   <input
@@ -494,19 +496,19 @@ const AboutPage: React.FC = () => {
                     value={contactForm.phone}
                     onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
                     placeholder="08xx-xxxx-xxxx"
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all"
+                    className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                     Subject <span className="text-red-500">*</span>
                   </label>
                   <select
                     required
                     value={contactForm.subject}
                     onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all bg-white"
+                    className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all bg-white font-medium"
                   >
                     <option value="">Pilih topik...</option>
                     <option value="general">General Inquiry</option>
@@ -520,7 +522,7 @@ const AboutPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">
+                  <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                     Message <span className="text-red-500">*</span>
                   </label>
                   <textarea
@@ -529,14 +531,14 @@ const AboutPage: React.FC = () => {
                     value={contactForm.message}
                     onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                     placeholder="Tuliskan pesan Anda di sini..."
-                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all resize-none"
+                    className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all resize-none font-medium"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full md:w-auto px-8 py-4 bg-brand-purple text-white font-bold rounded-xl hover:bg-brand-purple/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-brand-purple/30"
+                  className="w-full md:w-auto px-10 py-4 bg-slate-900 text-white font-black uppercase tracking-wider rounded-2xl border-4 border-slate-900 hover:bg-brand-purple hover:border-brand-purple transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-[4px_4px_0_#8B5CF6] hover:shadow-[6px_6px_0_#8B5CF6]"
                 >
                   {isSubmitting ? (
                     <>
@@ -555,21 +557,27 @@ const AboutPage: React.FC = () => {
 
             {/* Contact Info */}
             <div className="mt-12 grid md:grid-cols-3 gap-6">
-              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                <Mail className="w-8 h-8 text-brand-purple mx-auto mb-3" />
-                <h4 className="font-bold text-slate-800 mb-1">Email</h4>
-                <p className="text-slate-600 text-sm">nexaops.app@gmail.com</p>
+              <div className="p-6 rounded-[1.5rem] border-4 border-slate-200 bg-white text-center hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                <div className="w-14 h-14 bg-brand-purple rounded-xl flex items-center justify-center mx-auto mb-3">
+                  <Mail className="w-7 h-7 text-white" />
+                </div>
+                <h4 className="font-black text-slate-800 uppercase mb-1">Email</h4>
+                <p className="text-slate-600 text-sm font-bold">nexaops.app@gmail.com</p>
               </div>
-              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                <Phone className="w-8 h-8 text-brand-purple mx-auto mb-3" />
-                <h4 className="font-bold text-slate-800 mb-1">Phone</h4>
-                <p className="text-slate-600 text-sm">+62 812-3456-7890</p>
-                <p className="text-slate-600 text-sm">Mon-Fri, 9am-6pm WIB</p>
+              <div className="p-6 rounded-[1.5rem] border-4 border-slate-200 bg-white text-center hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                <div className="w-14 h-14 bg-brand-purple rounded-xl flex items-center justify-center mx-auto mb-3">
+                  <Phone className="w-7 h-7 text-white" />
+                </div>
+                <h4 className="font-black text-slate-800 uppercase mb-1">Phone</h4>
+                <p className="text-slate-600 text-sm font-bold">+62 812-3456-7890</p>
+                <p className="text-slate-500 text-xs font-medium">Mon-Fri, 9am-6pm WIB</p>
               </div>
-              <div className="bg-white border-2 border-slate-200 rounded-2xl p-6 text-center hover:shadow-lg hover:border-brand-purple/30 transition-all">
-                <MapPin className="w-8 h-8 text-brand-purple mx-auto mb-3" />
-                <h4 className="font-bold text-slate-800 mb-1">Office</h4>
-                <p className="text-slate-600 text-sm">Yogyakarta, Indonesia</p>
+              <div className="p-6 rounded-[1.5rem] border-4 border-slate-200 bg-white text-center hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
+                <div className="w-14 h-14 bg-brand-purple rounded-xl flex items-center justify-center mx-auto mb-3">
+                  <MapPin className="w-7 h-7 text-white" />
+                </div>
+                <h4 className="font-black text-slate-800 uppercase mb-1">Office</h4>
+                <p className="text-slate-600 text-sm font-bold">Yogyakarta, Indonesia</p>
               </div>
             </div>
           </div>

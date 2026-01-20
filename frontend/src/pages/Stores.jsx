@@ -161,35 +161,41 @@ export default function Stores() {
               <div className="h-5 bg-gray-200 rounded w-3/4 mb-3"></div>
               <div className="h-4 bg-gray-200 rounded w-full mb-2"></div>
               <div className="h-4 bg-gray-200 rounded w-1/2 mb-4"></div>
-              <div className="h-6 bg-gray-200 rounded w-16"></div>
             </div>
           ))
         ) : stores && stores.length > 0 ? (
           stores.map((store) => (
-            <div key={store.id} className="bg-white rounded-xl shadow-sm p-5 sm:p-6 border border-gray-100 hover:shadow-md transition-shadow">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center">
-                  <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center mr-3">
-                    <Store className="w-5 h-5 text-teal-600" />
+            <div key={store.id} className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow overflow-hidden">
+              {/* Store Info */}
+              <div className="p-5">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 bg-teal-100 text-teal-600 rounded-lg flex items-center justify-center">
+                      <Store className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-lg font-bold text-gray-900">{store.name}</h3>
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900">{store.name}</h3>
+                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
+                    store.is_active
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {store.is_active ? 'Aktif' : 'Nonaktif'}
+                  </span>
                 </div>
-                <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
-                  store.is_active
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-gray-100 text-gray-600'
-                }`}>
-                  {store.is_active ? 'Aktif' : 'Nonaktif'}
-                </span>
-              </div>
-              <div className="space-y-2 text-sm text-gray-600">
-                <div className="flex items-start">
-                  <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
-                  <span>{store.address}</span>
-                </div>
-                <div className="flex items-center">
-                  <Phone className="w-4 h-4 mr-2 text-gray-400" />
-                  <span>{store.phone_number}</span>
+                <div className="space-y-2 text-sm text-gray-600">
+                  {store.address && (
+                    <div className="flex items-start">
+                      <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
+                      <span>{store.address}</span>
+                    </div>
+                  )}
+                  {store.phone_number && (
+                    <div className="flex items-center">
+                      <Phone className="w-4 h-4 mr-2 text-gray-400" />
+                      <span>{store.phone_number}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

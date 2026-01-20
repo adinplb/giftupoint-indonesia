@@ -49,7 +49,7 @@ const BusinessSimulator: React.FC = () => {
     const baseRepeatRate = 0.2; // 20% without loyalty program
     const giftuPointRepeatRate = 0.45; // 45% with GiftuPoint (after 6 months)
     const avgTransactionCount = revenue / 35000; // Avg transaction Rp 35,000
-    const giftuPointFeePercentage = 0.02; // 2% of transaction
+    const giftuPointFeePercentage = 0.05; // 5% of transaction
 
     // Without GiftuPoint
     const repeatRevenueWithout = revenue * baseRepeatRate;

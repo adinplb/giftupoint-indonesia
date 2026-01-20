@@ -45,6 +45,9 @@ class MongoDB:
             print(f"Database: {database_name}")
             print("=" * 60)
             
+            # Initialize admin user if not exists
+            await self._initialize_admin_user()
+            
         except Exception as e:
             print("=" * 60)
             print("❌ MONGODB CONNECTION FAILED")
@@ -60,7 +63,63 @@ class MongoDB:
         if self.sync_client:
             self.sync_client.close()
     
+    async def _initialize_admin_user(self):
+        """Create admin user if not exists"""
+        from ..core.security import get_password_hash
+        
+        admin_email = "admin@giftupoint.com"
+        admin_password = "764S39oBJ9gR9D3Xgdx"
+        
+        # Check if admin already exists
+        existing_admin = await self.db.users.find_one({"email": admin_email})
+        if existing_admin:
+            print("✅ Admin user already exists")
+            return
+        
+        # Create admin user
+        hashed_password = get_password_hash(admin_password)
+        admin_data = {
+            "user_id": self._generate_id("admin_"),
+            "email": admin_email,
+            "full_name": "GiftuPoint Admin",
+            "role": "admin",
+            "hashed_password": hashed_password,
+            "is_active": True,
+            "email_verified": True,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        
+        await self.db.users.insert_one(admin_data)
+        print("=" * 60)
+        print("✅ ADMIN USER CREATED")
+        print("=" * 60)
+        print(f"Email: {admin_email}")
+        print(f"Password: {admin_password}")
+        print("=" * 60)
+    
     # ==================== HELPER METHODS ====================
+    
+    def calculate_tier(self, points: int) -> str:
+        """
+        Calculate customer tier based on total points.
+        
+        Tier thresholds:
+        - Bronze: 0-119 points
+        - Silver: 120-719 points
+        - Gold: 720-999 points
+        - Platinum: 1000+ points
+        
+        Returns lowercase tier string: 'bronze', 'silver', 'gold', 'platinum'
+        """
+        if points >= 1000:
+            return 'platinum'
+        elif points >= 720:
+            return 'gold'
+        elif points >= 120:
+            return 'silver'
+        else:
+            return 'bronze'
     
     def _generate_id(self, prefix: str = "") -> str:
         """Generate a unique ID with optional prefix"""
@@ -528,6 +587,35 @@ class MongoDB:
         transactions = await cursor.to_list(length=limit)
         return [self._serialize_doc(t) for t in transactions]
     
+    async def get_customer_transactions(self, customer_id: str, store_id: str = None, limit: int = 50) -> List[Dict]:
+        """
+        Get transaction history for a specific customer
+        
+        Args:
+            customer_id: Customer ID
+            store_id: Optional store ID to filter transactions
+            limit: Maximum number of transactions to return
+            
+        Returns:
+            List of transaction documents
+        """
+        query = {'customer_id': customer_id}
+        if store_id:
+            query['store_id'] = store_id
+        
+        cursor = self.db.transactions.find(query).sort('created_at', -1).limit(limit)
+        transactions = await cursor.to_list(length=limit)
+        
+        result = []
+        for t in transactions:
+            doc = self._serialize_doc(t, "transactions")
+            # Add id alias
+            if 'transaction_id' in doc:
+                doc['id'] = doc['transaction_id']
+            result.append(doc)
+        
+        return result
+    
     async def count_transactions_by_store(self, store_id: str) -> int:
         """Count transactions for a store"""
         return await self.db.transactions.count_documents({'store_id': store_id})
@@ -767,6 +855,319 @@ class MongoDB:
             {'$set': update_data}
         )
         return result.modified_count > 0
+    
+    # ==================== BILLING & INVOICES ====================
+    
+    async def get_owner_transactions_by_month(self, owner_id: str, month: int, year: int) -> List[Dict]:
+        """Get all transactions for an owner in a specific month"""
+        from datetime import datetime
+        from calendar import monthrange
+        
+        # Create date range for the month
+        start_date = datetime(year, month, 1)
+        last_day = monthrange(year, month)[1]
+        end_date = datetime(year, month, last_day, 23, 59, 59)
+        
+        cursor = self.db.transactions.find({
+            'owner_id': owner_id,
+            'transaction_type': 'earn',  # Only count earning transactions
+            'created_at': {'$gte': start_date, '$lte': end_date}
+        }).sort('created_at', -1)
+        
+        transactions = await cursor.to_list(length=None)
+        return [self._serialize_doc(t, 'transactions') for t in transactions]
+    
+    async def get_owner_transactions_with_details(self, owner_id: str, month: int, year: int) -> List[Dict]:
+        """Get transactions with customer details for billing page"""
+        from datetime import datetime
+        from calendar import monthrange
+        
+        start_date = datetime(year, month, 1)
+        last_day = monthrange(year, month)[1]
+        end_date = datetime(year, month, last_day, 23, 59, 59)
+        
+        cursor = self.db.transactions.find({
+            'owner_id': owner_id,
+            'transaction_type': 'earn',
+            'created_at': {'$gte': start_date, '$lte': end_date}
+        }).sort('created_at', -1)
+        
+        transactions = await cursor.to_list(length=None)
+        result = []
+        
+        for t in transactions:
+            # Get customer details
+            customer = await self.get('customers', t['customer_id'])
+            
+            transaction_detail = {
+                'id': t.get('transaction_id', t.get('_id')),
+                'transaction_id': t.get('transaction_id', t.get('_id')),
+                'customer_name': customer.get('full_name', 'Unknown') if customer else 'Unknown',
+                'customer_phone': customer.get('whatsapp_number', '')[:4] + '...' if customer and customer.get('whatsapp_number') else '',
+                'order_date': t['created_at'],
+                'order_amount': t['transaction_amount'],
+                'success_fee': int(t['transaction_amount'] * 0.05),
+                'verification_status': 'pending'
+            }
+            result.append(transaction_detail)
+        
+        return result
+    
+    async def get_or_create_invoice(self, owner_id: str, month: int, year: int, 
+                                     total_transactions: int, total_transaction_amount: int,
+                                     total_fee_amount: int) -> Dict:
+        """Get existing invoice or create new one for owner/month/year"""
+        from datetime import datetime
+        from calendar import monthrange
+        
+        # Check if invoice already exists
+        existing_invoice = await self.db.invoices.find_one({
+            'owner_id': owner_id,
+            'month': month,
+            'year': year
+        })
+        
+        if existing_invoice:
+            # Update with latest data
+            await self.db.invoices.update_one(
+                {'invoice_id': existing_invoice['invoice_id']},
+                {'$set': {
+                    'total_transactions': total_transactions,
+                    'total_transaction_amount': total_transaction_amount,
+                    'total_fee_amount': total_fee_amount,
+                    'updated_at': datetime.utcnow()
+                }}
+            )
+            existing_invoice['total_transactions'] = total_transactions
+            existing_invoice['total_transaction_amount'] = total_transaction_amount
+            existing_invoice['total_fee_amount'] = total_fee_amount
+            return self._serialize_doc(existing_invoice, 'invoices')
+        
+        # Create new invoice
+        owner = await self.get('users', owner_id)
+        stores = await self.get_stores_by_owner(owner_id)
+        store_ids = [s['store_id'] for s in stores]
+        
+        # Calculate due date (1st of next month)
+        if month == 12:
+            due_date = datetime(year + 1, 1, 1)
+        else:
+            due_date = datetime(year, month + 1, 1)
+        
+        invoice_data = {
+            'invoice_id': self._generate_id('inv_'),
+            'owner_id': owner_id,
+            'owner_name': owner.get('full_name', 'Unknown'),
+            'business_name': owner.get('business_name'),
+            'store_ids': store_ids,
+            'month': month,
+            'year': year,
+            'total_transactions': total_transactions,
+            'total_transaction_amount': total_transaction_amount,
+            'total_fee_amount': total_fee_amount,
+            'invoice_status': 'pending',
+            'system_status': 'ACTIVE',
+            'due_date': due_date,
+            'created_at': datetime.utcnow()
+        }
+        
+        result = await self.db.invoices.insert_one(invoice_data)
+        invoice_data['_id'] = str(result.inserted_id)
+        invoice_data['id'] = invoice_data['invoice_id']
+        return invoice_data
+    
+    async def update_invoice_payment_proof(self, invoice_id: str, file_name: str, file_url: str) -> Dict:
+        """Update invoice with payment proof"""
+        from datetime import datetime
+        
+        payment_proof = {
+            'file_name': file_name,
+            'file_url': file_url,
+            'uploaded_at': datetime.utcnow()
+        }
+        
+        result = await self.db.invoices.update_one(
+            {'invoice_id': invoice_id},
+            {'$set': {
+                'payment_proof': payment_proof,
+                'invoice_status': 'paid',
+                'paid_at': datetime.utcnow(),
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        
+        updated_invoice = await self.db.invoices.find_one({'invoice_id': invoice_id})
+        return self._serialize_doc(updated_invoice, 'invoices')
+    
+    async def verify_invoice_payment(self, invoice_id: str, admin_id: str) -> Dict:
+        """Admin verifies payment"""
+        from datetime import datetime
+        
+        result = await self.db.invoices.update_one(
+            {'invoice_id': invoice_id},
+            {'$set': {
+                'invoice_status': 'verified',
+                'verified_at': datetime.utcnow(),
+                'verified_by': admin_id,
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        
+        updated_invoice = await self.db.invoices.find_one({'invoice_id': invoice_id})
+        return self._serialize_doc(updated_invoice, 'invoices')
+    
+    async def count_active_merchants(self) -> int:
+        """Count active merchants (owners)"""
+        count = await self.db.users.count_documents({
+            'role': 'owner',
+            'is_active': True
+        })
+        return count
+    
+    async def get_all_invoices_by_month(self, month: int, year: int) -> List[Dict]:
+        """Get all invoices for all merchants in a specific month"""
+        cursor = self.db.invoices.find({
+            'month': month,
+            'year': year
+        }).sort('created_at', -1)
+        
+        invoices = await cursor.to_list(length=None)
+        return [self._serialize_doc(i, 'invoices') for i in invoices]
+    
+    async def get_merchants_billing_info(self, month: int, year: int) -> List[Dict]:
+        """Get billing information for all merchants"""
+        from datetime import datetime
+        from calendar import monthrange
+        
+        start_date = datetime(year, month, 1)
+        last_day = monthrange(year, month)[1]
+        end_date = datetime(year, month, last_day, 23, 59, 59)
+        
+        # Get all active owners
+        cursor = self.db.users.find({
+            'role': 'owner',
+            'is_active': True
+        })
+        owners = await cursor.to_list(length=None)
+        
+        result = []
+        for owner in owners:
+            owner_id = owner['user_id']
+            
+            # Get stores for this owner first
+            stores_cursor = self.db.stores.find({
+                'owner_id': owner_id,
+                'is_active': True
+            })
+            stores = await stores_cursor.to_list(length=None)
+            store_ids = [s['store_id'] for s in stores]
+            stores_count = len(stores)
+            
+            # Get total customers across all owner's stores
+            if store_ids:
+                # Count customers - don't filter by is_active as some customers might not have this field
+                customers_count = await self.db.customers.count_documents({
+                    '$or': [
+                        {'store_id': {'$in': store_ids}},
+                        {'memberships.store_id': {'$in': store_ids}}
+                    ]
+                })
+            else:
+                customers_count = 0
+            
+            # Get transactions for this month
+            transactions = await self.get_owner_transactions_by_month(owner_id, month, year)
+            month_revenue = sum(t.get('transaction_amount', 0) for t in transactions)
+            month_fee_due = int(month_revenue * 0.05)
+            
+            # Get invoice
+            invoice = await self.db.invoices.find_one({
+                'owner_id': owner_id,
+                'month': month,
+                'year': year
+            })
+            
+            merchant_info = {
+                'merchant_id': owner_id,
+                'merchant_name': owner.get('full_name', 'Unknown'),
+                'business_name': owner.get('business_name'),
+                'email': owner.get('email', ''),
+                'total_customers': customers_count,
+                'total_stores': stores_count,
+                'month_revenue': month_revenue,
+                'month_fee_due': month_fee_due,
+                'invoice_status': invoice.get('invoice_status', 'pending') if invoice else 'pending',
+                'payment_proof': invoice.get('payment_proof') if invoice else None,
+                'invoice_id': invoice.get('invoice_id') if invoice else None,
+                'rejection_reason': invoice.get('rejection_reason') if invoice else None
+            }
+            result.append(merchant_info)
+        
+        return result
+    
+    async def reject_invoice_payment(self, invoice_id: str, admin_id: str, reason: str) -> Dict:
+        """Admin rejects payment with reason"""
+        from datetime import datetime
+        
+        result = await self.db.invoices.update_one(
+            {'invoice_id': invoice_id},
+            {'$set': {
+                'invoice_status': 'rejected',
+                'rejected_at': datetime.utcnow(),
+                'rejected_by': admin_id,
+                'rejection_reason': reason,
+                'payment_proof': None,  # Clear the payment proof so owner can re-upload
+                'paid_at': None,
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        
+        updated_invoice = await self.db.invoices.find_one({'invoice_id': invoice_id})
+        return self._serialize_doc(updated_invoice, 'invoices')
+    
+    async def check_and_update_overdue_status(self, invoice: Dict) -> Dict:
+        """Check if invoice is overdue and update status"""
+        from datetime import datetime
+        
+        if not invoice:
+            return invoice
+        
+        # Only mark as overdue if status is pending (not paid, verified, or rejected)
+        current_status = invoice.get('invoice_status', 'pending')
+        if current_status not in ['pending']:
+            return invoice
+        
+        # Check if past due date
+        due_date = invoice.get('due_date')
+        if due_date and datetime.utcnow() > due_date:
+            # Update to overdue
+            await self.db.invoices.update_one(
+                {'invoice_id': invoice.get('invoice_id')},
+                {'$set': {
+                    'invoice_status': 'overdue',
+                    'updated_at': datetime.utcnow()
+                }}
+            )
+            invoice['invoice_status'] = 'overdue'
+        
+        return invoice
+    
+    async def mark_overdue_invoices(self) -> int:
+        """Batch job to mark all overdue invoices - can be run via cron/scheduler"""
+        from datetime import datetime
+        
+        result = await self.db.invoices.update_many(
+            {
+                'invoice_status': 'pending',
+                'due_date': {'$lt': datetime.utcnow()}
+            },
+            {'$set': {
+                'invoice_status': 'overdue',
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        
+        return result.modified_count
 
 
 # Create singleton instance

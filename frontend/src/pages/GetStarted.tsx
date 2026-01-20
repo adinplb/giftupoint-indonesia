@@ -112,28 +112,34 @@ const GetStarted: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-6 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100 flex flex-col justify-center items-center p-6 font-sans">
+      {/* Background decorations */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-purple/10 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-teal/10 rounded-full blur-3xl"></div>
+      </div>
+
       {/* Logo Header */}
       <div 
-        className="flex items-center gap-2 cursor-pointer mb-10" 
+        className="relative flex items-center gap-2 cursor-pointer mb-8" 
         onClick={() => { window.location.href = '/'; }}
       >
         <img 
           src="/img/logo-full-light.png" 
           alt="GiftuPoint" 
-          className="h-10 w-auto"
+          className="h-12 w-auto"
         />
       </div>
 
-      <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-slate-100 shadow-2xl p-10 md:p-12">
+      <div className="relative w-full max-w-2xl bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10 md:p-12">
         <div className="text-center mb-10">
-          <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3">Daftar GiftuPoint</h1>
-          <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Tingkatkan loyalitas pelanggan Anda hari ini</p>
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 uppercase tracking-tight">Daftar GiftuPoint</h1>
+          <p className="text-sm font-bold text-slate-500">Tingkatkan loyalitas pelanggan Anda hari ini</p>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 bg-red-50 border-2 border-red-200 p-4 rounded-xl">
+          <div className="mb-6 bg-red-50 border-4 border-red-200 p-4 rounded-2xl">
             <p className="text-red-700 font-bold text-sm">{error}</p>
           </div>
         )}
@@ -149,7 +155,7 @@ const GetStarted: React.FC = () => {
                 onChange={handleChange}
                 required
                 disabled={isLoading}
-                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                 placeholder="Misal: Kopi Nusantara"
               />
             </div>
@@ -162,7 +168,7 @@ const GetStarted: React.FC = () => {
                 onChange={handleChange}
                 required
                 disabled={isLoading}
-                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                 placeholder="Misal: Budi Santoso"
               />
             </div>
@@ -170,7 +176,7 @@ const GetStarted: React.FC = () => {
               <RequiredLabel>Nomor WhatsApp Aktif</RequiredLabel>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 flex items-center pl-5 pointer-events-none">
-                  <span className="text-slate-400 font-bold">+62</span>
+                  <span className="text-slate-500 font-black">+62</span>
                 </div>
                 <input
                   type="tel"
@@ -184,7 +190,7 @@ const GetStarted: React.FC = () => {
                   required
                   maxLength={12}
                   disabled={isLoading}
-                  className="w-full pl-14 pr-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  className="w-full pl-14 pr-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                   placeholder="812xxxxxxxx"
                 />
               </div>
@@ -199,7 +205,7 @@ const GetStarted: React.FC = () => {
                 onChange={handleChange}
                 required
                 disabled={isLoading}
-                className="w-full px-5 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                 placeholder="email@bisnis.com"
               />
             </div>
@@ -214,7 +220,7 @@ const GetStarted: React.FC = () => {
                   required
                   minLength={6}
                   disabled={isLoading}
-                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                   placeholder="Minimal 6 karakter"
                 />
                 <button
@@ -237,7 +243,7 @@ const GetStarted: React.FC = () => {
                   required
                   minLength={6}
                   disabled={isLoading}
-                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  className="w-full px-5 py-4 pr-14 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
                   placeholder="Ulangi password"
                 />
                 <button
@@ -251,14 +257,14 @@ const GetStarted: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+          <p className="text-xs font-bold text-slate-400">
             <span className="text-red-500">*</span> Wajib diisi
           </p>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
+            className="w-full bg-brand-purple text-white font-black py-5 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest flex items-center justify-center gap-3"
           >
             {isLoading ? (
               <>
@@ -273,10 +279,10 @@ const GetStarted: React.FC = () => {
             )}
           </button>
 
-          <div className="text-center pt-4">
-            <Link to="/login" className="inline-flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-brand-purple transition-all">
+          <div className="text-center pt-6 border-t-2 border-slate-100 mt-2">
+            <Link to="/login" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-brand-purple transition-all">
               <ArrowLeft className="w-4 h-4" />
-              Kembali ke Login
+              Sudah punya akun? <span className="text-brand-purple font-black">Masuk</span>
             </Link>
           </div>
         </form>
@@ -285,38 +291,38 @@ const GetStarted: React.FC = () => {
       {/* Access Code Modal for Owner */}
       {showAccessCodeModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-10">
+          <div className="bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] max-w-md w-full p-10">
             <div className="text-center mb-8">
               <div className="text-6xl mb-4">🎉</div>
-              <h3 className="text-2xl font-black text-slate-900 mb-3">Selamat! Akun Berhasil Dibuat</h3>
+              <h3 className="text-2xl font-black text-slate-900 mb-3 uppercase">Akun Berhasil Dibuat!</h3>
               <p className="text-sm font-bold text-slate-500">
                 Berikut kode akses untuk kasir Anda:
               </p>
             </div>
 
-            <div className="bg-brand-purple/10 border-2 border-brand-purple/30 rounded-2xl p-6 mb-6">
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Kode Akses Kasir</p>
-              <div className="flex items-center justify-between bg-white p-4 rounded-xl border-2 border-brand-purple/20">
+            <div className="bg-brand-purple/10 border-4 border-brand-purple/30 rounded-2xl p-6 mb-6">
+              <p className="text-xs font-black text-slate-500 uppercase tracking-widest mb-3">Kode Akses Kasir</p>
+              <div className="flex items-center justify-between bg-white p-4 rounded-xl border-2 border-brand-purple/30">
                 <span className="text-3xl font-mono font-black text-brand-purple tracking-[0.3em]">
                   {ownerAccessCode}
                 </span>
                 <button
                   onClick={copyAccessCode}
-                  className="bg-brand-purple hover:bg-[#7C3AED] text-white px-4 py-2 rounded-lg text-xs font-black uppercase tracking-widest transition-all"
+                  className="bg-brand-purple hover:bg-[#7C3AED] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all border-2 border-slate-900 shadow-[3px_3px_0_#1e1e1e] hover:shadow-[1px_1px_0_#1e1e1e] hover:translate-x-[1px] hover:translate-y-[1px]"
                 >
                   📋 Copy
                 </button>
               </div>
             </div>
 
-            <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-xl mb-4">
+            <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl mb-4">
               <p className="text-xs text-blue-800 font-bold">
                 <strong>📧 Verifikasi Email:</strong> Kami telah mengirim email verifikasi ke <strong>{formData.email}</strong>. 
                 Silakan cek inbox (atau folder spam) dan klik link untuk mengaktifkan akun.
               </p>
             </div>
 
-            <div className="bg-amber-50 border-2 border-amber-200 p-4 rounded-xl mb-8">
+            <div className="bg-amber-50 border-2 border-amber-200 p-4 rounded-2xl mb-8">
               <p className="text-xs text-amber-800 font-bold">
                 <strong>⚠️ Penting:</strong> Simpan kode kasir ini dengan aman! Berikan kepada kasir Anda
                 untuk akses dashboard. Kode ini juga bisa dilihat di dashboard owner.
@@ -325,7 +331,7 @@ const GetStarted: React.FC = () => {
 
             <button
               onClick={() => navigate('/login')}
-              className="w-full bg-brand-purple text-white font-black py-4 rounded-xl hover:bg-[#7C3AED] transition-all uppercase tracking-[0.2em]"
+              className="w-full bg-brand-purple text-white font-black py-4 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all uppercase tracking-widest"
             >
               Ke Halaman Login
             </button>

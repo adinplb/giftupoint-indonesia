@@ -30,6 +30,8 @@ const formatPhoneNumber = (phone) => {
 
 const getTierColor = (tier) => {
   switch (tier?.toUpperCase()) {
+    case 'PLATINUM':
+      return 'bg-violet-100 text-violet-700 border-violet-200';
     case 'GOLD':
       return 'bg-amber-100 text-amber-700 border-amber-200';
     case 'SILVER':
@@ -261,65 +263,99 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   const stats = useMemo(() => {
     return {
       total: transformedCustomers.length,
+      platinum: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'PLATINUM').length,
       gold: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'GOLD').length,
       silver: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'SILVER').length,
+      bronze: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'BRONZE').length,
       totalPoints: transformedCustomers.reduce((sum, c) => sum + (c.total_points || 0), 0),
     };
   }, [transformedCustomers]);
 
   return (
     <div className="space-y-6 md:space-y-8">
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 p-6 text-white shadow-xl">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
+        <div className="relative flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-black tracking-tight">Customer Management</h1>
+            <p className="mt-1 text-purple-100">Track and manage your loyal customers</p>
+          </div>
+          <Users className="w-12 h-12 text-white/30" />
+        </div>
+      </div>
+
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
-        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl border-2 border-slate-100">
-          <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest">
-            Total Customers
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+        <div className="stat-card" style={{'--stat-color': '#64748B'}}>
+          <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">
+            Total
           </p>
-          <p className="text-2xl md:text-3xl font-black text-slate-800 mt-1 md:mt-2">{stats.total}</p>
+          <p className="text-xl md:text-2xl font-black text-slate-800 mt-1">{stats.total}</p>
         </div>
-        <div className="bg-amber-500 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-amber-200 text-white">
-          <p className="text-[10px] md:text-xs font-black text-amber-100 uppercase tracking-widest">
-            Member Gold
+        <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 to-purple-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-purple-500/20 text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <p className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider">
+            Platinum
           </p>
-          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.gold}</p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.platinum}</p>
         </div>
-        <div className="bg-slate-400 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl text-white">
-          <p className="text-[10px] md:text-xs font-black text-slate-100 uppercase tracking-widest">
-            Member Silver
+        <div className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-amber-500/20 text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <p className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider">
+            Gold
           </p>
-          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.silver}</p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.gold}</p>
         </div>
-        <div className="bg-brand-purple p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-xl shadow-brand-purple/30 text-white">
-          <p className="text-[10px] md:text-xs font-black text-purple-100 uppercase tracking-widest">
-            Total Points
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-400 to-slate-500 p-3 md:p-4 rounded-2xl shadow-lg text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <p className="text-[9px] md:text-xs font-bold text-slate-100 uppercase tracking-wider">
+            Silver
           </p>
-          <p className="text-2xl md:text-3xl font-black mt-1 md:mt-2">{stats.totalPoints.toLocaleString('id-ID')}</p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.silver}</p>
+        </div>
+        <div className="relative overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-orange-500/20 text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <p className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider">
+            Bronze
+          </p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.bronze}</p>
+        </div>
+        <div className="relative overflow-hidden bg-gradient-to-br from-brand-teal to-teal-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-teal-500/20 text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <p className="text-[9px] md:text-xs font-bold text-teal-100 uppercase tracking-wider">
+            Points
+          </p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.totalPoints.toLocaleString('id-ID')}</p>
         </div>
       </div>
 
       {/* Customer List */}
-      <div className="bg-white rounded-3xl shadow-xl border-2 border-slate-100 overflow-hidden">
+      <div className="table-brutalist-wrapper">
         {/* Search & Filter Bar */}
-        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between gap-4 bg-slate-50/50">
+        <div className="p-6 border-b-4 border-slate-200 flex flex-col md:flex-row justify-between gap-4 bg-gradient-to-r from-slate-50 to-white">
           <div className="relative flex-1">
             <input
               type="text"
               placeholder="Cari nama atau nomor WhatsApp..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-white border-2 border-slate-200 rounded-2xl text-sm outline-none focus:ring-2 focus:ring-brand-purple focus:border-brand-purple"
+              className="w-full pl-12 pr-4 py-3 input-modern"
             />
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {['ALL', 'GOLD', 'SILVER', 'BRONZE'].map((tier) => (
+            {['ALL', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE'].map((tier) => (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
-                className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   tierFilter === tier
-                    ? 'bg-[#0F172A] text-white shadow-lg'
+                    ? tier === 'PLATINUM'
+                      ? 'bg-gradient-to-r from-violet-600 to-purple-700 text-white shadow-lg'
+                      : 'bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-lg'
                     : 'bg-white text-slate-500 hover:bg-slate-100 border-2 border-slate-200'
                 }`}
               >
@@ -330,7 +366,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
             {!isOwner && (
               <button
                 onClick={() => setShowAddCustomer(true)}
-                className="px-4 py-2 bg-brand-purple text-white rounded-xl text-xs font-black hover:bg-brand-purple/90 transition-all shadow-lg shadow-brand-purple/30 flex items-center gap-2"
+                className="btn-modern px-4 py-2.5 bg-gradient-to-r from-brand-purple to-violet-600 text-white rounded-xl text-xs font-bold hover:shadow-lg transition-all shadow-md shadow-purple-500/20 flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 Tambah Pelanggan
@@ -397,16 +433,16 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
             </div>
 
             {/* Desktop Table View */}
-            <table className="w-full hidden md:table">
+            <table className="w-full hidden md:table table-brutalist">
               <thead>
-                <tr className="bg-slate-50/50 text-left border-b border-slate-100">
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                <tr className="text-left">
+                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-wider">
                     Profil Pelanggan
                   </th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-wider">
                     Tier & Poin
                   </th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase">
+                  <th className="px-6 py-4 text-[11px] font-black uppercase tracking-wider">
                     Kunjungan
                   </th>
                   <th className="px-6 py-4 text-right"></th>

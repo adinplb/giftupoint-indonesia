@@ -75,6 +75,14 @@ export const storesAPI = {
   update: (id, data) => api.put(`/stores/${id}`, data),
   delete: (id) => api.delete(`/stores/${id}`),
   regenerateAccessCode: (id) => api.post(`/stores/${id}/regenerate-access-code`),
+  uploadImage: (id, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post(`/stores/${id}/upload-image`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  deleteImage: (id) => api.delete(`/stores/${id}/image`),
 };
 
 // Customers API

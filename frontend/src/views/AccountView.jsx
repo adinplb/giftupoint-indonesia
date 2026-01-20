@@ -1,13 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '../components/Toast';
-import { authAPI } from '../services/api';
-import { User, LogOut } from 'lucide-react';
+import { authAPI, storesAPI } from '../services/api';
+import { User, LogOut, Store, MapPin, Phone } from 'lucide-react';
 
 export default function AccountView({ user, businessName, onLogout, onUpdateUser }) {
   const toast = useToast();
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
   const [isSaving, setIsSaving] = useState(false);
+  
+  // Store data state
+  const [store, setStore] = useState(null);
+  const [isEditingStore, setIsEditingStore] = useState(false);
+  const [storeAddress, setStoreAddress] = useState('');
+  const [storePhone, setStorePhone] = useState('');
+  const [isSavingStore, setIsSavingStore] = useState(false);
+
+  // Fetch store data on mount
+  useEffect(() => {
+    const fetchStore = async () => {
+      try {
+        const response = await storesAPI.getAll();
+        const stores = response.data || [];
+        if (stores.length > 0) {
+          setStore(stores[0]); // Get first store
+          setStoreAddress(stores[0].address || '');
+          setStorePhone(stores[0].phone_number || '');
+        }
+      } catch (error) {
+        console.error('Error fetching store:', error);
+      }
+    };
+    fetchStore();
+  }, []);
 
   const handleSavePhone = async () => {
     if (!phoneNumber.trim()) {
@@ -48,24 +73,46 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
     return phone;
   };
 
+  // Store handlers
+  const handleSaveStore = async () => {
+    setIsSavingStore(true);
+    try {
+      await storesAPI.update(store.id, {
+        address: storeAddress,
+        phone_number: storePhone
+      });
+      setStore({ ...store, address: storeAddress, phone_number: storePhone });
+      toast.success('Informasi toko berhasil diperbarui');
+      setIsEditingStore(false);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal menyimpan informasi toko');
+    } finally {
+      setIsSavingStore(false);
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="h-12 w-12 bg-brand-purple text-white rounded-full flex items-center justify-center">
-          <User className="w-6 h-6" />
-        </div>
-        <div>
-          <h2 className="text-xl font-black text-slate-800">My Profile</h2>
-          <p className="text-sm text-slate-500">Kelola informasi akun Anda</p>
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
+        <div className="relative flex items-center gap-4">
+          <div className="bg-white/20 p-3.5 rounded-2xl backdrop-blur-sm">
+            <User className="w-7 h-7" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-black tracking-tight">My Account</h2>
+            <p className="text-purple-100 mt-0.5">Kelola profil dan pengaturan akun</p>
+          </div>
         </div>
       </div>
 
       {/* Profile Info */}
       <div className="space-y-4">
         {/* Business Name */}
-        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+        <div className="stat-card" style={{'--stat-color': '#8B5CF6'}}>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
             Nama Bisnis
           </p>
           <p className="text-lg font-black text-slate-800 truncate" title={businessName}>
@@ -74,8 +121,8 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </div>
 
         {/* Email */}
-        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+        <div className="stat-card" style={{'--stat-color': '#3B82F6'}}>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
             Email
           </p>
           <p className="text-sm font-bold text-slate-800 break-all">
@@ -84,9 +131,9 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </div>
 
         {/* Phone - Editable */}
-        <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+        <div className="stat-card" style={{'--stat-color': '#22C55E'}}>
           <div className="flex items-center justify-between mb-2">
-            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               Nomor WhatsApp
             </p>
             {!isEditingPhone && (
@@ -142,6 +189,115 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
           )}
         </div>
       </div>
+
+      {/* Store Information Section */}
+      {store && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 mt-8 mb-4">
+            <div className="h-10 w-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center">
+              <Store className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-slate-800">Informasi Toko</h3>
+              <p className="text-xs text-slate-500">Detail toko Anda</p>
+            </div>
+          </div>
+
+          {/* Store Name (read-only) */}
+          <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+              Nama Toko
+            </p>
+            <p className="text-lg font-black text-slate-800">{store.name}</p>
+          </div>
+
+          {/* Store Address & Phone - Editable */}
+          <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                Alamat & Kontak Toko
+              </p>
+              {!isEditingStore && (
+                <button
+                  onClick={() => setIsEditingStore(true)}
+                  className="text-xs text-brand-purple font-bold hover:underline"
+                >
+                  Ubah
+                </button>
+              )}
+            </div>
+
+            {isEditingStore ? (
+              <div className="space-y-4">
+                {/* Address */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Alamat</label>
+                  <div className="relative">
+                    <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={storeAddress}
+                      onChange={(e) => setStoreAddress(e.target.value)}
+                      placeholder="Jl. Sudirman No. 123, Jakarta"
+                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-medium"
+                    />
+                  </div>
+                </div>
+                
+                {/* Phone */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">Nomor Telepon Toko</label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                    <input
+                      type="text"
+                      value={storePhone}
+                      onChange={(e) => setStorePhone(e.target.value)}
+                      placeholder="021-12345678"
+                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-medium"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleSaveStore}
+                    disabled={isSavingStore}
+                    className="flex-1 bg-brand-purple text-white py-2.5 rounded-xl font-bold text-sm hover:bg-brand-purple/90 transition-all disabled:bg-gray-400"
+                  >
+                    {isSavingStore ? 'Menyimpan...' : 'Simpan'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsEditingStore(false);
+                      setStoreAddress(store.address || '');
+                      setStorePhone(store.phone_number || '');
+                    }}
+                    className="px-4 py-2.5 text-slate-600 font-bold text-sm hover:bg-slate-100 rounded-xl transition-all"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-start gap-2">
+                  <MapPin className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm font-medium text-slate-800">
+                    {store.address || <span className="text-slate-400 italic">Belum diisi</span>}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                  <p className="text-sm font-medium text-slate-800">
+                    {store.phone_number || <span className="text-slate-400 italic">Belum diisi</span>}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Logout Button */}
       <button

@@ -4,6 +4,9 @@ from ..models.schemas import TransactionCreate, TransactionCreateManual, Transac
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
@@ -59,7 +62,8 @@ async def create_transaction(
             )
 
     # Calculate points based on transaction amount, rules, and customer tier
-    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x)
+    # Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
     points_earned, applied_rule_id = await db.calculate_points_from_transaction(
         transaction_amount=transaction_data.transaction_amount,
         store_id=transaction_data.store_id,
@@ -99,20 +103,34 @@ async def create_transaction(
 
     # Get updated customer
     updated_customer = await db.get("customers", transaction_data.customer_id)
+    
+    # Get current store's membership points
+    current_store_points = 0
+    memberships = updated_customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == transaction_data.store_id:
+            current_store_points = m.get("total_points", 0)
+            break
 
-    # Send WhatsApp notification for earned points
-    if points_earned > 0:
-        try:
-            await whatsapp_service.send_points_notification(
-                customer_whatsapp=customer["whatsapp_number"],
-                customer_name=customer["full_name"],
-                points_earned=points_earned,
-                total_points=updated_customer["total_points"],
-                store_name=store["name"]
-            )
-        except Exception as e:
-            # Log error but don't fail transaction creation
-            print(f"Failed to send points notification: {str(e)}")
+    # Send WhatsApp notification
+    try:
+        logger.info(f"Sending notification to {customer['whatsapp_number']} for store {store['name']}")
+        logger.info(f"Points earned: {points_earned}, Total points: {current_store_points}")
+        
+        result = await whatsapp_service.send_notification(
+            customer_phone=customer["whatsapp_number"],
+            customer_name=customer["full_name"],
+            store_name=store["name"],
+            transaction_amount=transaction_data.transaction_amount,
+            points_earned=points_earned,
+            total_points=current_store_points
+        )
+        
+        logger.info(f"Notification send result: {result}")
+        
+    except Exception as e:
+        # Log error but don't fail transaction creation
+        logger.error(f"Failed to send WhatsApp notification: {str(e)}", exc_info=True)
 
     return TransactionResponse(**created_transaction)
 
@@ -169,20 +187,29 @@ async def create_manual_transaction(
 
     # Get updated customer to get latest total_points
     updated_customer = await db.get("customers", transaction_data.customer_id)
+    
+    # Get current store's membership points
+    current_store_points = 0
+    memberships = updated_customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == transaction_data.store_id:
+            current_store_points = m.get("total_points", 0)
+            break
 
     # Send WhatsApp notification for earned points
     if transaction_data.transaction_type == "earn" and transaction_data.points_earned > 0:
         try:
-            await whatsapp_service.send_points_notification(
-                customer_whatsapp=customer["whatsapp_number"],
+            await whatsapp_service.send_notification(
+                customer_phone=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
+                store_name=store["name"],
+                transaction_amount=0,  # Manual adjustment
                 points_earned=transaction_data.points_earned,
-                total_points=updated_customer["total_points"],
-                store_name=store["name"]
+                total_points=current_store_points
             )
         except Exception as e:
             # Log error but don't fail transaction creation
-            print(f"Failed to send points notification: {str(e)}")
+            print(f"Failed to send notification: {str(e)}")
 
     return TransactionResponse(**created_transaction)
 

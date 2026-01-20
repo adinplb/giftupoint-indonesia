@@ -81,16 +81,6 @@ export default function OwnerHeader({ businessName, onOpenProfile, onOpenCashier
                     <Key className="w-5 h-5 text-slate-400" /> 
                     Cashier Management
                   </button>
-                  <button 
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      onOpenSupport?.();
-                    }} 
-                    className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-                  >
-                    <HelpCircle className="w-5 h-5 text-slate-400" /> 
-                    Support Center
-                  </button>
                 </div>
                 <div className="border-t border-slate-100 p-2">
                   <button 

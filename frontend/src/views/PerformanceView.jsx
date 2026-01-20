@@ -94,6 +94,16 @@ export default function PerformanceView({ stats, transactions = [] }) {
 
   return (
     <div className="space-y-8">
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
+        <div className="relative">
+          <h1 className="text-2xl font-black tracking-tight">Performance Dashboard</h1>
+          <p className="mt-1 text-purple-100">Monitor your business metrics in real-time</p>
+        </div>
+      </div>
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, index) => {
@@ -110,15 +120,16 @@ export default function PerformanceView({ stats, transactions = [] }) {
           return (
             <div
               key={index}
-              className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
+              className="stat-card group"
+              style={{'--stat-color': stat.color.replace('bg-', '').includes('blue') ? '#3B82F6' : stat.color.includes('green') ? '#22C55E' : stat.color.includes('purple') ? '#8B5CF6' : stat.color.includes('pink') ? '#EC4899' : '#6366F1'}}
             >
-              <div className={`w-10 h-10 ${colors.bg} rounded-xl flex items-center justify-center mb-4`}>
-                <Icon className={`w-5 h-5 ${colors.icon}`} />
+              <div className={`w-12 h-12 ${colors.bg} rounded-xl flex items-center justify-center mb-4 shadow-sm transition-transform group-hover:scale-110`}>
+                <Icon className={`w-6 h-6 ${colors.icon}`} />
               </div>
               <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
                 {stat.name}
               </p>
-              <p className="text-3xl font-black text-slate-800">
+              <p className="text-3xl font-black text-slate-800 mt-1">
                 {stat.value.toLocaleString('id-ID')}
               </p>
             </div>
@@ -127,22 +138,22 @@ export default function PerformanceView({ stats, transactions = [] }) {
       </div>
 
       {/* Transaction Trend Chart */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-          <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-lg">
-            <button className="px-4 py-1.5 text-xs font-bold rounded-md bg-white shadow-sm text-slate-800">
-              Transaksi
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl">
+            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800">
+              📊 Transaksi
             </button>
           </div>
-          <div className="flex items-center gap-2 p-1 border border-slate-200 rounded-lg">
+          <div className="flex items-center gap-1 p-1.5 border-2 border-slate-200 rounded-xl bg-white">
             {PERIOD_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
                 onClick={() => setPeriod(opt.value)}
-                className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
+                className={`px-4 py-2 text-xs font-bold rounded-lg transition-all duration-200 ${
                   period === opt.value
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'bg-gradient-to-r from-brand-purple to-violet-600 text-white shadow-md shadow-purple-500/20'
+                    : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {opt.label}
@@ -166,11 +177,11 @@ export default function PerformanceView({ stats, transactions = [] }) {
               >
                 <div className="relative group w-full flex justify-center items-end" style={{ height: '160px' }}>
                   <div
-                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} bg-brand-teal rounded-t-lg transition-all duration-500 hover:opacity-80 cursor-pointer`}
+                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} bg-gradient-to-t from-teal-500 to-brand-teal rounded-t-xl transition-all duration-500 hover:from-teal-400 hover:to-teal-300 cursor-pointer shadow-sm`}
                     style={{ height: `${Math.max(heightPx, 4)}px` }}
                   >
                     {/* Tooltip */}
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl">
+                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[11px] py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl font-bold">
                       {data.day}: {data.count} Transaksi
                     </div>
                   </div>
@@ -185,7 +196,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
 
         {/* Summary Metrics */}
         <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 border border-slate-100 rounded-xl">
+          <div className="p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
             <p className="text-[10px] font-bold uppercase text-slate-400">TOTAL VOLUME</p>
             <p className="text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
             <p className="text-xs text-slate-400 font-semibold">Last {period} days</p>
@@ -201,57 +212,46 @@ export default function PerformanceView({ stats, transactions = [] }) {
       </div>
 
       {/* Recent Transactions */}
-      <div className="bg-white rounded-[2rem] border-2 border-slate-100 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100">
-          <h3 className="text-base font-black text-slate-800 uppercase tracking-wider">Recent Transactions</h3>
-          <p className="text-xs font-bold uppercase text-brand-teal tracking-wider">Aktivitas pelanggan terkini</p>
+      <div className="table-brutalist-wrapper">
+        <div className="section-brutalist-header">
+          <h3 className="text-lg font-black">Recent Transactions</h3>
+          <p className="text-xs font-semibold text-brand-teal mt-0.5">Aktivitas pelanggan terkini</p>
         </div>
 
         <div className="overflow-x-auto">
           {transactions && transactions.length > 0 ? (
             <>
-              <table className="w-full text-sm">
+              <table className="w-full table-brutalist">
                 <thead>
-                  <tr className="bg-slate-50">
-                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Date
-                    </th>
-                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Customer
-                    </th>
-                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Amount
-                    </th>
-                    <th className="p-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      Points
-                    </th>
+                  <tr>
+                    <th className="text-left">Date</th>
+                    <th className="text-left">Customer</th>
+                    <th className="text-left">Amount</th>
+                    <th className="text-left">Points</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {paginatedTransactions.map((tx, index) => (
-                    <tr
-                      key={tx.id || index}
-                      className="hover:bg-slate-50"
-                    >
-                      <td className="p-4 text-slate-500 font-semibold">
+                    <tr key={tx.id || index}>
+                      <td className="text-slate-500 font-semibold text-sm">
                         {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric',
                         })}
                       </td>
-                      <td className="p-4">
+                      <td>
                         {tx.customer_name ? (
-                          <p className="font-bold text-slate-800">{tx.customer_name}</p>
+                          <p className="font-bold text-slate-800 text-sm">{tx.customer_name}</p>
                         ) : (
-                          <p className="font-medium text-slate-400 italic">Deleted Customer</p>
+                          <p className="font-medium text-slate-400 italic text-sm">Deleted Customer</p>
                         )}
                       </td>
-                      <td className="p-4 font-bold text-slate-800">
+                      <td className="font-bold text-slate-800 text-sm">
                         Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
                       </td>
-                      <td className="p-4">
-                        <span className="font-bold text-brand-purple">
+                      <td>
+                        <span className="badge-modern badge-purple">
                           +{tx.points_earned || 0} pts
                         </span>
                       </td>
@@ -262,11 +262,11 @@ export default function PerformanceView({ stats, transactions = [] }) {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="p-4 border-t border-slate-100 flex justify-between items-center">
+                <div className="p-4 border-t border-slate-100 flex justify-between items-center bg-slate-50/50">
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="p-2 rounded-md hover:bg-slate-100 disabled:opacity-50"
+                    className="p-2.5 rounded-xl hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -276,7 +276,7 @@ export default function PerformanceView({ stats, transactions = [] }) {
                   <button
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="p-2 rounded-md hover:bg-slate-100 disabled:opacity-50"
+                    className="p-2.5 rounded-xl hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -285,10 +285,10 @@ export default function PerformanceView({ stats, transactions = [] }) {
             </>
           ) : (
             <div className="p-12 text-center">
-              <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <TrendingUp className="w-8 h-8 text-slate-400" />
               </div>
-              <p className="text-slate-500 font-semibold">Belum ada transaksi</p>
+              <p className="text-slate-600 font-bold">Belum ada transaksi</p>
               <p className="text-sm text-slate-400 mt-2">
                 Transaksi akan muncul di sini setelah pelanggan melakukan pembelian
               </p>

@@ -1,4 +1,4 @@
-import { HelpCircle, ChevronDown, LogOut } from 'lucide-react';
+import { HelpCircle, ChevronDown, LogOut, Store } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export default function CashierHeader({ businessName, cashierName, onOpenSupport, onLogout }) {
@@ -21,11 +21,10 @@ export default function CashierHeader({ businessName, cashierName, onOpenSupport
       <div className="container mx-auto px-6 sm:px-8">
         <div className="flex justify-between items-center py-4">
           <div className="flex items-center gap-3">
-            <img 
-              src="/img/logo-icon-color.png" 
-              alt="GiftuPoint" 
-              className="h-10 w-auto"
-            />
+            {/* Store icon */}
+            <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-teal-100 to-teal-200 flex items-center justify-center">
+              <Store className="h-5 w-5 text-teal-600" />
+            </div>
             <div>
               <h1 className="text-lg font-black text-slate-800 leading-none">{businessName}</h1>
               <p className="text-[10px] font-black text-brand-purple uppercase tracking-widest mt-1">
@@ -41,6 +40,15 @@ export default function CashierHeader({ businessName, cashierName, onOpenSupport
                 System Online
               </span>
             </div>
+
+            {/* Support Button */}
+            <button
+              onClick={onOpenSupport}
+              className="hidden md:flex p-2 text-slate-400 hover:text-slate-700 transition-colors"
+              title="Support Center"
+            >
+              <HelpCircle className="w-5 h-5" />
+            </button>
             
             {/* Account Dropdown - Desktop Only */}
             <div className="hidden md:block relative ml-2" ref={dropdownRef}>
@@ -60,18 +68,6 @@ export default function CashierHeader({ businessName, cashierName, onOpenSupport
                   <div className="p-4 border-b border-slate-100">
                     <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Logged in as Cashier</p>
                     <p className="text-sm font-semibold text-slate-800 truncate">{cashierName || 'Cashier'}</p>
-                  </div>
-                  <div className="p-2">
-                    <button 
-                      onClick={() => {
-                        setIsProfileOpen(false);
-                        onOpenSupport?.();
-                      }} 
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg"
-                    >
-                      <HelpCircle className="w-5 h-5 text-slate-400" /> 
-                      Support Center
-                    </button>
                   </div>
                   <div className="border-t border-slate-100 p-2">
                     <button 

@@ -81,31 +81,36 @@ export default function MainHub({ onAddCustomer, pointRules }) {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <header className="mb-8">
-        <h1 className="text-2xl font-black text-slate-900">Daftarkan Member Baru</h1>
-        <p className="text-slate-500">Scan atau input data pelanggan untuk mendaftarkan member.</p>
-      </header>
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#5EEAD4] bg-gradient-to-r from-brand-teal via-teal-400 to-emerald-400 p-8 mb-8">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-emerald-600/20 blur-2xl"></div>
+        <div className="relative">
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 uppercase">Daftarkan Member Baru</h1>
+          <p className="mt-2 text-slate-800 font-bold">Scan atau input data pelanggan untuk mendaftarkan member</p>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-2xl shadow-md space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] space-y-6">
         {/* Customer Name */}
         <div>
-          <label className="font-bold text-sm text-slate-700">NAMA PELANGGAN *</label>
+          <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Nama Pelanggan *</label>
           <input
             type="text"
             placeholder="Masukkan nama lengkap"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full mt-1 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+            className="w-full mt-2 px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
           />
         </div>
 
         {/* WhatsApp Number */}
         <div>
-          <label className="font-bold text-sm text-slate-700">NOMOR WHATSAPP *</label>
-          <div className="relative mt-1">
+          <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Nomor WhatsApp *</label>
+          <div className="relative mt-2">
             <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-              <span className="text-slate-500 font-bold">+62</span>
+              <span className="text-slate-900 font-black">+62</span>
             </div>
             <input
               type="tel"
@@ -117,24 +122,24 @@ export default function MainHub({ onAddCustomer, pointRules }) {
               }}
               required
               maxLength={12}
-              className="w-full pl-14 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+              className="w-full pl-14 px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
             />
           </div>
-          <p className="text-xs text-slate-400 mt-1">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
+          <p className="text-xs text-slate-500 mt-1.5 font-bold">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
         </div>
 
         {/* Transaction Amount */}
         <div>
-          <div className="flex justify-between items-center mb-1">
-            <label className="font-bold text-sm text-slate-700">TOTAL BELANJA (Rp) *</label>
+          <div className="flex justify-between items-center mb-2">
+            <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Total Belanja (Rp) *</label>
             <button
               type="button"
               onClick={handleScanNominal}
               disabled={isScanningNominal}
-              className="flex items-center gap-2 text-xs font-bold text-brand-purple bg-purple-50 px-3 py-1.5 rounded-full hover:bg-purple-100 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 text-xs font-black text-slate-900 bg-brand-teal px-4 py-2 rounded-xl border-2 border-slate-900 shadow-[4px_4px_0_#1e1e1e] hover:shadow-[2px_2px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50"
             >
               {isScanningNominal ? (
-                <div className="h-3 w-3 border-2 border-brand-purple border-t-transparent rounded-full animate-spin"></div>
+                <div className="h-3 w-3 border-2 border-slate-900 border-t-transparent rounded-full animate-spin"></div>
               ) : (
                 <Camera className="w-3 h-3" />
               )}
@@ -149,15 +154,16 @@ export default function MainHub({ onAddCustomer, pointRules }) {
               setTransactionAmount(rawValue);
             }}
             placeholder="0"
-            className="w-full mt-1 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+            className="w-full px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
           />
         </div>
 
         {/* Points Earned Display */}
         <div>
-          <label className="font-bold text-sm text-slate-700">POIN YANG DIDAPAT</label>
-          <div className="mt-1 p-3 border border-slate-200 bg-slate-50 rounded-lg text-slate-500 font-bold">
-            {calculatedPoints} poin
+          <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Poin Yang Didapat</label>
+          <div className="mt-2 p-5 bg-gradient-to-r from-brand-purple to-violet-600 border-4 border-slate-900 rounded-2xl shadow-[4px_4px_0_#1e1e1e]">
+            <span className="text-3xl font-black text-white">{calculatedPoints}</span>
+            <span className="text-purple-100 font-black ml-2 uppercase tracking-wide">poin</span>
           </div>
         </div>
 
@@ -165,7 +171,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         <button
           type="submit"
           disabled={!name || !whatsapp || calculatedPoints === 0}
-          className="w-full bg-brand-teal text-slate-900 font-bold py-4 rounded-lg text-lg flex items-center justify-center gap-2 hover:bg-teal-400 transition-colors disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+          className="w-full bg-slate-900 text-white font-black py-5 rounded-2xl text-lg flex items-center justify-center gap-3 border-4 border-slate-900 shadow-[6px_6px_0_#5EEAD4] hover:shadow-[4px_4px_0_#5EEAD4] hover:translate-x-[2px] hover:translate-y-[2px] transition-all uppercase tracking-wider disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none disabled:border-slate-200"
         >
           <FileText className="w-5 h-5" />
           DAFTARKAN MEMBER
