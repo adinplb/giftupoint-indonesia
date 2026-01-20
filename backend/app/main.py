@@ -1,9 +1,15 @@
 from contextlib import asynccontextmanager
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp
+from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp, billing
 from .services.mongodb import db
+
+# Create uploads directory for store images
+UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
+os.makedirs(os.path.join(UPLOADS_DIR, "stores"), exist_ok=True)
 
 
 @asynccontextmanager
@@ -47,6 +53,10 @@ app.include_router(broadcasts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
+app.include_router(billing.router, prefix=settings.API_V1_PREFIX)  # Billing & Admin Dashboard
+
+# Mount static files for uploaded images
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 
 @app.get("/")

@@ -29,7 +29,7 @@ class AIGenerator:
 
         Args:
             customer_name: Customer's name
-            customer_tier: Customer tier (bronze, silver, gold)
+            customer_tier: Customer tier (bronze, silver, gold, platinum)
             total_points: Customer's total points
             total_visits: Number of visits
             context: Context for the message (birthday, milestone, promotion, general)
@@ -45,7 +45,8 @@ class AIGenerator:
         tier_benefits = {
             "bronze": "standard member",
             "silver": "valued member with 1.2x points multiplier",
-            "gold": "VIP member with 1.5x points multiplier"
+            "gold": "VIP member with 1.5x points multiplier",
+            "platinum": "Elite member with 2.0x points multiplier"
         }
 
         prompt = f"""Generate a warm, friendly WhatsApp message for a coffee shop loyalty program customer.
@@ -66,7 +67,7 @@ Context: {context}
 Requirements:
 - Keep it under 150 words
 - Be warm and personal
-- Mention their tier status if it's Silver or Gold
+- Mention their tier status if it's Silver, Gold, or Platinum
 - Use emojis sparingly (2-3 max)
 - End with "GiftuPoint - Your Loyalty Rewards"
 - Make it sound natural, not robotic

@@ -1,4 +1,4 @@
-import { Users, BookOpen, FileText, UserCircle } from 'lucide-react';
+import { Users, BookOpen, FileText, UserCircle, Gift } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -18,6 +18,7 @@ export default function CashierSidebar({ currentView, setView, cashierName }) {
   const navItems = [
     { id: 'new', label: 'New Member', icon: FileText },
     { id: 'registered', label: 'Member List', icon: Users },
+    { id: 'rewards', label: 'Rewards', icon: Gift },
     { id: 'rules', label: 'Rules', icon: BookOpen },
   ];
 

@@ -1,7 +1,6 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Store,
   Users,
   Receipt,
   Gift,
@@ -22,7 +21,6 @@ export default function Layout() {
 
   const navigation = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Stores', href: '/dashboard/stores', icon: Store, ownerOnly: true },
     { name: 'Customers', href: '/dashboard/customers', icon: Users },
     { name: 'Transactions', href: '/dashboard/transactions', icon: Receipt },
     { name: 'Rewards', href: '/dashboard/rewards', icon: Gift },

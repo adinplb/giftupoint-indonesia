@@ -1,0 +1,619 @@
+import React, { useState, useEffect } from 'react';
+import api from '../services/api';
+import useAuthStore from '../stores/authStore';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+export default function BillingView() {
+  const user = useAuthStore((state) => state.user);
+  const [billingData, setBillingData] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentProof, setPaymentProof] = useState(null);
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Truncate helper for consistent display
+  const truncateText = (text, maxLength = 12) => {
+    if (!text) return 'N/A';
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
+  };
+
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  useEffect(() => {
+    fetchBillingData();
+  }, [selectedMonth, selectedYear]);
+
+  // Reset to page 1 when transactions change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [transactions]);
+
+  const fetchBillingData = async () => {
+    try {
+      setLoading(true);
+      const [invoiceRes, transactionsRes] = await Promise.all([
+        api.get(`/billing/owner/invoice?month=${selectedMonth}&year=${selectedYear}`),
+        api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`)
+      ]);
+      setBillingData(invoiceRes.data);
+      setTransactions(transactionsRes.data);
+    } catch (error) {
+      console.error('Error fetching billing data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Pagination logic
+  const totalPages = Math.ceil(transactions.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentTransactions = transactions.slice(startIndex, endIndex);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setPaymentProof(file);
+    }
+  };
+
+  const uploadPaymentProof = async () => {
+    if (!paymentProof || !billingData?.invoice?.id) return;
+
+    try {
+      setUploadingProof(true);
+      
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        try {
+          await api.post('/billing/owner/payment-proof', {
+            invoice_id: billingData.invoice.id,
+            file_name: paymentProof.name,
+            file_url: reader.result
+          });
+          
+          setShowPaymentModal(false);
+          setPaymentProof(null);
+          fetchBillingData();
+          alert('Payment proof uploaded successfully!');
+        } catch (error) {
+          console.error('Error uploading payment proof:', error);
+          alert('Failed to upload payment proof');
+        }
+      };
+      reader.readAsDataURL(paymentProof);
+    } catch (error) {
+      console.error('Error:', error);
+    } finally {
+      setUploadingProof(false);
+    }
+  };
+
+  const generatePDFReport = () => {
+    const printWindow = window.open('', '_blank');
+    const invoice = billingData?.invoice;
+    
+    // Merchant details from user
+    const merchantName = user?.full_name || user?.store_name || 'N/A';
+    const businessName = user?.store_name || user?.business_name || merchantName;
+    const merchantEmail = user?.email || 'N/A';
+    const merchantPhone = user?.phone || user?.whatsapp_number || 'N/A';
+    const merchantAddress = user?.address || 'N/A';
+    
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Invoice Report - ${months[selectedMonth - 1]} ${selectedYear}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+          h1 { color: #4F46E5; margin-bottom: 5px; }
+          .subtitle { color: #666; margin-bottom: 30px; }
+          .merchant-info { background: #f8f9fa; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+          .merchant-info h3 { margin-top: 0; color: #333; border-bottom: 2px solid #4F46E5; padding-bottom: 10px; }
+          .merchant-info p { margin: 8px 0; }
+          .merchant-info strong { color: #555; min-width: 120px; display: inline-block; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #ddd; padding: 10px 8px; text-align: left; }
+          th { background-color: #4F46E5; color: white; }
+          tr:nth-child(even) { background-color: #f9f9f9; }
+          .summary { margin: 20px 0; padding: 20px; background: #EEF2FF; border-radius: 8px; border-left: 4px solid #4F46E5; }
+          .summary h2 { margin-top: 0; color: #4F46E5; }
+          .total-row { font-weight: bold; background-color: #f0f0f0 !important; }
+          .footer { margin-top: 40px; text-align: center; color: #888; font-size: 12px; border-top: 1px solid #ddd; padding-top: 20px; }
+          .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+          .status-pending { background: #FEF3C7; color: #92400E; }
+          .status-paid { background: #DBEAFE; color: #1E40AF; }
+          .status-verified { background: #D1FAE5; color: #065F46; }
+          .status-rejected { background: #FEE2E2; color: #991B1B; }
+          @media print {
+            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+          }
+        </style>
+      </head>
+      <body>
+        <h1>🎁 GiftuPoint Invoice Report</h1>
+        <p class="subtitle">Period: ${months[selectedMonth - 1]} ${selectedYear}</p>
+        
+        <div class="merchant-info">
+          <h3>Merchant Information</h3>
+          <p><strong>Business Name:</strong> ${businessName}</p>
+          <p><strong>Owner Name:</strong> ${merchantName}</p>
+          <p><strong>Email:</strong> ${merchantEmail}</p>
+          <p><strong>Phone:</strong> ${merchantPhone}</p>
+          <p><strong>Address:</strong> ${merchantAddress}</p>
+        </div>
+        
+        <div class="summary">
+          <h2>Invoice Summary</h2>
+          <p><strong>Invoice Period:</strong> ${months[selectedMonth - 1]} ${selectedYear}</p>
+          <p><strong>Total Transactions:</strong> ${invoice?.total_transactions || 0}</p>
+          <p><strong>Gross Revenue:</strong> Rp ${(invoice?.total_transaction_amount || 0).toLocaleString('id-ID')}</p>
+          <p><strong>Success Fee (5%):</strong> Rp ${(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}</p>
+          <p><strong>Status:</strong> <span class="status-badge status-${invoice?.invoice_status || 'pending'}">${invoice?.invoice_status?.toUpperCase() || 'PENDING'}</span></p>
+        </div>
+        
+        <h3>Transaction Details</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Transaction ID</th>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Success Fee (5%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${transactions.map((t, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${t.transaction_id?.substring(0, 8) || 'N/A'}</td>
+                <td>${t.customer_name}</td>
+                <td>${t.customer_phone}</td>
+                <td>${new Date(t.order_date).toLocaleDateString('id-ID')}</td>
+                <td>Rp ${t.order_amount.toLocaleString('id-ID')}</td>
+                <td>Rp ${t.success_fee.toLocaleString('id-ID')}</td>
+              </tr>
+            `).join('')}
+            <tr class="total-row">
+              <td colspan="5" style="text-align: right;"><strong>TOTAL</strong></td>
+              <td><strong>Rp ${(invoice?.total_transaction_amount || 0).toLocaleString('id-ID')}</strong></td>
+              <td><strong>Rp ${(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <div class="footer">
+          <p>Generated on ${new Date().toLocaleString('id-ID')}</p>
+          <p>© ${new Date().getFullYear()} GiftuPoint - Platform Loyalti untuk UMKM Indonesia</p>
+        </div>
+      </body>
+      </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+
+  const getNextBillingDate = () => {
+    const nextMonth = selectedMonth === 12 ? 1 : selectedMonth + 1;
+    const nextYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
+    return `01 ${months[nextMonth - 1]} ${nextYear}`;
+  };
+
+  const getStatusBadgeColor = (status) => {
+    switch (status) {
+      case 'verified':
+        return 'bg-green-100 text-green-800';
+      case 'paid':
+        return 'bg-blue-100 text-blue-800';
+      case 'pending':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'rejected':
+        return 'bg-red-100 text-red-800';
+      case 'overdue':
+        return 'bg-orange-100 text-orange-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getStatusMessage = (status) => {
+    switch (status) {
+      case 'verified':
+        return '✅ Payment verified by GiftuPoint';
+      case 'paid':
+        return '⏳ Waiting for admin verification';
+      case 'pending':
+        return '💳 Please pay and upload payment proof';
+      case 'rejected':
+        return '❌ Payment rejected - please re-upload';
+      case 'overdue':
+        return '⚠️ Payment overdue - please pay immediately';
+      default:
+        return '';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <div className="relative">
+          <div className="animate-spin rounded-full h-14 w-14 border-4 border-indigo-200 border-t-indigo-600"></div>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 animate-pulse"></div>
+          </div>
+        </div>
+        <p className="text-slate-500 font-medium text-sm mt-4">Loading billing data...</p>
+      </div>
+    );
+  }
+
+  const invoice = billingData?.invoice;
+
+  return (
+    <div className="space-y-6">
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
+        <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
+        <div className="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-black tracking-tight">Billing & Invoice</h1>
+            <p className="mt-1 text-indigo-100">Manage your monthly fees and payments</p>
+          </div>
+          
+          {/* Month/Year Selector */}
+          <div className="flex gap-2">
+            <select
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
+              className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
+            >
+              {months.map((month, idx) => (
+                <option key={idx} value={idx + 1} className="text-slate-900">{month}</option>
+              ))}
+            </select>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+              className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
+            >
+              {[2024, 2025, 2026].map(year => (
+                <option key={year} value={year} className="text-slate-900">{year}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Summary Boxes */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Total Fee Due */}
+        <div className="stat-card" style={{'--stat-color': '#6366F1'}}>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
+          <p className="text-2xl font-black text-slate-900 mt-2">
+            Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
+          </p>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <p className="text-xs text-slate-500 font-medium">
+              For {months[selectedMonth - 1]} {selectedYear}
+            </p>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Next billing: {getNextBillingDate()}
+            </p>
+          </div>
+        </div>
+
+        {/* Gross Revenue */}
+        <div className="stat-card" style={{'--stat-color': '#22C55E'}}>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Merchant Revenue</h3>
+          <p className="text-2xl font-black text-slate-900 mt-2">
+            Rp {(invoice?.total_transaction_amount || 0).toLocaleString('id-ID')}
+          </p>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+              {invoice?.total_transactions || 0} transactions
+            </p>
+          </div>
+        </div>
+
+        {/* System Status */}
+        <div className="stat-card" style={{'--stat-color': '#3B82F6'}}>
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">System Status</h3>
+          <p className="text-2xl font-black text-green-600 mt-2 flex items-center gap-2">
+            <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+            {invoice?.system_status || 'ACTIVE'}
+          </p>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <span className={`badge-modern ${
+              invoice?.invoice_status === 'verified' ? 'badge-success' :
+              invoice?.invoice_status === 'paid' ? 'badge-info' :
+              invoice?.invoice_status === 'pending' ? 'badge-warning' :
+              invoice?.invoice_status === 'rejected' ? 'badge-danger' :
+              invoice?.invoice_status === 'overdue' ? 'badge-danger' : 'bg-slate-100 text-slate-600'
+            }`}>
+              Payment: {invoice?.invoice_status || 'pending'}
+            </span>
+            <p className="text-xs text-slate-500 mt-2">
+              {getStatusMessage(invoice?.invoice_status)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Rejection Notice */}
+      {invoice?.invoice_status === 'rejected' && invoice?.rejection_reason && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">❌</span>
+            <div>
+              <h3 className="font-bold text-red-800">Payment Rejected</h3>
+              <p className="text-sm text-red-700 mt-1">
+                <strong>Reason:</strong> {invoice.rejection_reason}
+              </p>
+              <p className="text-sm text-red-600 mt-2">
+                Please upload a new payment proof to resolve this issue.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Overdue Notice */}
+      {invoice?.invoice_status === 'overdue' && (
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">⚠️</span>
+            <div>
+              <h3 className="font-bold text-orange-800">Payment Overdue</h3>
+              <p className="text-sm text-orange-700 mt-1">
+                Your payment was due on {new Date(invoice.due_date).toLocaleDateString('id-ID')}. 
+                Please pay immediately to avoid service interruption.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Transactions Table */}
+      <div className="table-brutalist-wrapper">
+        <div className="section-brutalist-header flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+          <h2 className="text-lg font-black">Customer Transactions</h2>
+          <div className="flex gap-2 flex-wrap">
+            <button
+              onClick={generatePDFReport}
+              className="btn-modern px-4 py-2.5 bg-white text-slate-800 rounded-xl hover:bg-slate-100 transition text-sm font-semibold shadow-sm border-2 border-slate-300"
+            >
+              📄 PDF Report
+            </button>
+            {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && (
+              <button
+                onClick={() => setShowPaymentModal(true)}
+                className={`btn-modern px-4 py-2.5 text-white rounded-xl transition text-sm font-bold shadow-md ${
+                  invoice?.invoice_status === 'rejected' 
+                    ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-red-500/20' 
+                    : invoice?.invoice_status === 'overdue'
+                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-orange-500/20'
+                    : 'bg-gradient-to-r from-brand-teal to-teal-500 hover:from-teal-500 hover:to-teal-600 shadow-teal-500/20'
+                }`}
+              >
+                {invoice?.invoice_status === 'rejected' ? '🔄 Re-upload Proof' : '💳 Pay Success Fee'}
+              </button>
+            )}
+            {invoice?.invoice_status === 'paid' && (
+              <span className="badge-modern badge-info">
+                ⏳ Waiting for verification
+              </span>
+            )}
+            {invoice?.invoice_status === 'verified' && (
+              <span className="badge-modern badge-success">
+                ✅ Payment verified
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full table-brutalist">
+            <thead>
+              <tr>
+                <th className="text-left">Transaction ID</th>
+                <th className="text-left">Customer Info</th>
+                <th className="text-left">Order Date</th>
+                <th className="text-left">Order Amount</th>
+                <th className="text-left">Success Fee (5%)</th>
+                <th className="text-left">Verification</th>
+              </tr>
+            </thead>
+            <tbody>
+              {currentTransactions.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="px-6 py-12 text-center">
+                    <div className="text-slate-400 font-medium">No transactions found for this period</div>
+                  </td>
+                </tr>
+              ) : (
+                currentTransactions.map((transaction, idx) => (
+                  <tr key={idx}>
+                    <td className="whitespace-nowrap text-sm" title={transaction.transaction_id}>
+                      <span className="font-mono bg-slate-100 px-2 py-1 rounded-lg text-slate-600">{truncateText(transaction.transaction_id, 12)}</span>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <div className="text-sm font-bold text-slate-900" title={transaction.customer_name}>
+                        {truncateText(transaction.customer_name, 18)}
+                      </div>
+                      <div className="text-xs text-slate-400">{transaction.customer_phone}</div>
+                    </td>
+                    <td className="whitespace-nowrap text-sm text-slate-600 font-medium">
+                      {new Date(transaction.order_date).toLocaleDateString('id-ID')}
+                    </td>
+                    <td className="whitespace-nowrap text-sm font-bold text-slate-900">
+                      Rp {transaction.order_amount.toLocaleString('id-ID')}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
+                        Rp {transaction.success_fee.toLocaleString('id-ID')}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <span className={`badge-modern ${
+                        invoice?.invoice_status === 'verified' 
+                          ? 'badge-success' 
+                          : 'badge-warning'
+                      }`}>
+                        {invoice?.invoice_status === 'verified' ? '✓ Verified' : '⏳ Pending'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-slate-500">
+              Showing {startIndex + 1} to {Math.min(endIndex, transactions.length)} of {transactions.length} transactions
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <ChevronLeft className="w-4 h-4 text-slate-600" />
+              </button>
+              
+              {/* Page Numbers */}
+              <div className="flex items-center gap-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(page => {
+                    // Show first, last, current, and pages around current
+                    if (page === 1 || page === totalPages) return true;
+                    if (Math.abs(page - currentPage) <= 1) return true;
+                    return false;
+                  })
+                  .map((page, idx, arr) => (
+                    <React.Fragment key={page}>
+                      {idx > 0 && arr[idx - 1] !== page - 1 && (
+                        <span className="px-2 text-slate-400">...</span>
+                      )}
+                      <button
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
+                          currentPage === page
+                            ? 'bg-indigo-600 text-white'
+                            : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    </React.Fragment>
+                  ))}
+              </div>
+              
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              >
+                <ChevronRight className="w-4 h-4 text-slate-600" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Payment Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h2 className="text-xl font-bold mb-4 text-slate-900">Pay Success Fee</h2>
+            
+            <div className="mb-6">
+              <h3 className="font-bold text-slate-700 mb-2">Bank Details - GiftuPoint</h3>
+              <div className="bg-slate-50 p-4 rounded-xl space-y-2">
+                <div>
+                  <span className="text-xs text-slate-500">Bank Name:</span>
+                  <p className="font-bold text-slate-900">BNI (Bank Negara Indonesia)</p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Account Number:</span>
+                  <p className="font-bold text-slate-900">1884353429</p>
+                </div>
+                <div>
+                  <span className="text-xs text-slate-500">Account Name:</span>
+                  <p className="font-bold text-slate-900">Muhammad Adin Palimbani</p>
+                </div>
+                <div className="border-t border-slate-200 pt-2 mt-2">
+                  <span className="text-xs text-slate-500">Amount to Pay:</span>
+                  <p className="font-bold text-xl text-indigo-600">
+                    Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-sm font-bold text-slate-700 mb-2">
+                Upload Payment Proof (PNG/JPG)
+              </label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/jpg"
+                onChange={handleFileChange}
+                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+              />
+              {paymentProof && (
+                <p className="text-sm text-slate-600 mt-2">
+                  Selected: {paymentProof.name}
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowPaymentModal(false);
+                  setPaymentProof(null);
+                }}
+                className="flex-1 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition font-medium text-sm"
+                disabled={uploadingProof}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={uploadPaymentProof}
+                disabled={!paymentProof || uploadingProof}
+                className="flex-1 px-4 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed font-bold text-sm"
+              >
+                {uploadingProof ? 'Uploading...' : 'Upload Proof'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

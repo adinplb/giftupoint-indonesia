@@ -9,6 +9,8 @@ const getTierBadge = (tier) => {
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-100 text-violet-800 border border-violet-200">💎 Platinum</span>;
     case 'GOLD':
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">🏆 Gold</span>;
+    case 'SILVER':
+      return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">🥈 Silver</span>;
     default:
       return <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-200">🥉 Bronze</span>;
   }
@@ -110,6 +112,7 @@ export default function ManualRedeemView({
     const stats = {
       total: customers.length,
       bronze: 0,
+      silver: 0,
       gold: 0,
       platinum: 0,
     };
@@ -117,6 +120,7 @@ export default function ManualRedeemView({
       const tier = c.tier?.toUpperCase();
       if (tier === 'PLATINUM') stats.platinum++;
       else if (tier === 'GOLD') stats.gold++;
+      else if (tier === 'SILVER') stats.silver++;
       else stats.bronze++;
     });
     return stats;
@@ -125,18 +129,18 @@ export default function ManualRedeemView({
   return (
     <div className="max-w-7xl mx-auto animate-in fade-in duration-500">
       {/* Header */}
-      <div className="mb-6">
-        <h2 className="text-2xl font-black text-slate-800">Member List</h2>
-        <p className="text-slate-500 text-sm mt-1">Kelola dan lihat semua member terdaftar</p>
+      <div className="mb-8">
+        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Member List</h2>
+        <p className="text-slate-500 text-sm mt-1 font-bold">Kelola dan lihat semua member terdaftar</p>
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         {/* Total Customers */}
-        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-xs font-medium uppercase tracking-wide">Total Customer</p>
+              <p className="text-purple-100 text-[10px] font-black uppercase tracking-widest">Total</p>
               <p className="text-3xl font-black mt-1">{tierStats.total}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
@@ -146,10 +150,10 @@ export default function ManualRedeemView({
         </div>
 
         {/* Bronze */}
-        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-orange-100 text-xs font-medium uppercase tracking-wide">Bronze</p>
+              <p className="text-orange-100 text-[10px] font-black uppercase tracking-widest">Bronze</p>
               <p className="text-3xl font-black mt-1">{tierStats.bronze}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
@@ -158,11 +162,24 @@ export default function ManualRedeemView({
           </div>
         </div>
 
-        {/* Gold */}
-        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl p-5 text-white shadow-lg">
+        {/* Silver */}
+        <div className="bg-gradient-to-br from-slate-400 to-slate-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-amber-100 text-xs font-medium uppercase tracking-wide">Gold</p>
+              <p className="text-slate-100 text-[10px] font-black uppercase tracking-widest">Silver</p>
+              <p className="text-3xl font-black mt-1">{tierStats.silver}</p>
+            </div>
+            <div className="bg-white/20 p-3 rounded-xl">
+              <Medal className="w-6 h-6" />
+            </div>
+          </div>
+        </div>
+
+        {/* Gold */}
+        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-amber-100 text-[10px] font-black uppercase tracking-widest">Gold</p>
               <p className="text-3xl font-black mt-1">{tierStats.gold}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
@@ -172,10 +189,10 @@ export default function ManualRedeemView({
         </div>
 
         {/* Platinum */}
-        <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+        <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-violet-100 text-xs font-medium uppercase tracking-wide">Platinum</p>
+              <p className="text-violet-100 text-[10px] font-black uppercase tracking-widest">Platinum</p>
               <p className="text-3xl font-black mt-1">{tierStats.platinum}</p>
             </div>
             <div className="bg-white/20 p-3 rounded-xl">
@@ -201,7 +218,7 @@ export default function ManualRedeemView({
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <div className="flex gap-2 flex-1">
-            {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+            {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
@@ -219,9 +236,9 @@ export default function ManualRedeemView({
       </div>
 
       {/* Desktop Table Container - Always Show with Search/Filter */}
-      <div className="hidden md:block bg-white rounded-2xl shadow-lg border-2 border-slate-100 min-h-[400px]" style={{ overflow: 'visible' }}>
+      <div className="hidden md:block table-brutalist-wrapper min-h-[400px]" style={{ overflow: 'visible' }}>
         {/* Search & Filter Bar inside table - Always Show */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+        <div className="section-brutalist-header flex items-center justify-between gap-4">
           {/* Search - Left */}
           <div className="relative w-64">
             <input
@@ -229,30 +246,30 @@ export default function ManualRedeemView({
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               placeholder="Search member..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-lg border border-slate-200 focus:bg-white focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/20 outline-none transition-all text-sm font-medium text-slate-800 placeholder:text-slate-400"
+              className="w-full pl-9 pr-4 py-2 bg-white/10 rounded-xl border-2 border-white/20 focus:bg-white/20 focus:border-brand-teal outline-none transition-all text-sm font-bold text-white placeholder:text-slate-400"
             />
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           </div>
           
           {/* Filter - Right */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wide">Filter:</span>
-            <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
-              {['all', 'bronze', 'gold', 'platinum'].map((tier) => (
+            <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Filter:</span>
+            <div className="flex gap-1 bg-white/10 p-1 rounded-xl">
+              {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
                 <button
                   key={tier}
                   onClick={() => setTierFilter(tier)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold capitalize transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-black capitalize transition-all ${
                     tierFilter === tier
-                      ? 'bg-white text-brand-purple shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
+                      ? 'bg-brand-teal text-slate-900 shadow-sm'
+                      : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {tier === 'all' ? 'All' : tier}
                 </button>
               ))}
             </div>
-            <span className="ml-2 text-xs font-semibold text-slate-500">
+            <span className="ml-2 text-xs font-bold text-slate-300">
               {filteredCustomers.length} member{filteredCustomers.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -261,25 +278,25 @@ export default function ManualRedeemView({
         {filteredCustomers.length > 0 ? (
           <>
             <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
-              <table className="w-full">
-                <thead className="bg-slate-50 border-b border-slate-200">
+              <table className="w-full table-brutalist">
+                <thead>
                   <tr>
-                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-left">
                       Member
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-left">
                       Tier
                     </th>
-                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-center">
                       Points
                     </th>
-                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-center">
                       Visits
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-left">
                       Last Visit
                     </th>
-                    <th className="px-6 py-4 text-center text-xs font-black text-slate-500 uppercase tracking-wider">
+                    <th className="text-center">
                       Actions
                     </th>
                   </tr>

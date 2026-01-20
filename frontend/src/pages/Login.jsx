@@ -23,10 +23,10 @@ const LoginCategoryButton = ({ label, isActive, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className={`flex-1 py-3 text-[11px] font-black uppercase tracking-[0.2em] rounded-full focus:outline-none transition-all ${
+    className={`flex-1 py-3.5 text-xs font-black uppercase tracking-widest rounded-xl focus:outline-none transition-all ${
       isActive
-        ? 'bg-brand-purple text-white shadow-lg'
-        : 'text-slate-500 hover:text-slate-700'
+        ? 'bg-brand-purple text-white shadow-lg border-2 border-slate-900'
+        : 'text-slate-500 hover:text-slate-700 hover:bg-white/50'
     }`}
   >
     {label}
@@ -142,7 +142,12 @@ export default function Login() {
         accessCode: access_code || null
       });
 
-      navigate('/dashboard');
+      // Redirect based on user role
+      if (user.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
       const errorDetail = err.response?.data?.detail;
       if (errorDetail === 'EMAIL_NOT_VERIFIED') {
@@ -211,29 +216,36 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 font-sans">
-      <div className="w-full max-w-[450px] bg-white rounded-2xl border-2 border-slate-100 shadow-2xl p-10">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100 flex items-center justify-center p-6 font-sans">
+      {/* Background decorations */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-purple/10 rounded-full blur-3xl"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-teal/10 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="relative w-full max-w-[480px] bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10">
         <div className="text-center mb-10">
             <div 
-              className="flex items-center justify-center gap-2 mb-4 cursor-pointer"
+              className="flex items-center justify-center gap-2 mb-6 cursor-pointer"
               onClick={() => { window.location.href = '/'; }}
             >
                 <img 
                   src="/img/logo-full-light.png" 
                   alt="GiftuPoint" 
-                  className="h-10 w-auto"
+                  className="h-12 w-auto"
                 />
             </div>
-            <p className="text-sm font-bold text-slate-500 uppercase tracking-widest">Masuk ke pusat kendali bisnis Anda</p>
+            <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">Masuk ke Akun</h2>
+            <p className="text-sm font-bold text-slate-500">Pusat kendali bisnis loyalitas Anda</p>
             {isDemo && (
-              <span className="inline-block mt-2 px-3 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">
+              <span className="inline-block mt-3 px-4 py-2 bg-amber-100 text-amber-700 text-xs font-black rounded-xl border-2 border-amber-200">
                 🎮 Mode Demo
               </span>
             )}
         </div>
 
-            {/* Category Toggle Buttons */}
-            <div className="bg-[#F1F5F9] p-1.5 rounded-full flex mb-10">
+            {/* Category Toggle Buttons - Only 2 options now */}
+            <div className="bg-slate-100 p-2 rounded-2xl flex mb-10 border-2 border-slate-200">
                 <LoginCategoryButton
                   label="Pemilik Bisnis"
                   isActive={category === 'owner'}
@@ -246,12 +258,11 @@ export default function Login() {
                 />
             </div>
 
-            {/* Kasir Login Form */}
             {category === 'kasir' ? (
               <form onSubmit={handleTokenSubmit} className="space-y-6">
                 <div>
                   {isDemo && (
-                    <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-4">
+                    <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl mb-4">
                       <p className="text-xs text-blue-700 font-bold text-center">
                         💡 Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
                       </p>
@@ -263,7 +274,7 @@ export default function Login() {
                     placeholder={isDemo ? "Isi bebas" : "XXXX-XX"}
                     value={token}
                     onChange={(e) => setToken(e.target.value.toUpperCase())}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl text-lg font-bold tracking-[0.2em] text-center focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all"
+                    className="w-full px-6 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl text-xl font-black tracking-[0.3em] text-center focus:ring-0 focus:border-slate-900 outline-none transition-all"
                     disabled={isLoading}
                     required={!isDemo}
                   />
@@ -273,7 +284,7 @@ export default function Login() {
                 </div>
 
                 {error && (
-                  <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100">
+                  <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border-2 border-red-200">
                     {error}
                   </div>
                 )}
@@ -281,16 +292,16 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
+                  className="w-full bg-brand-purple text-white font-black py-5 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all mt-4 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk sebagai Kasir'}
                 </button>
               </form>
             ) : (
               /* Owner Login Form */
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 {isDemo && (
-                  <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-4">
+                  <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl mb-4">
                     <p className="text-xs text-blue-700 font-bold text-center">
                       💡 Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
                     </p>
@@ -298,37 +309,37 @@ export default function Login() {
                 )}
 
                 {error && (
-                  <div className="p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100">
+                  <div className="p-4 bg-red-50 text-red-600 text-sm font-bold rounded-2xl border-2 border-red-200">
                     {error}
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-2">
+                  <label className="text-xs font-black uppercase tracking-widest text-slate-500 px-1">
                     Email {!isDemo && <span className="text-red-500">*</span>}
                   </label>
                   <input
                     type={isDemo ? "text" : "email"}
                     {...register('email', { required: !isDemo })}
                     disabled={isLoading}
-                    className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900"
+                    className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900"
                     placeholder={isDemo ? "Isi bebas atau kosongkan" : "email@anda.com"}
                   />
                   {errors.email && !isDemo && (
-                    <p className="text-xs text-red-500 mt-1">Email wajib diisi</p>
+                    <p className="text-xs text-red-500 mt-1 font-bold">Email wajib diisi</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center px-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  <div className="flex justify-between items-center px-1">
+                    <label className="text-xs font-black uppercase tracking-widest text-slate-500">
                       Password {!isDemo && <span className="text-red-500">*</span>}
                     </label>
                     {!isDemo && (
                       <button
                         type="button"
                         onClick={() => setShowForgotPassword(true)}
-                        className="text-[10px] font-black text-brand-purple uppercase tracking-widest hover:underline"
+                        className="text-xs font-black text-brand-purple uppercase tracking-widest hover:underline"
                       >
                         Lupa Password?
                       </button>
@@ -339,7 +350,7 @@ export default function Login() {
                       type={showPassword ? "text" : "password"}
                       {...register('password', { required: !isDemo })}
                       disabled={isLoading}
-                      className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none transition-all font-bold text-slate-900"
+                      className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900"
                       placeholder={isDemo ? "Isi bebas atau kosongkan" : "••••••••"}
                     />
                     <button
@@ -360,7 +371,7 @@ export default function Login() {
                     </button>
                   </div>
                   {errors.password && !isDemo && (
-                    <p className="text-xs text-red-500 mt-1">Password wajib diisi</p>
+                    <p className="text-xs text-red-500 mt-1 font-bold">Password wajib diisi</p>
                   )}
                   {isDemo && (
                     <p className="text-[10px] text-slate-400 mt-2 italic text-center">
@@ -372,7 +383,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-brand-purple text-white font-black py-5 rounded-xl shadow-xl hover:bg-[#7C3AED] transition-all mt-4 disabled:bg-gray-400 disabled:cursor-not-allowed uppercase tracking-[0.2em] flex items-center justify-center gap-3"
+                  className="w-full bg-brand-purple text-white font-black py-5 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk'}
                 </button>
@@ -381,8 +392,8 @@ export default function Login() {
 
             {/* Register Link - Only show for Owner */}
             {category === 'owner' && (
-              <div className="text-center pt-6">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+              <div className="text-center pt-8 border-t-2 border-slate-100 mt-8">
+                <p className="text-sm font-bold text-slate-500">
                   Belum punya akun?{' '}
                   <Link to="/get-started" className="text-brand-purple font-black hover:underline">
                     Daftar Gratis
@@ -393,7 +404,7 @@ export default function Login() {
 
         <button 
           onClick={() => navigate('/')} 
-          className="w-full mt-10 flex items-center justify-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-brand-purple transition-all"
+          className="w-full mt-8 flex items-center justify-center gap-2 text-xs font-black text-slate-400 uppercase tracking-widest hover:text-brand-purple transition-all"
         >
           ← Kembali ke Beranda
         </button>

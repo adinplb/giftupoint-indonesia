@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -15,6 +15,7 @@ import CustomersView from '../views/CustomersView';
 import RewardsView from '../views/RewardsView';
 import SupportView from '../views/SupportView';
 import AccountView from '../views/AccountView';
+import BillingView from '../views/BillingView';
 
 // Cashier Components
 import CashierDashboard from '../components/CashierDashboard';
@@ -43,11 +44,24 @@ export default function Dashboard() {
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const refreshAccessCode = useAuthStore((state) => state.refreshAccessCode);
+  
+  // Store edit state
+  const queryClient = useQueryClient();
+  const [storeAddress, setStoreAddress] = useState('');
+  const [isEditingAddress, setIsEditingAddress] = useState(false);
+  const [isSavingAddress, setIsSavingAddress] = useState(false);
 
   const { data: stores } = useQuery({
     queryKey: ['stores'],
     queryFn: () => storesAPI.getAll().then(res => res.data),
   });
+
+  // Initialize store address when stores load
+  useEffect(() => {
+    if (stores?.[0]?.address) {
+      setStoreAddress(stores[0].address);
+    }
+  }, [stores]);
 
   const { data: customers, refetch: refetchCustomers } = useQuery({
     queryKey: ['customers'],
@@ -114,13 +128,36 @@ export default function Dashboard() {
   const handleRefreshCode = async () => {
     setIsRegenerating(true);
     try {
-      await refreshAccessCode();
+      // Get store ID from user or first store in list
+      const storeId = user?.store_id || stores?.[0]?.id;
+      if (!storeId) {
+        throw new Error('No store found');
+      }
+      await refreshAccessCode(storeId);
       toast.success('Kode akses baru berhasil dibuat!');
       setShowConfirmModal(false);
     } catch (error) {
+      console.error('Refresh access code error:', error);
       toast.error('Gagal membuat kode baru. Silakan coba lagi.');
     } finally {
       setIsRegenerating(false);
+    }
+  };
+
+  const handleSaveAddress = async () => {
+    const store = stores?.[0];
+    if (!store) return;
+
+    setIsSavingAddress(true);
+    try {
+      await storesAPI.update(store.id, { address: storeAddress });
+      queryClient.invalidateQueries(['stores']);
+      toast.success('Alamat toko berhasil diperbarui');
+      setIsEditingAddress(false);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Gagal menyimpan alamat');
+    } finally {
+      setIsSavingAddress(false);
     }
   };
 
@@ -151,6 +188,8 @@ export default function Dashboard() {
             stores={stores}
           />
         );
+      case 'billing':
+        return <BillingView />;
       case 'support':
         return <SupportView />;
       case 'account':
@@ -316,9 +355,9 @@ export default function Dashboard() {
       {/* Account Modal - Edit Profile */}
       {accountView === 'profile' && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full my-8 animate-in zoom-in duration-300 max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-purple-50 rounded-t-3xl sticky top-0">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -327,13 +366,14 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <h3 className="font-black text-slate-800">Edit Profile</h3>
-                  <p className="text-xs text-slate-500">Update info akun Anda</p>
+                  <p className="text-xs text-slate-500">Update info akun & toko Anda</p>
                 </div>
               </div>
               <button
                 onClick={() => {
                   setAccountView(null);
                   setIsEditingPhone(false);
+                  setIsEditingAddress(false);
                 }}
                 className="text-slate-400 hover:text-slate-600 text-2xl leading-none"
               >
@@ -348,6 +388,63 @@ export default function Dashboard() {
                   Nama Bisnis
                 </p>
                 <p className="text-lg font-black text-slate-800">{businessName}</p>
+              </div>
+
+              {/* Store Address - Editable */}
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                    Alamat Toko
+                  </p>
+                  {!isEditingAddress && (
+                    <button
+                      onClick={() => setIsEditingAddress(true)}
+                      className="text-xs text-brand-purple font-bold hover:underline"
+                    >
+                      Ubah
+                    </button>
+                  )}
+                </div>
+                
+                {isEditingAddress ? (
+                  <div className="space-y-3 mt-2">
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                      <textarea
+                        value={storeAddress}
+                        onChange={(e) => setStoreAddress(e.target.value)}
+                        placeholder="Jl. Contoh No. 123, Kota"
+                        rows={2}
+                        className="w-full pl-9 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-purple outline-none transition-all font-medium resize-none"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleSaveAddress}
+                        disabled={isSavingAddress}
+                        className="flex-1 bg-brand-purple text-white py-2 rounded-xl font-bold text-sm hover:bg-[#7C3AED] transition-all disabled:bg-gray-400"
+                      >
+                        {isSavingAddress ? 'Menyimpan...' : 'Simpan'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setIsEditingAddress(false);
+                          setStoreAddress(stores?.[0]?.address || '');
+                        }}
+                        className="px-4 py-2 text-slate-600 font-bold text-sm hover:bg-slate-100 rounded-xl transition-all"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm font-medium text-slate-800">
+                      {stores?.[0]?.address || <span className="text-slate-400 italic">Belum diisi</span>}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Email */}

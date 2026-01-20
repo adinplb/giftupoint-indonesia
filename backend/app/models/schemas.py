@@ -91,6 +91,7 @@ class StoreBase(BaseModel):
     name: str
     address: Optional[str] = ""
     phone_number: Optional[str] = ""
+    image_url: Optional[str] = None  # Store/merchant image for WhatsApp carousel
     is_active: bool = True
 
 
@@ -102,6 +103,7 @@ class StoreUpdate(BaseModel):
     name: Optional[str] = None
     address: Optional[str] = None
     phone_number: Optional[str] = None
+    image_url: Optional[str] = None
     is_active: Optional[bool] = None
 
 
@@ -119,9 +121,10 @@ class StoreResponse(StoreBase):
 # ============= CUSTOMER SCHEMAS =============
 
 class CustomerTier(str, Enum):
-    BRONZE = "bronze"  # 0-999 points
-    SILVER = "silver"  # 1000-4999 points
-    GOLD = "gold"      # 5000+ points
+    BRONZE = "bronze"    # 0-119 points
+    SILVER = "silver"    # 120-719 points
+    GOLD = "gold"        # 720-999 points
+    PLATINUM = "platinum"  # 1000+ points
 
 
 class CustomerSegment(str, Enum):
@@ -716,14 +719,29 @@ class StoreWithAccessCode(StoreResponse):
 # ============= TRANSACTION FEE SCHEMAS =============
 
 class TransactionFee(BaseModel):
-    """2% fee calculation for each transaction"""
+    """5% fee calculation for each transaction"""
     transaction_id: str
     transaction_amount: int
-    fee_percentage: float = 2.0  # 2% fee
-    fee_amount: int  # Calculated: transaction_amount * 0.02
+    fee_percentage: float = 5.0  # 5% fee
+    fee_amount: int  # Calculated: transaction_amount * 0.05
     owner_id: str
     store_id: str
     created_at: datetime
+
+
+class PaymentProof(BaseModel):
+    """Payment proof uploaded by merchant"""
+    file_name: str
+    file_url: str
+    uploaded_at: datetime
+
+
+class InvoiceStatus(str, Enum):
+    PENDING = "pending"
+    PAID = "paid"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
+    OVERDUE = "overdue"
 
 
 class MonthlyInvoice(BaseModel):
@@ -731,14 +749,22 @@ class MonthlyInvoice(BaseModel):
     id: str
     owner_id: str
     owner_name: str
+    business_name: Optional[str] = None
     store_ids: List[str]
     month: int  # 1-12
     year: int
     total_transactions: int
-    total_transaction_amount: int  # Total IDR processed
-    total_fee_amount: int  # Total 2% fee
-    invoice_status: str  # pending, paid, overdue
+    total_transaction_amount: int  # Total IDR processed (gross revenue)
+    total_fee_amount: int  # Total 5% fee
+    invoice_status: InvoiceStatus  # pending, paid, verified, rejected, overdue
+    system_status: str = "ACTIVE"
     due_date: datetime
+    payment_proof: Optional[PaymentProof] = None
+    verified_at: Optional[datetime] = None
+    verified_by: Optional[str] = None  # Admin user ID who verified
+    rejected_at: Optional[datetime] = None
+    rejected_by: Optional[str] = None  # Admin user ID who rejected
+    rejection_reason: Optional[str] = None  # Reason for rejection
     paid_at: Optional[datetime] = None
     created_at: datetime
 
@@ -747,3 +773,50 @@ class MonthlyInvoiceResponse(BaseModel):
     """Monthly invoice with detailed breakdown"""
     invoice: MonthlyInvoice
     transactions_breakdown: List[TransactionFee]  # All transactions for this month
+
+
+class PaymentProofUpload(BaseModel):
+    """Upload payment proof for invoice"""
+    invoice_id: str
+    file_name: str
+    file_url: str  # URL where file is stored
+
+
+class InvoiceVerification(BaseModel):
+    """Admin verifies payment"""
+    invoice_id: str
+    verified: bool = True
+
+
+class InvoiceRejection(BaseModel):
+    """Admin rejects payment with reason"""
+    invoice_id: str
+    reason: str  # Reason for rejection
+
+
+# ============= ADMIN DASHBOARD SCHEMAS =============
+
+class MerchantBillingInfo(BaseModel):
+    """Merchant billing information for admin dashboard"""
+    merchant_id: str
+    merchant_name: str
+    business_name: Optional[str] = None
+    email: str
+    total_customers: int
+    total_stores: int
+    month_revenue: int  # Gross revenue for the month
+    month_fee_due: int  # 5% fee due
+    invoice_status: InvoiceStatus
+    payment_proof: Optional[PaymentProof] = None
+    invoice_id: Optional[str] = None
+
+
+class AdminDashboardSummary(BaseModel):
+    """Summary statistics for admin dashboard"""
+    total_active_merchants: int
+    total_revenue: int  # 5% of all merchant revenues
+    system_status: str = "ACTIVE"
+    current_month: int
+    current_year: int
+    merchants_paid: int
+    merchants_pending: int

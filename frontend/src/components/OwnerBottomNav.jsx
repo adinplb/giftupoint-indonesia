@@ -1,4 +1,4 @@
-import { TrendingUp, Users, Gift, HelpCircle, Settings } from 'lucide-react';
+import { TrendingUp, Users, Gift, CreditCard, Settings } from 'lucide-react';
 
 const NavButton = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -35,10 +35,10 @@ export default function OwnerBottomNav({ currentView, onViewChange }) {
           onClick={() => onViewChange('rewards')}
         />
         <NavButton
-          icon={HelpCircle}
-          label="Support"
-          isActive={currentView === 'support'}
-          onClick={() => onViewChange('support')}
+          icon={CreditCard}
+          label="Billing"
+          isActive={currentView === 'billing'}
+          onClick={() => onViewChange('billing')}
         />
         <NavButton
           icon={Settings}
