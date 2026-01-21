@@ -113,6 +113,7 @@ async def upload_payment_proof(
     """
     Owner uploads payment proof for invoice
     Updates invoice status to 'paid' (pending admin verification)
+    Payment can only be uploaded after billing period ends (1st of next month)
     """
     owner_id = current_user["user_id"]
     
@@ -128,6 +129,16 @@ async def upload_payment_proof(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied"
+        )
+    
+    # Check if payment is allowed (billing period must be over)
+    payment_available_date = invoice.get("payment_available_date")
+    if payment_available_date:
+        if datetime.utcnow() < payment_available_date:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Payment cannot be made until billing period ends. Payment available from {payment_available_date.strftime('%d %B %Y')}"
+            )
         )
     
     # Update invoice with payment proof

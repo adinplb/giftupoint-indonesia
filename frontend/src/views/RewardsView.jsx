@@ -506,6 +506,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                   {paginatedRewards.map((reward) => {
                     const status = getStatus(reward.valid_from, reward.valid_until, reward.is_active !== false);
                     const redeemedCount = reward.redeemed_count || 0;
+                    const isExpired = status.text === 'Expired';
                     
                     // Format validity period
                     const formatDate = (dateStr) => {
@@ -520,7 +521,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                     const validUntil = formatDate(reward.valid_until);
                     
                     return (
-                      <tr key={reward.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                      <tr key={reward.id} className={`border-b border-slate-50 hover:bg-slate-50/50 transition-colors ${isExpired ? 'opacity-60' : ''}`}>
                         {/* Reward Name */}
                         <td className="py-4 px-5">
                           <div>
@@ -579,40 +580,49 @@ export default function RewardsView({ ownerId, stores = [] }) {
                         {/* Actions */}
                         <td className="py-4 px-5">
                           <div className="flex items-center justify-center gap-2">
-                            {/* Toggle Active/Inactive */}
-                            <button
-                              onClick={() => handleToggleReward(reward.id, reward.is_active === false)}
-                              className={`p-2 rounded-lg transition-all ${
-                                reward.is_active !== false 
-                                  ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' 
-                                  : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
-                              }`}
-                              title={reward.is_active !== false ? 'Nonaktifkan' : 'Aktifkan'}
-                            >
-                              {reward.is_active !== false 
-                                ? <ToggleRight className="w-4 h-4" /> 
-                                : <ToggleLeft className="w-4 h-4" />
-                              }
-                            </button>
+                            {isExpired ? (
+                              /* Expired rewards are read-only */
+                              <span className="text-xs text-slate-400 italic px-3 py-1.5 bg-slate-50 rounded-lg">
+                                Read-only
+                              </span>
+                            ) : (
+                              <>
+                                {/* Toggle Active/Inactive */}
+                                <button
+                                  onClick={() => handleToggleReward(reward.id, reward.is_active === false)}
+                                  className={`p-2 rounded-lg transition-all ${
+                                    reward.is_active !== false 
+                                      ? 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' 
+                                      : 'bg-slate-100 text-slate-400 hover:bg-slate-200'
+                                  }`}
+                                  title={reward.is_active !== false ? 'Nonaktifkan' : 'Aktifkan'}
+                                >
+                                  {reward.is_active !== false 
+                                    ? <ToggleRight className="w-4 h-4" /> 
+                                    : <ToggleLeft className="w-4 h-4" />
+                                  }
+                                </button>
 
-                            {/* Edit */}
-                            <button
-                              onClick={() => handleEditReward(reward)}
-                              className="p-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition-all"
-                              title="Edit"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
+                                {/* Edit */}
+                                <button
+                                  onClick={() => handleEditReward(reward)}
+                                  className="p-2 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition-all"
+                                  title="Edit"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </button>
 
-                            {/* Delete */}
-                            <button
-                              onClick={() => handleDelete(reward.id)}
-                              disabled={deleteMutation.isPending}
-                              className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all disabled:opacity-50"
-                              title="Hapus"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                                {/* Delete */}
+                                <button
+                                  onClick={() => handleDelete(reward.id)}
+                                  disabled={deleteMutation.isPending}
+                                  className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-all disabled:opacity-50"
+                                  title="Hapus"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>

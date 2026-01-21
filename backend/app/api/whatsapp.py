@@ -12,6 +12,7 @@ Endpoints (UTILITY messages only):
 from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import datetime
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
@@ -140,11 +141,13 @@ async def broadcast_rewards_catalog(
     """
     Broadcast rewards catalog to all customers of a store (UTILITY message)
 
-    This sends a WhatsApp message with the current rewards catalog
+    This sends a WhatsApp message with the current ACTIVE rewards catalog
     to all registered customers of the specified store.
+    Only rewards that are currently valid (within date range) are included.
     """
 
-    # Verify access
+    # Verify access and get owner_id
+    owner_id = None
     if current_user["role"] == "owner":
         store = await db.get("stores", request.store_id)
         if not store or store.get("owner_id") != current_user["user_id"]:
@@ -152,6 +155,7 @@ async def broadcast_rewards_catalog(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied"
             )
+        owner_id = current_user["user_id"]
     elif current_user["role"] == "cashier":
         user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != request.store_id:
@@ -159,6 +163,7 @@ async def broadcast_rewards_catalog(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied"
             )
+        owner_id = user.get("owner_id")
 
     # Get all customers for this store
     all_customers = await db.query("customers", {})
@@ -181,17 +186,55 @@ async def broadcast_rewards_catalog(
             "total_count": 0
         }
 
-    # Get all active rewards for this store
+    # Get all active rewards for this store/owner (filter by date range too)
     all_rewards = await db.query("rewards", {})
-    store_rewards = [
-        {
+    now = datetime.utcnow()
+    
+    store_rewards = []
+    for r in all_rewards:
+        # Must belong to this store OR be owner-level (no store_id) for the same owner
+        reward_store_id = r.get("store_id")
+        reward_owner_id = r.get("owner_id")
+        
+        # Include if: store-specific for this store, or owner-level for this owner
+        if reward_store_id and reward_store_id != request.store_id:
+            continue
+        if not reward_store_id and reward_owner_id != owner_id:
+            continue
+        
+        if not r.get("is_active", True):
+            continue
+        
+        # Check date validity
+        valid_from = r.get("valid_from")
+        valid_until = r.get("valid_until")
+        
+        # Parse dates if they're strings
+        if valid_from and isinstance(valid_from, str):
+            try:
+                valid_from = datetime.fromisoformat(valid_from.replace('Z', '+00:00'))
+            except:
+                valid_from = None
+        
+        if valid_until and isinstance(valid_until, str):
+            try:
+                valid_until = datetime.fromisoformat(valid_until.replace('Z', '+00:00'))
+            except:
+                valid_until = None
+        
+        # Skip if not yet started
+        if valid_from and now < valid_from:
+            continue
+        
+        # Skip if expired
+        if valid_until and now > valid_until:
+            continue
+        
+        store_rewards.append({
             "name": r["name"],
             "points_required": r["points_required"],
             "description": r.get("description", "")
-        }
-        for r in all_rewards
-        if r.get("store_id") == request.store_id and r.get("is_active", True)
-    ]
+        })
 
     # Send WhatsApp messages
     success_count = 0
