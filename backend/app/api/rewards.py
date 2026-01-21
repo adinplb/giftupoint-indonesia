@@ -101,10 +101,16 @@ async def get_rewards(
     # If is_active=True, also filter out expired/not-yet-started rewards by date
     if is_active:
         now = datetime.utcnow()
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"Filtering rewards by date. Current UTC time: {now}")
+        
         filtered_rewards = []
         for r in rewards:
             valid_from = r.get("valid_from")
             valid_until = r.get("valid_until")
+            
+            logger.info(f"Reward '{r.get('name')}': valid_from={valid_from} (type={type(valid_from)}), valid_until={valid_until} (type={type(valid_until)})")
             
             # Handle both datetime objects and strings
             if valid_from:
@@ -116,7 +122,8 @@ async def get_rewards(
                             valid_from = datetime.fromisoformat(valid_from)
                         else:
                             valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
-                    except Exception:
+                    except Exception as e:
+                        logger.error(f"Failed to parse valid_from: {e}")
                         valid_from = None
                 elif not isinstance(valid_from, datetime):
                     valid_from = None
@@ -130,22 +137,27 @@ async def get_rewards(
                             valid_until = datetime.fromisoformat(valid_until)
                         else:
                             valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
-                    except Exception:
+                    except Exception as e:
+                        logger.error(f"Failed to parse valid_until: {e}")
                         valid_until = None
                 elif not isinstance(valid_until, datetime):
                     valid_until = None
             
             # Skip if not yet started
             if valid_from and now < valid_from:
+                logger.info(f"Reward '{r.get('name')}' skipped: not yet started")
                 continue
             
             # Skip if expired (compare date only, end of day)
             if valid_until:
                 # Set valid_until to end of day for comparison
                 end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+                logger.info(f"Reward '{r.get('name')}': comparing now={now} > end_of_day={end_of_day}")
                 if now > end_of_day:
+                    logger.info(f"Reward '{r.get('name')}' skipped: expired")
                     continue
             
+            logger.info(f"Reward '{r.get('name')}' included: valid")
             filtered_rewards.append(r)
         
         rewards = filtered_rewards
