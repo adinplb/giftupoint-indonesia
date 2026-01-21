@@ -139,7 +139,6 @@ async def upload_payment_proof(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Payment cannot be made until billing period ends. Payment available from {payment_available_date.strftime('%d %B %Y')}"
             )
-        )
     
     # Update invoice with payment proof
     updated_invoice = await db.update_invoice_payment_proof(
