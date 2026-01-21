@@ -97,6 +97,39 @@ async def get_rewards(
     # If store_id is provided, filter to show store-specific + global rewards
     if store_id:
         rewards = [r for r in rewards if r.get("store_id") == store_id or r.get("store_id") is None]
+    
+    # If is_active=True, also filter out expired/not-yet-started rewards by date
+    if is_active:
+        now = datetime.utcnow()
+        filtered_rewards = []
+        for r in rewards:
+            valid_from = r.get("valid_from")
+            valid_until = r.get("valid_until")
+            
+            # Parse dates if they're strings
+            if valid_from and isinstance(valid_from, str):
+                try:
+                    valid_from = datetime.fromisoformat(valid_from.replace('Z', '+00:00').replace('+00:00', ''))
+                except:
+                    valid_from = None
+            
+            if valid_until and isinstance(valid_until, str):
+                try:
+                    valid_until = datetime.fromisoformat(valid_until.replace('Z', '+00:00').replace('+00:00', ''))
+                except:
+                    valid_until = None
+            
+            # Skip if not yet started
+            if valid_from and now < valid_from:
+                continue
+            
+            # Skip if expired
+            if valid_until and now > valid_until:
+                continue
+            
+            filtered_rewards.append(r)
+        
+        rewards = filtered_rewards
 
     return [RewardResponse(**reward) for reward in rewards]
 
