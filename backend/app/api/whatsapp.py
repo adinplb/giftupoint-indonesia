@@ -209,26 +209,42 @@ async def broadcast_rewards_catalog(
         valid_from = r.get("valid_from")
         valid_until = r.get("valid_until")
         
-        # Parse dates if they're strings
-        if valid_from and isinstance(valid_from, str):
-            try:
-                valid_from = datetime.fromisoformat(valid_from.replace('Z', '+00:00'))
-            except:
+        # Handle both datetime objects and strings
+        if valid_from:
+            if isinstance(valid_from, str):
+                try:
+                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_from:
+                        valid_from = datetime.fromisoformat(valid_from)
+                    else:
+                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                except Exception:
+                    valid_from = None
+            elif not isinstance(valid_from, datetime):
                 valid_from = None
         
-        if valid_until and isinstance(valid_until, str):
-            try:
-                valid_until = datetime.fromisoformat(valid_until.replace('Z', '+00:00'))
-            except:
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except Exception:
+                    valid_until = None
+            elif not isinstance(valid_until, datetime):
                 valid_until = None
         
         # Skip if not yet started
         if valid_from and now < valid_from:
             continue
         
-        # Skip if expired
-        if valid_until and now > valid_until:
-            continue
+        # Skip if expired (compare date only, end of day)
+        if valid_until:
+            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+            if now > end_of_day:
+                continue
         
         store_rewards.append({
             "name": r["name"],
