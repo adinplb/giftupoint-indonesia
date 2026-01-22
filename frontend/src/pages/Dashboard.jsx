@@ -76,8 +76,8 @@ export default function Dashboard() {
   });
 
   const { data: rewards } = useQuery({
-    queryKey: ['rewards'],
-    queryFn: () => rewardsAPI.getAll().then(res => res.data),  // Get all rewards, filter in UI
+    queryKey: ['rewards', { is_active: true }],
+    queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
   });
 
   const businessName = user?.store_name || user?.full_name || 'My Business';
