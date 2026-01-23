@@ -756,9 +756,15 @@ class MonthlyInvoice(BaseModel):
     total_transactions: int
     total_transaction_amount: int  # Total IDR processed (gross revenue)
     total_fee_amount: int  # Total 5% fee
+    unique_code: int = 0  # Unique payment code (1-999) for bank transfer identification
+    total_with_unique_code: int = 0  # Total fee + unique code (amount to transfer)
     invoice_status: InvoiceStatus  # pending, paid, verified, rejected, overdue
     system_status: str = "ACTIVE"
-    due_date: datetime
+    billing_period_start: datetime  # 1st of billing month
+    billing_period_end: datetime  # Last day of billing month
+    payment_available_date: datetime  # When payment can be made (1st of next month)
+    can_pay: bool = False  # True if current date >= payment_available_date
+    due_date: datetime  # Payment deadline (e.g., 10th of next month)
     payment_proof: Optional[PaymentProof] = None
     verified_at: Optional[datetime] = None
     verified_by: Optional[str] = None  # Admin user ID who verified

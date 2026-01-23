@@ -161,6 +161,8 @@ export default function BillingView() {
           <p><strong>Total Transactions:</strong> ${invoice?.total_transactions || 0}</p>
           <p><strong>Gross Revenue:</strong> Rp ${(invoice?.total_transaction_amount || 0).toLocaleString('id-ID')}</p>
           <p><strong>Success Fee (5%):</strong> Rp ${(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}</p>
+          ${invoice?.unique_code ? `<p><strong>Kode Unik:</strong> + ${invoice.unique_code}</p>` : ''}
+          ${invoice?.unique_code ? `<p style="font-size: 16px; color: #B45309;"><strong>TOTAL TRANSFER:</strong> Rp ${(invoice?.total_with_unique_code || 0).toLocaleString('id-ID')}</p>` : ''}
           <p><strong>Status:</strong> <span class="status-badge status-${invoice?.invoice_status || 'pending'}">${invoice?.invoice_status?.toUpperCase() || 'PENDING'}</span></p>
         </div>
         
@@ -216,6 +218,36 @@ export default function BillingView() {
     const nextMonth = selectedMonth === 12 ? 1 : selectedMonth + 1;
     const nextYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
     return `01 ${months[nextMonth - 1]} ${nextYear}`;
+  };
+
+  // Check if payment can be made for selected period
+  const canMakePayment = () => {
+    // If invoice has can_pay flag, use it
+    if (billingData?.invoice?.can_pay !== undefined) {
+      return billingData.invoice.can_pay;
+    }
+    // Fallback: check if billing period has ended (current date >= 1st of next month)
+    const now = new Date();
+    const paymentAvailableDate = new Date(selectedYear, selectedMonth, 1); // 1st of next month (month is 0-indexed)
+    return now >= paymentAvailableDate;
+  };
+
+  const getPaymentAvailableDate = () => {
+    if (billingData?.invoice?.payment_available_date) {
+      return new Date(billingData.invoice.payment_available_date).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+    const nextMonth = selectedMonth === 12 ? 1 : selectedMonth + 1;
+    const nextYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
+    return `1 ${months[nextMonth - 1]} ${nextYear}`;
+  };
+
+  const getBillingPeriodText = () => {
+    const lastDay = new Date(selectedYear, selectedMonth, 0).getDate(); // Last day of selected month
+    return `1 - ${lastDay} ${months[selectedMonth - 1]} ${selectedYear}`;
   };
 
   const getStatusBadgeColor = (status) => {
@@ -312,12 +344,26 @@ export default function BillingView() {
           <p className="text-2xl font-black text-slate-900 mt-2">
             Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
           </p>
+          {/* Unique Code Display */}
+          {invoice?.unique_code > 0 && (
+            <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
+              <p className="text-xs font-bold text-amber-800">
+                + Kode Unik: <span className="text-amber-600">{invoice.unique_code}</span>
+              </p>
+              <p className="text-sm font-black text-amber-900 mt-1">
+                Total Transfer: Rp {(invoice?.total_with_unique_code || 0).toLocaleString('id-ID')}
+              </p>
+            </div>
+          )}
           <div className="mt-3 pt-3 border-t border-slate-100">
             <p className="text-xs text-slate-500 font-medium">
-              For {months[selectedMonth - 1]} {selectedYear}
+              Billing period: {getBillingPeriodText()}
             </p>
             <p className="text-xs text-slate-400 mt-0.5">
-              Next billing: {getNextBillingDate()}
+              {canMakePayment() 
+                ? `Due date: ${invoice?.due_date ? new Date(invoice.due_date).toLocaleDateString('id-ID') : getNextBillingDate()}`
+                : `Payment available: ${getPaymentAvailableDate()}`
+              }
             </p>
           </div>
         </div>
@@ -359,6 +405,25 @@ export default function BillingView() {
           </div>
         </div>
       </div>
+
+      {/* Billing Period Active Notice - can't pay yet */}
+      {invoice?.invoice_status === 'pending' && !canMakePayment() && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <span className="text-2xl">📅</span>
+            <div>
+              <h3 className="font-bold text-blue-800">Billing Period In Progress</h3>
+              <p className="text-sm text-blue-700 mt-1">
+                The billing period for <strong>{months[selectedMonth - 1]} {selectedYear}</strong> is still ongoing.
+              </p>
+              <p className="text-sm text-blue-600 mt-2">
+                Payment will be available starting <strong>{getPaymentAvailableDate()}</strong>. 
+                You'll have until <strong>{invoice?.due_date ? new Date(invoice.due_date).toLocaleDateString('id-ID') : getNextBillingDate()}</strong> to complete payment.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Rejection Notice */}
       {invoice?.invoice_status === 'rejected' && invoice?.rejection_reason && (
@@ -405,7 +470,8 @@ export default function BillingView() {
             >
               📄 PDF Report
             </button>
-            {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && (
+            {/* Show pay button only if payment is available AND status allows */}
+            {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && canMakePayment() && (
               <button
                 onClick={() => setShowPaymentModal(true)}
                 className={`btn-modern px-4 py-2.5 text-white rounded-xl transition text-sm font-bold shadow-md ${
@@ -417,6 +483,16 @@ export default function BillingView() {
                 }`}
               >
                 {invoice?.invoice_status === 'rejected' ? '🔄 Re-upload Proof' : '💳 Pay Success Fee'}
+              </button>
+            )}
+            {/* Show disabled button with info if billing period hasn't ended */}
+            {(invoice?.invoice_status === 'pending') && !canMakePayment() && (
+              <button
+                disabled
+                className="btn-modern px-4 py-2.5 bg-slate-200 text-slate-400 rounded-xl text-sm font-bold cursor-not-allowed"
+                title={`Payment available from ${getPaymentAvailableDate()}`}
+              >
+                🔒 Payment available {getPaymentAvailableDate()}
               </button>
             )}
             {invoice?.invoice_status === 'paid' && (
@@ -567,11 +643,36 @@ export default function BillingView() {
                   <p className="font-bold text-slate-900">Muhammad Adin Palimbani</p>
                 </div>
                 <div className="border-t border-slate-200 pt-2 mt-2">
-                  <span className="text-xs text-slate-500">Amount to Pay:</span>
-                  <p className="font-bold text-xl text-indigo-600">
+                  <span className="text-xs text-slate-500">Success Fee (5%):</span>
+                  <p className="font-bold text-slate-900">
                     Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
                   </p>
                 </div>
+                {invoice?.unique_code > 0 && (
+                  <>
+                    <div>
+                      <span className="text-xs text-slate-500">Kode Unik:</span>
+                      <p className="font-bold text-amber-600">+ {invoice.unique_code}</p>
+                    </div>
+                    <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-3 -mx-1">
+                      <span className="text-xs text-amber-700 font-semibold">⚠️ TOTAL YANG HARUS DITRANSFER:</span>
+                      <p className="font-black text-2xl text-amber-900">
+                        Rp {(invoice?.total_with_unique_code || 0).toLocaleString('id-ID')}
+                      </p>
+                      <p className="text-xs text-amber-600 mt-1">
+                        Pastikan nominal transfer sesuai agar pembayaran terverifikasi otomatis
+                      </p>
+                    </div>
+                  </>
+                )}
+                {!invoice?.unique_code && (
+                  <div className="border-t border-slate-200 pt-2">
+                    <span className="text-xs text-slate-500">Amount to Pay:</span>
+                    <p className="font-bold text-xl text-indigo-600">
+                      Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -609,6 +609,7 @@ _Powered by GiftuPoint_"""
         self,
         customer_phone: str,
         customer_name: str,
+        business_name: str,
         rewards: List[Dict],
         customer_points: int
     ) -> bool:
@@ -618,6 +619,7 @@ _Powered by GiftuPoint_"""
         Args:
             customer_phone: Customer WhatsApp number
             customer_name: Customer name
+            business_name: Store/business name
             rewards: List of reward dictionaries
             customer_points: Customer's current points
             
@@ -639,15 +641,18 @@ _Powered by GiftuPoint_"""
                 can_redeem = "✓" if customer_points >= points else "✗"
                 rewards_text += f"\n{i}. {name}\n   {points:,} poin {can_redeem}\n"
             
-            message_body = f"""*Katalog Reward*
+            if not rewards:
+                rewards_text = "\n_Belum ada reward aktif saat ini_\n"
+            
+            message_body = f"""🎁 *Katalog Reward - {business_name}*
 
-Halo {customer_name},
+Halo {customer_name}!
 
-Poin Anda: {customer_points:,}
+💰 Poin Anda saat ini: *{customer_points:,}*
 
-Reward tersedia:
+📋 *Reward yang tersedia:*
 {rewards_text}
-Kunjungi toko untuk tukar reward!
+✨ Kunjungi {business_name} untuk menukar reward Anda!
 
 _Powered by GiftuPoint_"""
 
@@ -657,7 +662,7 @@ _Powered by GiftuPoint_"""
                 body=message_body
             )
 
-            logger.info(f"Rewards catalog sent: SID {message.sid}")
+            logger.info(f"Rewards catalog sent to {customer_name}: SID {message.sid}")
             return True
 
         except Exception as e:

@@ -11,20 +11,6 @@ export default function PointRulesView() {
         </p>
       </div>
 
-      {/* Default Rule Notice */}
-      <div className="bg-[#0F172A] rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] p-8 text-white flex flex-col md:flex-row items-center justify-between gap-6">
-        <div>
-          <h5 className="text-xl font-black tracking-tight uppercase">BASE RULE ALWAYS ACTIVE</h5>
-          <p className="text-slate-400 text-sm mt-1">
-            Setiap transaksi Rp 10.000 otomatis mendapatkan 1 Poin Dasar.
-          </p>
-        </div>
-        <div className="bg-brand-teal/20 px-6 py-4 rounded-2xl border-2 border-brand-teal/50 text-center">
-          <p className="text-[10px] font-black uppercase tracking-widest text-brand-teal">Base Rate</p>
-          <p className="text-2xl font-black">1 Point / 10K</p>
-        </div>
-      </div>
-
       {/* Point Information Sections */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Cara Mendapatkan Point */}
