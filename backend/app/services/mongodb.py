@@ -913,6 +913,34 @@ class MongoDB:
         
         return result
     
+    async def _generate_unique_payment_code(self, month: int, year: int) -> int:
+        """
+        Generate a unique payment code (1-999) for bank transfer identification.
+        Ensures no duplicate codes within the same billing period.
+        """
+        import random
+        
+        # Get all existing unique codes for this month/year
+        existing_invoices = await self.db.invoices.find({
+            'month': month,
+            'year': year
+        }).to_list(length=1000)
+        
+        used_codes = set()
+        for inv in existing_invoices:
+            if inv.get('unique_code'):
+                used_codes.add(inv['unique_code'])
+        
+        # Generate a random code that's not already used
+        # Range: 1-999 (3 digits max for simplicity)
+        available_codes = [i for i in range(1, 1000) if i not in used_codes]
+        
+        if not available_codes:
+            # Fallback: if all codes used (unlikely with 999 options), use random
+            return random.randint(1, 999)
+        
+        return random.choice(available_codes)
+    
     async def get_or_create_invoice(self, owner_id: str, month: int, year: int, 
                                      total_transactions: int, total_transaction_amount: int,
                                      total_fee_amount: int) -> Dict:
@@ -928,6 +956,25 @@ class MongoDB:
         })
         
         if existing_invoice:
+            # Calculate can_pay dynamically based on current date
+            payment_available_date = existing_invoice.get('payment_available_date')
+            if not payment_available_date:
+                # For legacy invoices, calculate payment_available_date
+                if month == 12:
+                    payment_available_date = datetime(year + 1, 1, 1)
+                else:
+                    payment_available_date = datetime(year, month + 1, 1)
+            
+            can_pay = datetime.utcnow() >= payment_available_date
+            
+            # Get existing unique code or generate one for legacy invoices
+            unique_code = existing_invoice.get('unique_code')
+            if not unique_code:
+                unique_code = await self._generate_unique_payment_code(month, year)
+            
+            # Recalculate total with unique code based on latest fee amount
+            total_with_unique_code = total_fee_amount + unique_code
+            
             # Update with latest data
             await self.db.invoices.update_one(
                 {'invoice_id': existing_invoice['invoice_id']},
@@ -935,12 +982,18 @@ class MongoDB:
                     'total_transactions': total_transactions,
                     'total_transaction_amount': total_transaction_amount,
                     'total_fee_amount': total_fee_amount,
+                    'unique_code': unique_code,
+                    'total_with_unique_code': total_with_unique_code,
+                    'can_pay': can_pay,
                     'updated_at': datetime.utcnow()
                 }}
             )
             existing_invoice['total_transactions'] = total_transactions
             existing_invoice['total_transaction_amount'] = total_transaction_amount
             existing_invoice['total_fee_amount'] = total_fee_amount
+            existing_invoice['unique_code'] = unique_code
+            existing_invoice['total_with_unique_code'] = total_with_unique_code
+            existing_invoice['can_pay'] = can_pay
             return self._serialize_doc(existing_invoice, 'invoices')
         
         # Create new invoice
@@ -948,11 +1001,28 @@ class MongoDB:
         stores = await self.get_stores_by_owner(owner_id)
         store_ids = [s['store_id'] for s in stores]
         
-        # Calculate due date (1st of next month)
+        # Calculate billing period dates
+        billing_period_start = datetime(year, month, 1)
+        # Last day of the billing month
+        _, last_day = monthrange(year, month)
+        billing_period_end = datetime(year, month, last_day, 23, 59, 59)
+        
+        # Payment available date (1st of next month - when billing period ends)
         if month == 12:
-            due_date = datetime(year + 1, 1, 1)
+            payment_available_date = datetime(year + 1, 1, 1)
+            # Due date is 10th of next month (grace period)
+            due_date = datetime(year + 1, 1, 10)
         else:
-            due_date = datetime(year, month + 1, 1)
+            payment_available_date = datetime(year, month + 1, 1)
+            # Due date is 10th of next month (grace period)
+            due_date = datetime(year, month + 1, 10)
+        
+        # Check if payment can be made (current date >= payment_available_date)
+        can_pay = datetime.utcnow() >= payment_available_date
+        
+        # Generate unique payment code (1-999) for bank transfer identification
+        unique_code = await self._generate_unique_payment_code(month, year)
+        total_with_unique_code = total_fee_amount + unique_code
         
         invoice_data = {
             'invoice_id': self._generate_id('inv_'),
@@ -965,8 +1035,14 @@ class MongoDB:
             'total_transactions': total_transactions,
             'total_transaction_amount': total_transaction_amount,
             'total_fee_amount': total_fee_amount,
+            'unique_code': unique_code,
+            'total_with_unique_code': total_with_unique_code,
             'invoice_status': 'pending',
             'system_status': 'ACTIVE',
+            'billing_period_start': billing_period_start,
+            'billing_period_end': billing_period_end,
+            'payment_available_date': payment_available_date,
+            'can_pay': can_pay,
             'due_date': due_date,
             'created_at': datetime.utcnow()
         }

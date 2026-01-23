@@ -97,6 +97,70 @@ async def get_rewards(
     # If store_id is provided, filter to show store-specific + global rewards
     if store_id:
         rewards = [r for r in rewards if r.get("store_id") == store_id or r.get("store_id") is None]
+    
+    # If is_active=True, also filter out expired/not-yet-started rewards by date
+    if is_active:
+        now = datetime.utcnow()
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"Filtering rewards by date. Current UTC time: {now}")
+        
+        filtered_rewards = []
+        for r in rewards:
+            valid_from = r.get("valid_from")
+            valid_until = r.get("valid_until")
+            
+            logger.info(f"Reward '{r.get('name')}': valid_from={valid_from} (type={type(valid_from)}), valid_until={valid_until} (type={type(valid_until)})")
+            
+            # Handle both datetime objects and strings
+            if valid_from:
+                if isinstance(valid_from, str):
+                    try:
+                        # Handle various ISO format strings
+                        valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                        if 'T' in valid_from:
+                            valid_from = datetime.fromisoformat(valid_from)
+                        else:
+                            valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                    except Exception as e:
+                        logger.error(f"Failed to parse valid_from: {e}")
+                        valid_from = None
+                elif not isinstance(valid_from, datetime):
+                    valid_from = None
+            
+            if valid_until:
+                if isinstance(valid_until, str):
+                    try:
+                        # Handle various ISO format strings
+                        valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                        if 'T' in valid_until:
+                            valid_until = datetime.fromisoformat(valid_until)
+                        else:
+                            valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                    except Exception as e:
+                        logger.error(f"Failed to parse valid_until: {e}")
+                        valid_until = None
+                elif not isinstance(valid_until, datetime):
+                    valid_until = None
+            
+            # Skip if not yet started
+            if valid_from and now < valid_from:
+                logger.info(f"Reward '{r.get('name')}' skipped: not yet started")
+                continue
+            
+            # Skip if expired (compare date only, end of day)
+            if valid_until:
+                # Set valid_until to end of day for comparison
+                end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+                logger.info(f"Reward '{r.get('name')}': comparing now={now} > end_of_day={end_of_day}")
+                if now > end_of_day:
+                    logger.info(f"Reward '{r.get('name')}' skipped: expired")
+                    continue
+            
+            logger.info(f"Reward '{r.get('name')}' included: valid")
+            filtered_rewards.append(r)
+        
+        rewards = filtered_rewards
 
     return [RewardResponse(**reward) for reward in rewards]
 

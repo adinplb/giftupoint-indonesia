@@ -10,8 +10,10 @@ Endpoints (UTILITY messages only):
 """
 
 from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
+import traceback
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import datetime
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
@@ -140,11 +142,13 @@ async def broadcast_rewards_catalog(
     """
     Broadcast rewards catalog to all customers of a store (UTILITY message)
 
-    This sends a WhatsApp message with the current rewards catalog
+    This sends a WhatsApp message with the current ACTIVE rewards catalog
     to all registered customers of the specified store.
+    Only rewards that are currently valid (within date range) are included.
     """
 
-    # Verify access
+    # Verify access and get owner_id
+    owner_id = None
     if current_user["role"] == "owner":
         store = await db.get("stores", request.store_id)
         if not store or store.get("owner_id") != current_user["user_id"]:
@@ -152,6 +156,7 @@ async def broadcast_rewards_catalog(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied"
             )
+        owner_id = current_user["user_id"]
     elif current_user["role"] == "cashier":
         user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != request.store_id:
@@ -159,6 +164,7 @@ async def broadcast_rewards_catalog(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied"
             )
+        owner_id = user.get("owner_id")
 
     # Get all customers for this store
     all_customers = await db.query("customers", {})
@@ -181,17 +187,71 @@ async def broadcast_rewards_catalog(
             "total_count": 0
         }
 
-    # Get all active rewards for this store
+    # Get all active rewards for this store/owner (filter by date range too)
     all_rewards = await db.query("rewards", {})
-    store_rewards = [
-        {
+    now = datetime.utcnow()
+    
+    store_rewards = []
+    for r in all_rewards:
+        # Must belong to this store OR be owner-level (no store_id) for the same owner
+        reward_store_id = r.get("store_id")
+        reward_owner_id = r.get("owner_id")
+        
+        # Include if: store-specific for this store, or owner-level for this owner
+        if reward_store_id and reward_store_id != request.store_id:
+            continue
+        if not reward_store_id and reward_owner_id != owner_id:
+            continue
+        
+        if not r.get("is_active", True):
+            continue
+        
+        # Check date validity
+        valid_from = r.get("valid_from")
+        valid_until = r.get("valid_until")
+        
+        # Handle both datetime objects and strings
+        if valid_from:
+            if isinstance(valid_from, str):
+                try:
+                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_from:
+                        valid_from = datetime.fromisoformat(valid_from)
+                    else:
+                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                except Exception:
+                    valid_from = None
+            elif not isinstance(valid_from, datetime):
+                valid_from = None
+        
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except Exception:
+                    valid_until = None
+            elif not isinstance(valid_until, datetime):
+                valid_until = None
+        
+        # Skip if not yet started
+        if valid_from and now < valid_from:
+            continue
+        
+        # Skip if expired (compare date only, end of day)
+        if valid_until:
+            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+            if now > end_of_day:
+                continue
+        
+        store_rewards.append({
             "name": r["name"],
             "points_required": r["points_required"],
             "description": r.get("description", "")
-        }
-        for r in all_rewards
-        if r.get("store_id") == request.store_id and r.get("is_active", True)
-    ]
+        })
 
     # Send WhatsApp messages
     success_count = 0
@@ -372,61 +432,73 @@ async def handle_twilio_webhook(request: Request):
     - ListId: Item ID for list picker selections
     """
     try:
+        logger.info("--- Incoming WhatsApp webhook ---")
+        logger.info(f"Request headers: {dict(request.headers)}")
         # Parse form data from Twilio
         form_data = await request.form()
-        
+        logger.info(f"Raw form data: {form_data}")
+
         from_number = form_data.get("From", "")
         message_body = form_data.get("Body", "")
         button_payload = form_data.get("ButtonPayload", "")
         list_id = form_data.get("ListId", "")
-        
+
         # Clean phone number (remove whatsapp: prefix)
         if from_number.startswith("whatsapp:"):
             from_number = from_number.replace("whatsapp:", "")
-        
+
         # Remove + prefix if present
         clean_phone = from_number.lstrip("+")
-        
+
         logger.info(f"Webhook received - From: {clean_phone}, Button: {button_payload}, List: {list_id}, Body: {message_body}")
-        
+
         # Handle button payloads from carousels
         if button_payload:
+            logger.info(f"Button payload received: {button_payload}")
             # Transaction carousel buttons (with store_id)
             if button_payload.startswith("CHECK_REWARDS:"):
                 store_id = button_payload.replace("CHECK_REWARDS:", "")
+                logger.info(f"Processing CHECK_REWARDS for store_id: {store_id}")
                 await handle_check_rewards(clean_phone, store_id)
                 return {"status": "processed", "action": "check_rewards"}
-            
+
             elif button_payload.startswith("VIEW_HISTORY:"):
                 store_id = button_payload.replace("VIEW_HISTORY:", "")
+                logger.info(f"Processing VIEW_HISTORY for store_id: {store_id}")
                 await handle_view_history(clean_phone, store_id)
                 return {"status": "processed", "action": "view_history"}
-            
+
             # Handle Quick Reply buttons from templates
             elif button_payload == "cek_poin":
+                logger.info("Processing CEK_POIN quick reply button")
                 await handle_cek_poin_all_merchants(clean_phone)
                 return {"status": "processed", "action": "cek_poin"}
-            
+
             elif button_payload == "lihat_reward":
+                logger.info("Processing LIHAT_REWARD quick reply button")
                 await handle_lihat_reward_all_merchants(clean_phone)
                 return {"status": "processed", "action": "lihat_reward"}
-        
+
         # Handle list picker selections
         if list_id:
+            logger.info(f"List picker selection received: {list_id}")
             if list_id.startswith("REWARD:"):
                 reward_id = list_id.replace("REWARD:", "")
+                logger.info(f"Processing REWARD selection for reward_id: {reward_id}")
                 await handle_reward_selection(clean_phone, reward_id)
                 return {"status": "processed", "action": "reward_selection"}
-        
+
         # Handle text messages (fallback)
         if message_body:
             logger.info(f"Received text message from {clean_phone}: {message_body}")
             # You can add keyword-based handling here if needed
-        
+
+        logger.info("No actionable payload found in webhook request.")
         return {"status": "received", "message": "No action required"}
-        
+
     except Exception as e:
         logger.error(f"Webhook processing error: {str(e)}")
+        logger.error(traceback.format_exc())
         # Return 200 OK to prevent Twilio retries
         return {"status": "error", "message": str(e)}
 

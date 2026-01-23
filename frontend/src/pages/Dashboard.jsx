@@ -76,8 +76,8 @@ export default function Dashboard() {
   });
 
   const { data: rewards } = useQuery({
-    queryKey: ['rewards'],
-    queryFn: () => rewardsAPI.getAll().then(res => res.data),  // Get all rewards, filter in UI
+    queryKey: ['rewards', { is_active: true }],
+    queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
   });
 
   const businessName = user?.store_name || user?.full_name || 'My Business';
@@ -86,6 +86,16 @@ export default function Dashboard() {
   const storeAccessCode = accessCode || stores?.[0]?.access_code || null;
 
   // Stats for Performance View
+  // Calculate transactions today
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const transactionsToday = (transactions || []).filter(tx => {
+    if (!tx.created_at) return false;
+    const txDate = new Date(tx.created_at);
+    txDate.setHours(0, 0, 0, 0);
+    return txDate.getTime() === today.getTime();
+  }).length;
+
   const stats = [
     {
       name: 'Total Stores',
@@ -101,13 +111,13 @@ export default function Dashboard() {
     },
     {
       name: 'Transactions Today',
-      value: transactions?.length || 0,
+      value: transactionsToday,
       icon: Receipt,
       color: 'bg-purple-500',
     },
     {
       name: 'Active Rewards',
-      value: rewards?.filter(r => r.is_active).length || 0,
+      value: rewards?.length || 0,
       icon: Gift,
       color: 'bg-pink-500',
     },
