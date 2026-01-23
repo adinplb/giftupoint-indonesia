@@ -10,6 +10,7 @@ Endpoints (UTILITY messages only):
 """
 
 from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
+import traceback
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -431,61 +432,73 @@ async def handle_twilio_webhook(request: Request):
     - ListId: Item ID for list picker selections
     """
     try:
+        logger.info("--- Incoming WhatsApp webhook ---")
+        logger.info(f"Request headers: {dict(request.headers)}")
         # Parse form data from Twilio
         form_data = await request.form()
-        
+        logger.info(f"Raw form data: {form_data}")
+
         from_number = form_data.get("From", "")
         message_body = form_data.get("Body", "")
         button_payload = form_data.get("ButtonPayload", "")
         list_id = form_data.get("ListId", "")
-        
+
         # Clean phone number (remove whatsapp: prefix)
         if from_number.startswith("whatsapp:"):
             from_number = from_number.replace("whatsapp:", "")
-        
+
         # Remove + prefix if present
         clean_phone = from_number.lstrip("+")
-        
+
         logger.info(f"Webhook received - From: {clean_phone}, Button: {button_payload}, List: {list_id}, Body: {message_body}")
-        
+
         # Handle button payloads from carousels
         if button_payload:
+            logger.info(f"Button payload received: {button_payload}")
             # Transaction carousel buttons (with store_id)
             if button_payload.startswith("CHECK_REWARDS:"):
                 store_id = button_payload.replace("CHECK_REWARDS:", "")
+                logger.info(f"Processing CHECK_REWARDS for store_id: {store_id}")
                 await handle_check_rewards(clean_phone, store_id)
                 return {"status": "processed", "action": "check_rewards"}
-            
+
             elif button_payload.startswith("VIEW_HISTORY:"):
                 store_id = button_payload.replace("VIEW_HISTORY:", "")
+                logger.info(f"Processing VIEW_HISTORY for store_id: {store_id}")
                 await handle_view_history(clean_phone, store_id)
                 return {"status": "processed", "action": "view_history"}
-            
+
             # Handle Quick Reply buttons from templates
             elif button_payload == "cek_poin":
+                logger.info("Processing CEK_POIN quick reply button")
                 await handle_cek_poin_all_merchants(clean_phone)
                 return {"status": "processed", "action": "cek_poin"}
-            
+
             elif button_payload == "lihat_reward":
+                logger.info("Processing LIHAT_REWARD quick reply button")
                 await handle_lihat_reward_all_merchants(clean_phone)
                 return {"status": "processed", "action": "lihat_reward"}
-        
+
         # Handle list picker selections
         if list_id:
+            logger.info(f"List picker selection received: {list_id}")
             if list_id.startswith("REWARD:"):
                 reward_id = list_id.replace("REWARD:", "")
+                logger.info(f"Processing REWARD selection for reward_id: {reward_id}")
                 await handle_reward_selection(clean_phone, reward_id)
                 return {"status": "processed", "action": "reward_selection"}
-        
+
         # Handle text messages (fallback)
         if message_body:
             logger.info(f"Received text message from {clean_phone}: {message_body}")
             # You can add keyword-based handling here if needed
-        
+
+        logger.info("No actionable payload found in webhook request.")
         return {"status": "received", "message": "No action required"}
-        
+
     except Exception as e:
         logger.error(f"Webhook processing error: {str(e)}")
+        logger.error(traceback.format_exc())
         # Return 200 OK to prevent Twilio retries
         return {"status": "error", "message": str(e)}
 
