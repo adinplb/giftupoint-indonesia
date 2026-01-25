@@ -468,7 +468,6 @@ export default function CashierDashboard() {
 // POS Integration Modal Component
 function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const [spend, setSpend] = useState('');
-  const [isScanningNominal, setIsScanningNominal] = useState(false);
 
   const calculatePreviewPoints = (amount) => {
     if (!amount || isNaN(amount)) return 0;
@@ -478,15 +477,6 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
-
-  const handleScanReceipt = () => {
-    setIsScanningNominal(true);
-    setTimeout(() => {
-      const detectedNominal = Math.floor(Math.random() * 30 + 1) * 10000;
-      setSpend(detectedNominal.toString());
-      setIsScanningNominal(false);
-    }, 1500);
-  };
 
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -503,13 +493,6 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                 Nominal Struk
               </label>
-              <button
-                onClick={handleScanReceipt}
-                disabled={isScanningNominal}
-                className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-1 hover:underline disabled:opacity-50"
-              >
-                {isScanningNominal ? 'Memindai...' : 'Scan Struk'}
-              </button>
             </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">

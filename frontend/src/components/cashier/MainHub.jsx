@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileText, Camera } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 // Format phone number to 62XXXXXXXXXX format
 const formatPhoneNumber = (input) => {
@@ -23,7 +23,6 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   const [whatsapp, setWhatsapp] = useState(''); // Store WITHOUT 62 prefix
   const [transactionAmount, setTransactionAmount] = useState('');
   const [calculatedPoints, setCalculatedPoints] = useState(0);
-  const [isScanningNominal, setIsScanningNominal] = useState(false);
 
   useEffect(() => {
     const amount = Number(transactionAmount) || 0;
@@ -31,15 +30,6 @@ export default function MainHub({ onAddCustomer, pointRules }) {
     const totalPoints = Math.floor(amount / 10000);
     setCalculatedPoints(totalPoints);
   }, [transactionAmount]);
-
-  const handleScanNominal = () => {
-    setIsScanningNominal(true);
-    setTimeout(() => {
-      const detectedNominal = Math.floor(Math.random() * 20 + 1) * 10000;
-      setTransactionAmount(detectedNominal);
-      setIsScanningNominal(false);
-    }, 1500);
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -105,22 +95,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
 
         {/* Transaction Amount */}
         <div>
-          <div className="flex justify-between items-center mb-2">
-            <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Total Belanja (Rp) *</label>
-            <button
-              type="button"
-              onClick={handleScanNominal}
-              disabled={isScanningNominal}
-              className="flex items-center gap-2 text-xs font-black text-slate-900 bg-brand-teal px-4 py-2 rounded-xl border-2 border-slate-900 shadow-[4px_4px_0_#1e1e1e] hover:shadow-[2px_2px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-50"
-            >
-              {isScanningNominal ? (
-                <div className="h-3 w-3 border-2 border-slate-900 border-t-transparent rounded-full animate-spin"></div>
-              ) : (
-                <Camera className="w-3 h-3" />
-              )}
-              Scan Receipt
-            </button>
-          </div>
+          <label className="font-black text-xs text-slate-400 uppercase tracking-widest mb-2 block">Total Belanja (Rp) *</label>
           <input
             type="text"
             value={transactionAmount ? new Intl.NumberFormat('id-ID').format(Number(transactionAmount)) : ''}
