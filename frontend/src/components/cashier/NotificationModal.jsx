@@ -1,40 +1,70 @@
-import { useState } from 'react';
-import { whatsappAPI } from '../../services/api';
+import { useState, useEffect } from 'react';
+import { whatsappAPI, rewardsAPI } from '../../services/api';
 import useAuthStore from '../../stores/authStore';
 import { useToast } from '../Toast';
 
+// Helper to get the currently active reward (first found)
+const getActiveReward = (rewards) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return rewards.find(r => {
+    if (r.is_active === false) return false;
+    const start = r.valid_from ? new Date(r.valid_from) : null;
+    const end = r.valid_until ? new Date(r.valid_until) : null;
+    if (start && now < start) return false;
+    if (end && now > end) return false;
+    return true;
+  });
+};
+
 export default function NotificationModal({ customer, onClose }) {
   const { user } = useAuthStore();
-  const [promoMessage, setPromoMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [rewards, setRewards] = useState([]);
+  const [loadingRewards, setLoadingRewards] = useState(true);
   const toast = useToast();
 
   if (!customer) return null;
 
-  const handleSendPromo = async (e) => {
-    e.preventDefault();
+  // Fetch rewards on mount
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        setLoadingRewards(true);
+        const response = await rewardsAPI.getAll({ store_id: user?.store_id });
+        setRewards(response.data || []);
+      } catch (error) {
+        console.error('Failed to fetch rewards:', error);
+        setRewards([]);
+      } finally {
+        setLoadingRewards(false);
+      }
+    };
+    fetchRewards();
+  }, [user?.store_id]);
 
-    if (!promoMessage.trim()) {
-      toast.warning('Silakan tulis pesan promo terlebih dahulu.');
+  const activeReward = getActiveReward(rewards);
+
+  const handleSendPromo = async () => {
+    if (!activeReward) {
+      toast.warning('Tidak ada reward aktif untuk dikirim.');
       return;
     }
 
     setSending(true);
 
     try {
-      await whatsappAPI.sendPromo({
-        customer_phone: customer.whatsapp,
-        customer_name: customer.name,
-        business_name: user?.store_name || 'GiftuPoint',
-        promo_message: promoMessage,
+      await whatsappAPI.broadcastRewards({
+        customer_id: customer.id,
+        reward_id: activeReward.id,
+        store_id: user?.store_id,
       });
 
-      toast.success(`Promo berhasil dikirim ke ${customer.name} via WhatsApp!`);
-      setPromoMessage('');
+      toast.success(`Promo "${activeReward.name}" berhasil dikirim ke ${customer.name} via WhatsApp!`);
       onClose();
     } catch (error) {
       console.error('Failed to send promo:', error);
-      toast.error('Gagal mengirim promo. Coba lagi nanti.');
+      toast.error(error.response?.data?.detail || 'Gagal mengirim promo. Coba lagi nanti.');
     } finally {
       setSending(false);
     }
@@ -47,9 +77,9 @@ export default function NotificationModal({ customer, onClose }) {
         <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-t-2xl text-white">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-black">📱 Send WhatsApp Promo</h3>
+              <h3 className="text-2xl font-black">📱 Kirim Promo WhatsApp</h3>
               <p className="text-sm text-blue-100 mt-1">
-                Kirim promo spesial ke pelanggan via WhatsApp
+                Kirim promo reward aktif ke pelanggan via WhatsApp
               </p>
             </div>
             <button
@@ -84,81 +114,60 @@ export default function NotificationModal({ customer, onClose }) {
           </div>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSendPromo} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-black text-slate-700 mb-2">
-              Promo Message
-            </label>
-            <textarea
-              value={promoMessage}
-              onChange={(e) => setPromoMessage(e.target.value)}
-              placeholder="Contoh: Dapatkan diskon 50% untuk pembelian kedua Anda hari ini! Tunjukkan pesan ini ke kasir."
-              className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all resize-none font-medium text-slate-800 placeholder:text-slate-400"
-              rows={5}
-              disabled={sending}
-            />
-            <p className="text-xs text-slate-500 mt-2">
-              💡 Tip: Jelaskan promo dengan jelas dan tambahkan batas waktu untuk menciptakan urgensi
-            </p>
-          </div>
-
-          {/* Preview */}
-          {promoMessage && (
-            <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl p-4">
-              <p className="text-xs font-black text-slate-400 uppercase mb-2">Message Preview</p>
-              <div className="bg-white rounded-lg p-3 shadow-sm border border-slate-100">
-                <p className="text-xs text-slate-500 mb-1">📱 Via WhatsApp ke {customer.name}:</p>
-                <div className="text-sm text-slate-700 whitespace-pre-wrap font-medium">
-                  🎉 <strong>Promo Spesial untuk Anda!</strong>
-                  {'\n\n'}
-                  Halo {customer.name},
-                  {'\n\n'}
-                  {promoMessage}
-                  {'\n\n'}
-                  Jangan lewatkan kesempatan ini!
-                  {'\n\n'}
-                  ---
-                  {'\n'}
-                  <em>{user?.store_name || 'GiftuPoint'}</em>
-                  {'\n'}
-                  <em>Powered by GiftuPoint</em>
-                </div>
-              </div>
+        {/* Reward Info */}
+        <div className="p-6">
+          {loadingRewards ? (
+            <div className="text-center py-8">
+              <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+              <p className="text-sm text-slate-500 mt-3">Memuat reward aktif...</p>
+            </div>
+          ) : activeReward ? (
+            <div className="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-5">
+              <p className="text-xs font-black text-emerald-600 uppercase mb-2">🎁 Reward Aktif</p>
+              <p className="text-xl font-black text-slate-800">{activeReward.name}</p>
+              <p className="text-sm text-slate-600 mt-1">{activeReward.points_required} poin</p>
+              {activeReward.description && (
+                <p className="text-sm text-slate-500 mt-2">{activeReward.description}</p>
+              )}
+            </div>
+          ) : (
+            <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl p-5 text-center">
+              <p className="text-sm font-bold text-slate-500">⚠️ Tidak ada reward aktif saat ini</p>
+              <p className="text-xs text-slate-400 mt-1">Buat reward terlebih dahulu di menu Reward & Promo</p>
             </div>
           )}
+        </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 px-6 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition-colors"
-              disabled={sending}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              disabled={sending || !promoMessage.trim()}
-            >
-              {sending ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
-                  </svg>
-                  Send Promo
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        {/* Action Buttons */}
+        <div className="p-6 border-t border-slate-100 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 px-6 py-3 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 transition-colors"
+            disabled={sending}
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleSendPromo}
+            className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl font-bold hover:from-blue-600 hover:to-blue-700 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            disabled={sending || loadingRewards || !activeReward}
+          >
+            {sending ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                Mengirim...
+              </>
+            ) : (
+              <>
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                </svg>
+                Kirim Promo
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <style>{`

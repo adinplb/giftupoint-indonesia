@@ -1,21 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Users, Search, Plus, Gift, ChevronLeft, ChevronRight } from 'lucide-react';
-import { customersAPI, rewardsAPI, whatsappAPI } from '../services/api';
+import { Users, Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { customersAPI } from '../services/api';
 
 const ITEMS_PER_PAGE = 10;
-// Helper to get the currently active reward (first found)
-const getActiveReward = (rewards) => {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return rewards.find(r => {
-    if (r.is_active === false) return false;
-    const start = r.valid_from ? new Date(r.valid_from) : null;
-    const end = r.valid_until ? new Date(r.valid_until) : null;
-    if (start && now < start) return false;
-    if (end && now > end) return false;
-    return true;
-  });
-};
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
 
@@ -205,43 +192,6 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
 }
 
 export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true }) {
-  const toast = useToast();
-  const [rewards, setRewards] = useState([]);
-  const [loadingRewards, setLoadingRewards] = useState(true);
-
-  // Fetch rewards on mount
-  useEffect(() => {
-    const fetchRewards = async () => {
-      try {
-        setLoadingRewards(true);
-        const response = await rewardsAPI.getAll({ store_id: stores?.[0]?.id || stores?.[0]?.store_id });
-        setRewards(response.data || []);
-      } catch (error) {
-        setRewards([]);
-      } finally {
-        setLoadingRewards(false);
-      }
-    };
-    fetchRewards();
-  }, [stores]);
-
-  // Mutation for sending promo
-  const sendPromoMutation = useMutation({
-    mutationFn: async ({ customer, reward }) => {
-      // Call WhatsApp API to send promo
-      return whatsappAPI.broadcastRewards({
-        customer_id: customer.id,
-        reward_id: reward.id,
-        store_id: stores?.[0]?.id || stores?.[0]?.store_id,
-      });
-    },
-    onSuccess: () => {
-      toast.success('Promo berhasil dikirim ke pelanggan!');
-    },
-    onError: (error) => {
-      toast.error(error.response?.data?.detail || 'Gagal mengirim promo');
-    },
-  });
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -453,7 +403,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                     </div>
 
                     {/* Stats Row */}
-                    <div className="flex items-center gap-4 mb-3">
+                    <div className="flex items-center gap-4">
                       <div className="flex-1 bg-brand-purple/10 rounded-xl p-3 text-center">
                         <p className="text-xs font-semibold text-brand-purple mb-1">Points</p>
                         <p className="text-lg font-black text-brand-purple">{customer.total_points || 0}</p>
@@ -471,23 +421,6 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                         </p>
                       </div>
                     </div>
-
-                    {/* Action Button */}
-                    <button
-                      className="w-full py-2.5 bg-white border-2 border-brand-purple text-brand-purple rounded-xl text-xs font-bold hover:bg-brand-purple hover:text-white transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                      disabled={loadingRewards || sendPromoMutation.isPending}
-                      onClick={async () => {
-                        const activeReward = getActiveReward(rewards);
-                        if (!activeReward) {
-                          toast.warning('Tidak ada reward aktif untuk dikirim.');
-                          return;
-                        }
-                        sendPromoMutation.mutate({ customer, reward: activeReward });
-                      }}
-                    >
-                      <Gift className="w-4 h-4" />
-                      {sendPromoMutation.isPending ? 'Mengirim...' : 'Kirim Promo'}
-                    </button>
                   </div>
                 );
               })}
@@ -506,7 +439,6 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                   <th className="px-6 py-4 text-[11px] font-black uppercase tracking-wider">
                     Kunjungan
                   </th>
-                  <th className="px-6 py-4 text-right"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -551,23 +483,6 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                       <p className="text-[10px] text-slate-400 mt-0.5">
                         {customer.total_visits} Kunjungan
                       </p>
-                    </td>
-                    <td className="px-6 py-5 text-right">
-                      <button
-                        className="opacity-0 group-hover:opacity-100 transition-all px-4 py-2 bg-white border border-emerald-500 text-emerald-600 rounded-xl text-xs font-bold hover:bg-emerald-600 hover:text-white shadow-sm flex items-center gap-2 disabled:opacity-50"
-                        disabled={loadingRewards || sendPromoMutation.isPending}
-                        onClick={async () => {
-                          const activeReward = getActiveReward(rewards);
-                          if (!activeReward) {
-                            toast.warning('Tidak ada reward aktif untuk dikirim.');
-                            return;
-                          }
-                          sendPromoMutation.mutate({ customer, reward: activeReward });
-                        }}
-                      >
-                        <Gift className="w-4 h-4" />
-                        {sendPromoMutation.isPending ? 'Mengirim...' : 'Kirim Promo'}
-                      </button>
                     </td>
                   </tr>
                   );

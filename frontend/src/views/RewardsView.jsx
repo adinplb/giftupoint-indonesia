@@ -279,7 +279,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-teal-400/20 blur-2xl"></div>
         <div className="relative flex justify-between items-center">
           <div>
-            <h2 className="text-2xl font-black tracking-tight">Reward & Loyalty</h2>
+            <h2 className="text-2xl font-black tracking-tight">Reward & Promo</h2>
             <p className="text-emerald-100 mt-1">Kelola katalog hadiah dan program loyalitas</p>
           </div>
           <Gift className="w-12 h-12 text-white/30" />
