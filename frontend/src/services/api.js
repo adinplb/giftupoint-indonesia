@@ -128,7 +128,7 @@ export const redemptionsAPI = {
   getAll: (params) => api.get('/rewards/redemptions', { params }),
   getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
-  validate: (redemptionId, data) => api.post(`/rewards/redemptions/${redemptionId}/validate`, data),
+  validate: (data) => api.post('/rewards/redemptions/validate', data),
   getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };

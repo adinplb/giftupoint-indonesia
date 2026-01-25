@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight, ChevronLeft, ChevronRight, Clock, CheckCircle, Users } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 8;
-import { rewardsAPI, whatsappAPI } from '../services/api';
+import { rewardsAPI } from '../services/api';
 import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
@@ -147,7 +147,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
     },
   });
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!rewardForm.name || !rewardForm.points_required) {
       toast.warning('Nama dan Poin Dibutuhkan harus diisi.');
@@ -177,18 +177,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
 
     // Create mode
     createMutation.mutate(data);
-
-    // Trigger WhatsApp broadcast
-    if (storeId) {
-      try {
-        await whatsappAPI.broadcastRewards({
-          store_id: storeId,
-          business_name: storeName,
-        });
-      } catch (error) {
-        console.error('❌ Failed to send WhatsApp broadcast:', error);
-      }
-    }
   };
 
   const handleDelete = (rewardId) => {

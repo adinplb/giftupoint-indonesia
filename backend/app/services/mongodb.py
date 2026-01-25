@@ -863,6 +863,90 @@ class MongoDB:
         )
         return result.modified_count > 0
     
+    async def validate_redemption_code(self, redemption_code: str, store_id: str) -> Optional[Dict]:
+        """
+        Validate a redemption code for a specific store.
+        Returns the redemption if valid and pending/approved, None otherwise.
+        """
+        # Find redemption with matching code and store, with valid status
+        doc = await self.db.redemptions.find_one({
+            'redemption_code': redemption_code,
+            'store_id': store_id,
+            'status': {'$in': ['pending', 'approved']}  # Not completed or rejected
+        })
+        return self._serialize_doc(doc) if doc else None
+    
+    async def complete_redemption(self, redemption_id: str, cashier_id: str) -> bool:
+        """Mark a redemption as completed by cashier"""
+        result = await self.db.redemptions.update_one(
+            {'redemption_id': redemption_id},
+            {
+                '$set': {
+                    'status': 'completed',
+                    'redeemed_by': cashier_id,
+                    'redeemed_at': datetime.utcnow(),
+                    'updated_at': datetime.utcnow()
+                }
+            }
+        )
+        return result.modified_count > 0
+    
+    async def create_pending_redemption(self, customer_id: str, reward_id: str, store_id: str) -> Optional[Dict]:
+        """
+        Create a pending redemption (customer-initiated via WhatsApp).
+        Points are deducted immediately but redemption must be validated by cashier.
+        """
+        # Get customer and check points
+        customer = await self.get("customers", customer_id)
+        if not customer:
+            return None
+        
+        # Get reward
+        reward = await self.get("rewards", reward_id)
+        if not reward:
+            return None
+        
+        points_required = reward.get("points_required", 0)
+        
+        # Check membership points for this store
+        memberships = customer.get("memberships", [])
+        membership = next((m for m in memberships if m.get("store_id") == store_id), None)
+        
+        if membership:
+            available_points = membership.get("total_points", 0)
+        else:
+            available_points = customer.get("total_points", 0)
+        
+        if available_points < points_required:
+            return None  # Insufficient points
+        
+        # Create pending redemption
+        redemption_data = {
+            'redemption_id': self._generate_id('rdm_'),
+            'redemption_code': self._generate_redemption_code(),
+            'customer_id': customer_id,
+            'customer_name': customer.get("full_name", ""),
+            'reward_id': reward_id,
+            'reward_name': reward.get("name", ""),
+            'points_used': points_required,
+            'store_id': store_id,
+            'status': 'pending',
+            'created_at': datetime.utcnow(),
+            'updated_at': datetime.utcnow()
+        }
+        
+        result = await self.db.redemptions.insert_one(redemption_data)
+        redemption_data['_id'] = str(result.inserted_id)
+        redemption_data['id'] = redemption_data['redemption_id']
+        
+        # Deduct points immediately
+        if membership:
+            await self.update_membership_points(customer_id, store_id, -points_required)
+        else:
+            await self.update_customer_points(customer_id, -points_required)
+        
+        return redemption_data
+    
     # ==================== POINT RULES ====================
     
     async def create_point_rule(self, rule_data: Dict) -> Dict:
@@ -1341,6 +1425,43 @@ class MongoDB:
         )
         
         return result.modified_count
+    
+    # ==================== TEMP SESSIONS ====================
+    
+    async def store_temp_rewards_session(self, phone_number: str, rewards: List[Dict]) -> bool:
+        """Store temporary rewards session for WhatsApp redemption flow"""
+        await self.db.temp_sessions.update_one(
+            {'phone_number': phone_number, 'type': 'rewards'},
+            {
+                '$set': {
+                    'phone_number': phone_number,
+                    'type': 'rewards',
+                    'rewards': rewards,
+                    'created_at': datetime.utcnow(),
+                    'expires_at': datetime.utcnow().replace(hour=datetime.utcnow().hour + 1)  # 1 hour expiry
+                }
+            },
+            upsert=True
+        )
+        return True
+    
+    async def get_temp_rewards_session(self, phone_number: str) -> Optional[List[Dict]]:
+        """Get temporary rewards session for a phone number"""
+        session = await self.db.temp_sessions.find_one({
+            'phone_number': phone_number,
+            'type': 'rewards'
+        })
+        if session and session.get('rewards'):
+            return session['rewards']
+        return None
+    
+    async def clear_temp_rewards_session(self, phone_number: str) -> bool:
+        """Clear temporary rewards session"""
+        result = await self.db.temp_sessions.delete_one({
+            'phone_number': phone_number,
+            'type': 'rewards'
+        })
+        return result.deleted_count > 0
 
 
 # Create singleton instance

@@ -487,11 +487,45 @@ async def handle_twilio_webhook(request: Request):
                 logger.info(f"Processing REWARD selection for reward_id: {reward_id}")
                 await handle_reward_selection(clean_phone, reward_id)
                 return {"status": "processed", "action": "reward_selection"}
+            
+            elif list_id.startswith("REDEEM:"):
+                # Format: REDEEM:reward_id:store_id
+                parts = list_id.replace("REDEEM:", "").split(":")
+                if len(parts) == 2:
+                    reward_id, store_id = parts
+                    logger.info(f"Processing REDEEM for reward_id: {reward_id}, store_id: {store_id}")
+                    await handle_redeem_reward(clean_phone, reward_id, store_id)
+                    return {"status": "processed", "action": "redeem_reward"}
 
-        # Handle text messages (fallback)
+        # Handle text messages
         if message_body:
+            message_body = message_body.strip()
             logger.info(f"Received text message from {clean_phone}: {message_body}")
-            # You can add keyword-based handling here if needed
+            
+            # Check if it's a number reply for reward redemption
+            if message_body.isdigit():
+                reward_number = int(message_body)
+                # Check if customer has a pending rewards session
+                rewards_session = await db.get_temp_rewards_session(clean_phone)
+                if rewards_session:
+                    # Find the reward by number
+                    selected_reward = next((r for r in rewards_session if r.get("number") == reward_number), None)
+                    if selected_reward:
+                        logger.info(f"Processing reward selection #{reward_number} for {clean_phone}")
+                        await handle_redeem_reward(
+                            clean_phone, 
+                            selected_reward["reward_id"], 
+                            selected_reward["store_id"]
+                        )
+                        # Clear the session after use
+                        await db.clear_temp_rewards_session(clean_phone)
+                        return {"status": "processed", "action": "redeem_from_number"}
+                    else:
+                        await whatsapp_service.send_text_message(
+                            to=clean_phone,
+                            message=f"Nomor {reward_number} tidak valid. Silakan pilih nomor reward yang tersedia."
+                        )
+                        return {"status": "processed", "action": "invalid_reward_number"}
 
         logger.info("No actionable payload found in webhook request.")
         return {"status": "received", "message": "No action required"}
@@ -601,10 +635,12 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             )
             return
         
-        # Build rewards summary for all merchants
-        lines = [f"*Reward Tersedia*\n\nHalo {customer_name},\n\nBerikut reward yang bisa Anda tukarkan:\n"]
+        # Build rewards summary for all merchants with redeemable rewards
+        lines = [f"🎁 *Reward Tersedia*\n\nHalo {customer_name},\n"]
         
         total_rewards = 0
+        redeemable_rewards = []  # Track rewards that can be redeemed
+        
         for m in memberships:
             store_id = m.get("store_id")
             store = await db.get("stores", store_id)
@@ -615,29 +651,42 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             rewards = await db.get_rewards_by_store(store_id, active_only=True)
             
             if rewards:
-                lines.append(f"\n*{store_name}* ({customer_points} poin)")
+                lines.append(f"\n📍 *{store_name}*")
+                lines.append(f"💰 Poin Anda: {customer_points}")
                 lines.append("-" * 20)
                 
                 for r in rewards[:5]:  # Max 5 rewards per merchant
+                    reward_id = r.get("reward_id") or r.get("id")
                     reward_name = r.get("name", "Reward")
                     points_required = r.get("points_required", 0)
                     
                     # Check if customer can afford
                     if customer_points >= points_required:
-                        status = "[Bisa Ditukar]"
+                        total_rewards += 1
+                        redeemable_rewards.append({
+                            "number": total_rewards,
+                            "reward_id": reward_id,
+                            "store_id": store_id,
+                            "name": reward_name,
+                            "points": points_required
+                        })
+                        lines.append(f"{total_rewards}. ✅ {reward_name} - {points_required} poin")
                     else:
                         needed = points_required - customer_points
-                        status = f"[Butuh {needed} poin lagi]"
-                    
-                    lines.append(f"- {reward_name}: {points_required} poin {status}")
-                    total_rewards += 1
+                        lines.append(f"   ❌ {reward_name} - {points_required} poin (butuh {needed} lagi)")
         
         if total_rewards == 0:
-            lines.append("\nBelum ada reward tersedia saat ini.")
-            lines.append("Nantikan promo menarik dari merchant!")
+            lines.append("\n⚠️ Belum ada reward yang bisa Anda tukarkan saat ini.")
+            lines.append("Kumpulkan lebih banyak poin untuk mendapat reward!")
         else:
-            lines.append(f"\n---\nTotal: {total_rewards} reward tersedia")
-            lines.append("\nUntuk menukar reward, datang ke merchant dan sampaikan ke kasir.")
+            lines.append(f"\n━━━━━━━━━━━━━━━━")
+            lines.append(f"✅ {total_rewards} reward bisa ditukar")
+            lines.append(f"\n📱 *Cara Tukar via WhatsApp:*")
+            lines.append(f"Balas dengan nomor reward (contoh: *1*)")
+            lines.append(f"untuk mendapat kode penukaran.")
+            
+            # Store redeemable rewards in a session-like manner
+            # We'll use the message body to detect number replies
         
         lines.append("\n_Powered by GiftuPoint_")
         
@@ -647,6 +696,10 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             to=phone_number,
             message=message
         )
+        
+        # Store redeemable rewards temporarily for this customer
+        if redeemable_rewards:
+            await db.store_temp_rewards_session(phone_number, redeemable_rewards)
         
         logger.info(f"Sent all-merchant rewards summary to {phone_number}: {total_rewards} rewards")
         
@@ -830,4 +883,104 @@ _Powered by GiftuPoint_"""
         await whatsapp_service.send_text_message(
             to=phone_number,
             message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+        )
+
+async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str):
+    """
+    Handle customer-initiated reward redemption via WhatsApp.
+    Creates a pending redemption and sends the redemption code to customer.
+    """
+    try:
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        if not customer:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, data pelanggan tidak ditemukan. Silakan daftar di merchant terlebih dahulu."
+            )
+            return
+        
+        customer_id = customer.get("customer_id") or customer.get("id")
+        customer_name = customer.get("full_name", "Pelanggan")
+        
+        # Get reward details
+        reward = await db.get("rewards", reward_id)
+        if not reward:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, reward tidak ditemukan."
+            )
+            return
+        
+        reward_name = reward.get("name", "Reward")
+        points_required = reward.get("points_required", 0)
+        
+        # Check if reward is active
+        if not reward.get("is_active", False):
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, reward ini sudah tidak tersedia."
+            )
+            return
+        
+        # Get store info
+        store = await db.get("stores", store_id)
+        store_name = store.get("name", "Toko") if store else "Toko"
+        
+        # Create pending redemption (this also deducts points)
+        redemption = await db.create_pending_redemption(customer_id, reward_id, store_id)
+        
+        if not redemption:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message=f"Maaf, poin Anda tidak mencukupi untuk menukar {reward_name}. Dibutuhkan {points_required} poin."
+            )
+            return
+        
+        redemption_code = redemption.get("redemption_code", "")
+        
+        # Get updated customer points
+        updated_customer = await db.get("customers", customer_id)
+        memberships = updated_customer.get("memberships", [])
+        membership = next((m for m in memberships if m.get("store_id") == store_id), None)
+        remaining_points = membership.get("total_points", 0) if membership else updated_customer.get("total_points", 0)
+        
+        # Send redemption code to customer
+        message = f"""🎉 *KODE PENUKARAN REWARD*
+
+Halo {customer_name},
+
+Penukaran reward berhasil dibuat!
+
+🎁 Reward: {reward_name}
+💰 Poin Terpakai: {points_required}
+📍 Toko: {store_name}
+
+━━━━━━━━━━━━━━━━
+🔑 KODE ANDA: *{redemption_code}*
+━━━━━━━━━━━━━━━━
+
+📌 Cara Klaim:
+1. Datang ke {store_name}
+2. Tunjukkan kode ini ke kasir
+3. Kasir akan memvalidasi kode Anda
+4. Terima reward Anda! 🎁
+
+⚠️ Kode berlaku 24 jam
+💳 Sisa Poin: {remaining_points}
+
+_Powered by GiftuPoint_"""
+
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message=message
+        )
+        
+        logger.info(f"Created pending redemption {redemption_code} for {customer_name} at {store_name}")
+        
+    except Exception as e:
+        logger.error(f"Error handling REDEEM: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan saat memproses penukaran. Silakan coba lagi nanti."
         )

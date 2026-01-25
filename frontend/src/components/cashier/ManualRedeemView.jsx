@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter, Gift } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -129,9 +129,18 @@ export default function ManualRedeemView({
   return (
     <div className="max-w-7xl mx-auto animate-in fade-in duration-500">
       {/* Header */}
-      <div className="mb-8">
-        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Member List</h2>
-        <p className="text-slate-500 text-sm mt-1 font-bold">Kelola dan lihat semua member terdaftar</p>
+      <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Member List</h2>
+          <p className="text-slate-500 text-sm mt-1 font-bold">Kelola dan lihat semua member terdaftar</p>
+        </div>
+        <button
+          onClick={() => onOpenRedeemModal()}
+          className="flex items-center gap-3 px-6 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-lg shadow-emerald-200 hover:shadow-xl hover:scale-[1.02] active:scale-95 transition-all border-4 border-slate-900"
+        >
+          <Gift className="w-5 h-5" />
+          Validasi Kode Penukaran
+        </button>
       </div>
 
       {/* Summary Boxes */}
@@ -343,13 +352,6 @@ export default function ManualRedeemView({
                           >
                             <Plus className="w-5 h-5" />
                           </button>
-                          <button
-                            onClick={() => onOpenRedeemModal(customer)}
-                            className="p-2.5 bg-brand-purple text-white rounded-lg hover:bg-brand-purple/90 transition-all shadow-sm"
-                            title="Tukar Poin"
-                          >
-                            <Check className="w-5 h-5" />
-                          </button>
                           <ActionDropdown
                             customer={customer}
                             onEdit={onOpenEditModal}
@@ -484,13 +486,6 @@ export default function ManualRedeemView({
                   >
                     <Plus className="w-4 h-4" />
                     Add Points
-                  </button>
-                  <button
-                    onClick={() => onOpenRedeemModal(customer)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-brand-purple text-white rounded-xl hover:bg-brand-purple/90 transition-all shadow-sm font-semibold"
-                  >
-                    <Check className="w-4 h-4" />
-                    Redeem
                   </button>
                   <ActionDropdown
                     customer={customer}
