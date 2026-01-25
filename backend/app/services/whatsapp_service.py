@@ -288,8 +288,7 @@ class WhatsAppService:
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            if initial_points > 0:
-                message_body = f"""🎉 *SELAMAT DATANG!*
+            message_body = f"""🎉 *SELAMAT DATANG!*
 
 Halo *{customer_name}* 👋
 
@@ -302,18 +301,6 @@ Selamat bergabung sebagai member *{store_name}*!
 💰 *TOTAL POIN: {initial_points}*
 ━━━━━━━━━━━━━━━━━━
 
-🛍️ _Setiap transaksi Rp 10.000 = 1 poin_
-🎁 _Tukarkan poin dengan reward menarik!_
-
-_Powered by GiftuPoint_ ✨"""
-            else:
-                message_body = f"""🎉 *SELAMAT DATANG!*
-
-Halo *{customer_name}* 👋
-
-Selamat bergabung sebagai member *{store_name}*!
-
-━━━━━━━━━━━━━━━━━━
 🛍️ _Setiap transaksi Rp 10.000 = 1 poin_
 🎁 _Tukarkan poin dengan reward menarik!_
 
