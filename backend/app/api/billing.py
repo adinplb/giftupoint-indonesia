@@ -27,56 +27,71 @@ async def get_owner_invoice(
     Get monthly invoice for owner dashboard
     Shows all transactions and 5% fee due
     """
-    # Default to current month if not specified
-    now = datetime.utcnow()
-    target_month = month or now.month
-    target_year = year or now.year
-    
-    owner_id = current_user["user_id"]
-    
-    # Get all transactions for this owner in the specified month
-    transactions = await db.get_owner_transactions_by_month(
-        owner_id=owner_id,
-        month=target_month,
-        year=target_year
-    )
-    
-    # Calculate totals
-    total_transactions = len(transactions)
-    total_transaction_amount = sum(t.get("transaction_amount", 0) for t in transactions)
-    total_fee_amount = int(total_transaction_amount * 0.05)  # 5% fee
-    
-    # Get or create invoice
-    invoice = await db.get_or_create_invoice(
-        owner_id=owner_id,
-        month=target_month,
-        year=target_year,
-        total_transactions=total_transactions,
-        total_transaction_amount=total_transaction_amount,
-        total_fee_amount=total_fee_amount
-    )
-    
-    # Check and update overdue status if applicable
-    invoice = await db.check_and_update_overdue_status(invoice)
-    
-    # Create transaction fees breakdown
-    transactions_breakdown = []
-    for t in transactions:
-        fee = TransactionFee(
-            transaction_id=t["id"],
-            transaction_amount=t["transaction_amount"],
-            fee_percentage=5.0,
-            fee_amount=int(t["transaction_amount"] * 0.05),
+    try:
+        # Default to current month if not specified
+        now = datetime.utcnow()
+        target_month = month or now.month
+        target_year = year or now.year
+        
+        owner_id = current_user["user_id"]
+        logger.info(f"Fetching invoice for owner {owner_id}, month={target_month}, year={target_year}")
+        
+        # Get all transactions for this owner in the specified month
+        transactions = await db.get_owner_transactions_by_month(
             owner_id=owner_id,
-            store_id=t["store_id"],
-            created_at=t["created_at"]
+            month=target_month,
+            year=target_year
         )
-        transactions_breakdown.append(fee)
-    
-    return MonthlyInvoiceResponse(
-        invoice=invoice,
-        transactions_breakdown=transactions_breakdown
-    )
+        
+        # Calculate totals
+        total_transactions = len(transactions)
+        total_transaction_amount = sum(t.get("transaction_amount", 0) for t in transactions)
+        total_fee_amount = int(total_transaction_amount * 0.05)  # 5% fee
+        
+        logger.info(f"Found {total_transactions} transactions, total amount={total_transaction_amount}")
+        
+        # Get or create invoice
+        invoice = await db.get_or_create_invoice(
+            owner_id=owner_id,
+            month=target_month,
+            year=target_year,
+            total_transactions=total_transactions,
+            total_transaction_amount=total_transaction_amount,
+            total_fee_amount=total_fee_amount
+        )
+        
+        logger.info(f"Invoice retrieved: {invoice.get('invoice_id')}, status={invoice.get('invoice_status')}")
+        
+        # Check and update overdue status if applicable
+        invoice = await db.check_and_update_overdue_status(invoice)
+        
+        # Create transaction fees breakdown
+        transactions_breakdown = []
+        for t in transactions:
+            fee = TransactionFee(
+                transaction_id=t["id"],
+                transaction_amount=t["transaction_amount"],
+                fee_percentage=5.0,
+                fee_amount=int(t["transaction_amount"] * 0.05),
+                owner_id=owner_id,
+                store_id=t["store_id"],
+                created_at=t["created_at"]
+            )
+            transactions_breakdown.append(fee)
+        
+        # Convert invoice dict to MonthlyInvoice model
+        invoice_model = MonthlyInvoice(**invoice)
+        
+        return MonthlyInvoiceResponse(
+            invoice=invoice_model,
+            transactions_breakdown=transactions_breakdown
+        )
+    except Exception as e:
+        logger.error(f"Error fetching invoice: {str(e)}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error fetching invoice: {str(e)}"
+        )
 
 
 @router.get("/owner/transactions", response_model=List[dict])

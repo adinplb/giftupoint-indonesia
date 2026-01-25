@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Gift, TrendingUp, Calendar, Trash2, Pencil, X, ToggleLeft, ToggleRight, ChevronLeft, ChevronRight, Clock, CheckCircle, Users } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 8;
-import { rewardsAPI, whatsappAPI } from '../services/api';
+import { rewardsAPI } from '../services/api';
 import { useMutation } from '@tanstack/react-query';
 import useAuthStore from '../stores/authStore';
 import { useToast } from '../components/Toast';
@@ -81,7 +81,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
         const response = await rewardsAPI.getAll();
         setRewardsList(response.data || []);
       } catch (error) {
-        console.error('Error fetching rewards:', error);
         setRewardsList([]);
       } finally {
         setIsLoadingRewards(false);
@@ -147,7 +146,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
     },
   });
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!rewardForm.name || !rewardForm.points_required) {
       toast.warning('Nama dan Poin Dibutuhkan harus diisi.');
@@ -177,18 +176,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
 
     // Create mode
     createMutation.mutate(data);
-
-    // Trigger WhatsApp broadcast
-    if (storeId) {
-      try {
-        await whatsappAPI.broadcastRewards({
-          store_id: storeId,
-          business_name: storeName,
-        });
-      } catch (error) {
-        console.error('❌ Failed to send WhatsApp broadcast:', error);
-      }
-    }
   };
 
   const handleDelete = (rewardId) => {
@@ -229,7 +216,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
       ));
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
-      console.error('Failed to toggle reward:', error);
       toast.error(error.response?.data?.detail || 'Gagal mengubah status reward');
     }
   };
@@ -293,7 +279,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">Aktif</p>
+              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">ACTIVE</p>
               <p className="text-4xl font-black mt-1">{activeRewardsCount}</p>
               <p className="text-emerald-100 text-xs mt-2 font-medium">Dapat ditukar pelanggan</p>
             </div>
@@ -308,7 +294,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">Berakhir</p>
+              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">EXPIRED</p>
               <p className="text-4xl font-black mt-1">{expiredRewardsCount}</p>
               <p className="text-slate-300 text-xs mt-2 font-medium">Sudah tidak berlaku</p>
             </div>

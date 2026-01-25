@@ -3,19 +3,48 @@ WhatsApp Service using Twilio API
 Handles sending utility messages for GiftuPoint multi-tenant loyalty system
 
 Templates (all UTILITY category):
-1. giftupoint_notification - Transaction/Welcome with Quick Reply buttons
-2. giftupoint_redemption - Redemption confirmation with Quick Reply buttons
-3. giftupoint_promo - Point rules/promo broadcast (text only)
+1. giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons (PRIMARY)
+2. giftupoint_notification - Legacy transaction notification (FALLBACK)
+3. giftupoint_redemption - Redemption confirmation with Quick Reply buttons
+4. giftupoint_promo - Point rules/promo broadcast (text only)
 """
 
 import os
-from typing import List, Dict
+import asyncio
+from typing import List, Dict, Optional
+from datetime import datetime
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioRestException
+from twilio.request_validator import RequestValidator
+from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 import logging
 import json
 
 logger = logging.getLogger(__name__)
+
+
+class PhoneNumberValidationError(ValueError):
+    """Raised when phone number validation fails"""
+    pass
+
+
+class MessageLogEntry:
+    """Represents a WhatsApp message log entry"""
+    def __init__(self, message_sid: str, to: str, message_type: str, status: str = "sent"):
+        self.message_sid = message_sid
+        self.to = to
+        self.message_type = message_type
+        self.status = status
+        self.created_at = datetime.utcnow()
+    
+    def to_dict(self) -> Dict:
+        return {
+            "message_sid": self.message_sid,
+            "to": self.to,
+            "message_type": self.message_type,
+            "status": self.status,
+            "created_at": self.created_at
+        }
 
 
 class WhatsAppService:
@@ -33,22 +62,63 @@ class WhatsAppService:
             self.whatsapp_number = raw_number
 
         # Template SIDs (from Twilio Content Template Builder)
-        self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")  # giftupoint_notification
+        self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")  # giftupoint_notification (legacy)
+        self.template_notification_v2 = os.getenv("TWILIO_TEMPLATE_NOTIFICATION_V2")  # giftupoint_notification_25012026 (primary)
         self.template_redemption = os.getenv("TWILIO_TEMPLATE_REDEMPTION")      # giftupoint_redemption
         self.template_promo = os.getenv("TWILIO_TEMPLATE_PROMO")                # giftupoint_promo
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
             self.client = None
+            self.request_validator = None
         else:
             self.client = Client(self.account_sid, self.auth_token)
+            self.request_validator = RequestValidator(self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
-            logger.info(f"Templates: notification={self.template_notification}, redemption={self.template_redemption}, promo={self.template_promo}")
+            logger.info(f"Templates: notification_v2={self.template_notification_v2}, notification={self.template_notification}, redemption={self.template_redemption}, promo={self.template_promo}")
+        
+        # Message log storage (in-memory, will be persisted to DB via log_message method)
+        self._message_logs: List[MessageLogEntry] = []
+
+    def validate_webhook_signature(self, url: str, params: Dict, signature: str) -> bool:
+        """
+        Validate Twilio webhook request signature
+        
+        Args:
+            url: The full URL of the webhook endpoint
+            params: The form parameters from the request
+            signature: The X-Twilio-Signature header value
+            
+        Returns:
+            bool: True if signature is valid
+        """
+        if not self.request_validator:
+            logger.warning("Request validator not initialized, skipping signature validation")
+            return True  # Allow in development when credentials not set
+        
+        return self.request_validator.validate(url, params, signature)
 
     def _format_whatsapp_number(self, phone: str) -> str:
-        """Format phone number for WhatsApp"""
+        """
+        Format and validate phone number for WhatsApp
+        
+        Args:
+            phone: Phone number in various formats
+            
+        Returns:
+            str: Formatted WhatsApp number (whatsapp:+62xxx)
+            
+        Raises:
+            PhoneNumberValidationError: If phone number is invalid
+        """
+        if not phone:
+            raise PhoneNumberValidationError("Phone number cannot be empty")
+        
         # Remove any non-digit characters
         phone = ''.join(filter(str.isdigit, phone))
+        
+        if not phone:
+            raise PhoneNumberValidationError("Phone number contains no digits")
 
         # Add country code if not present (assume Indonesia +62)
         if not phone.startswith('62'):
@@ -56,8 +126,53 @@ class WhatsAppService:
                 phone = '62' + phone[1:]
             else:
                 phone = '62' + phone
+        
+        # Validate length: 62 + 9-12 digits (Indonesian mobile numbers)
+        if len(phone) < 11 or len(phone) > 15:
+            raise PhoneNumberValidationError(f"Invalid phone number length: {phone} (expected 11-15 digits including country code)")
 
         return f"whatsapp:+{phone}"
+    
+    async def log_message(self, message_sid: str, to: str, message_type: str, status: str = "sent") -> None:
+        """
+        Log a WhatsApp message for tracking
+        
+        Args:
+            message_sid: Twilio message SID
+            to: Recipient phone number
+            message_type: Type of message (notification, redemption, promo, etc.)
+            status: Message status (sent, failed, etc.)
+        """
+        log_entry = MessageLogEntry(message_sid, to, message_type, status)
+        self._message_logs.append(log_entry)
+        
+        # Keep only last 1000 logs in memory
+        if len(self._message_logs) > 1000:
+            self._message_logs = self._message_logs[-1000:]
+        
+        logger.info(f"Message logged: SID={message_sid}, to={to}, type={message_type}, status={status}")
+        
+        # Also persist to database if available
+        try:
+            from .mongodb import db
+            await db.log_whatsapp_message(log_entry.to_dict())
+        except Exception as e:
+            logger.warning(f"Failed to persist message log to database: {e}")
+
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=2, max=10),
+        retry=retry_if_exception_type(TwilioRestException),
+        before_sleep=lambda retry_state: logger.warning(f"Retrying WhatsApp message send, attempt {retry_state.attempt_number}")
+    )
+    def _send_message_with_retry(self, **kwargs) -> object:
+        """
+        Send a Twilio message with retry logic for transient failures
+        
+        This method wraps the Twilio client.messages.create() call with
+        exponential backoff retry logic.
+        """
+        return self.client.messages.create(**kwargs)
 
     def _format_currency(self, amount: int) -> str:
         """Format number as Indonesian currency string"""
@@ -77,14 +192,15 @@ class WhatsAppService:
         total_points: int
     ) -> bool:
         """
-        Send transaction/welcome notification using giftupoint_notification template.
+        Send transaction/welcome notification using giftupoint_notification_25012026 template (primary).
+        Falls back to text message if template fails.
         
         Template: twilio/quick-reply with buttons [Cek Poin] [Lihat Reward]
         
         Variables:
         {{1}} = customer_name
         {{2}} = store_name
-        {{3}} = transaction_amount
+        {{3}} = transaction_amount (formatted)
         {{4}} = points_earned
         {{5}} = total_points
         
@@ -103,47 +219,42 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        if not self.template_notification:
-            logger.warning("Template notification not configured, using fallback text")
-            return await self._send_notification_fallback(
-                customer_phone, customer_name, store_name, 
-                transaction_amount, points_earned, total_points
-            )
+        # Try primary template (v2 with buttons) first
+        if self.template_notification_v2:
+            try:
+                to_number = self._format_whatsapp_number(customer_phone)
+                formatted_amount = self._format_currency(transaction_amount)
+                
+                content_vars = {
+                    "1": customer_name,
+                    "2": store_name,
+                    "3": formatted_amount,
+                    "4": str(points_earned),
+                    "5": str(total_points)
+                }
+                
+                logger.info(f"Sending notification (v2 template) to {customer_name}")
+                
+                message = self.client.messages.create(
+                    from_=self.whatsapp_number,
+                    to=to_number,
+                    content_sid=self.template_notification_v2,
+                    content_variables=json.dumps(content_vars)
+                )
+                
+                logger.info(f"Notification sent (v2 template): SID {message.sid}")
+                return True
 
-        try:
-            to_number = self._format_whatsapp_number(customer_phone)
-            formatted_amount = self._format_currency(transaction_amount)
-            
-            content_vars = {
-                "1": customer_name,
-                "2": store_name,
-                "3": formatted_amount,
-                "4": str(points_earned),
-                "5": str(total_points)
-            }
-            
-            logger.info(f"Sending notification to {customer_name} ({customer_phone})")
-            
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=self.template_notification,
-                content_variables=json.dumps(content_vars)
-            )
-            
-            logger.info(f"Notification sent: SID {message.sid}")
-            return True
+            except TwilioRestException as e:
+                logger.warning(f"V2 template failed: {e.msg} (Code: {e.code}), trying fallback")
+            except Exception as e:
+                logger.warning(f"V2 template error: {str(e)}, trying fallback")
 
-        except TwilioRestException as e:
-            logger.error(f"Failed to send notification: {e.msg} (Code: {e.code})")
-            # Fallback to text message
-            return await self._send_notification_fallback(
-                customer_phone, customer_name, store_name,
-                transaction_amount, points_earned, total_points
-            )
-        except Exception as e:
-            logger.error(f"Unexpected error sending notification: {str(e)}")
-            return False
+        # Fallback to text message
+        return await self._send_notification_fallback(
+            customer_phone, customer_name, store_name, 
+            transaction_amount, points_earned, total_points
+        )
 
     async def send_redemption_notification(
         self,
@@ -156,17 +267,7 @@ class WhatsAppService:
         redemption_code: str
     ) -> bool:
         """
-        Send redemption confirmation using giftupoint_redemption template.
-        
-        Template: twilio/quick-reply with buttons [Cek Poin] [Lihat Reward]
-        
-        Variables:
-        {{1}} = customer_name
-        {{2}} = reward_name
-        {{3}} = points_used
-        {{4}} = remaining_points
-        {{5}} = store_name
-        {{6}} = redemption_code
+        Send redemption confirmation with beautified text message.
         
         Args:
             customer_whatsapp: Customer WhatsApp number
@@ -184,46 +285,11 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        if not self.template_redemption:
-            logger.warning("Template redemption not configured, using fallback text")
-            return await self._send_redemption_fallback(
-                customer_whatsapp, customer_name, reward_name,
-                points_used, remaining_points, store_name, redemption_code
-            )
-
-        try:
-            to_number = self._format_whatsapp_number(customer_whatsapp)
-            
-            content_vars = {
-                "1": customer_name,
-                "2": reward_name,
-                "3": str(points_used),
-                "4": str(remaining_points),
-                "5": store_name,
-                "6": redemption_code
-            }
-            
-            logger.info(f"Sending redemption notification to {customer_name}")
-            
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=self.template_redemption,
-                content_variables=json.dumps(content_vars)
-            )
-            
-            logger.info(f"Redemption notification sent: SID {message.sid}")
-            return True
-
-        except TwilioRestException as e:
-            logger.error(f"Failed to send redemption: {e.msg} (Code: {e.code})")
-            return await self._send_redemption_fallback(
-                customer_whatsapp, customer_name, reward_name,
-                points_used, remaining_points, store_name, redemption_code
-            )
-        except Exception as e:
-            logger.error(f"Unexpected error sending redemption: {str(e)}")
-            return False
+        # Always use beautified text message
+        return await self._send_redemption_fallback(
+            customer_whatsapp, customer_name, reward_name,
+            points_used, remaining_points, store_name, redemption_code
+        )
 
     async def send_promo_notification(
         self,
@@ -309,6 +375,63 @@ class WhatsAppService:
     # FALLBACK TEXT MESSAGES (when templates not configured)
     # =========================================================================
 
+    async def send_welcome_notification(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        store_name: str,
+        initial_points: int
+    ) -> bool:
+        """
+        Send welcome message for new member registration.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            store_name: Store name
+            initial_points: Initial points given to new member
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            message_body = f"""🎉 *SELAMAT DATANG!*
+
+Halo *{customer_name}* 👋
+
+Selamat bergabung sebagai member *{store_name}*!
+
+🎁 *BONUS PENDAFTARAN*
+⭐ Poin Awal: *+{initial_points}*
+
+━━━━━━━━━━━━━━━━━━
+💰 *TOTAL POIN: {initial_points}*
+━━━━━━━━━━━━━━━━━━
+
+🛍️ _Setiap transaksi Rp 10.000 = 1 poin_
+🎁 _Tukarkan poin dengan reward menarik!_
+
+_Powered by GiftuPoint_ ✨"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Welcome notification sent: SID {message.sid}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to send welcome notification: {str(e)}")
+            return False
+
     async def _send_notification_fallback(
         self,
         customer_phone: str,
@@ -323,20 +446,25 @@ class WhatsAppService:
             to_number = self._format_whatsapp_number(customer_phone)
             formatted_amount = self._format_currency(transaction_amount)
             
-            message_body = f"""*Terima Kasih!*
+            message_body = f"""🎉 *TRANSAKSI BERHASIL!*
 
-Halo {customer_name},
+Halo *{customer_name}* 👋
 
-Terima kasih telah bertransaksi di *{store_name}*!
+Terima kasih sudah berbelanja di *{store_name}*!
 
-Kartu member Anda sudah aktif
-Total Belanja: Rp {formatted_amount}
-Poin Tambahan: +{points_earned} poin
-Total Poin Kamu: {total_points} poin
+🧾 *DETAIL TRANSAKSI*
 
-Kumpulkan poin dan tukarkan dengan hadiah menarik!
+💵 Belanja: Rp {formatted_amount}
+⭐ Poin Dapat: *+{points_earned}*
 
-_Powered by GiftuPoint_"""
+━━━━━━━━━━━━━━━━━━
+💰 *TOTAL POIN: {total_points}*
+━━━━━━━━━━━━━━━━━━
+
+🎁 _Tukarkan poin dengan reward_
+_menarik di toko kami!_
+
+_Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -361,30 +489,29 @@ _Powered by GiftuPoint_"""
         store_name: str,
         redemption_code: str
     ) -> bool:
-        """Fallback text message for redemption"""
+        """Beautified text message for pending redemption (code sent to customer)"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""*Penukaran Reward Berhasil!*
+            message_body = f"""🎫 *KODE PENUKARAN REWARD*
 
-Halo {customer_name},
+Halo *{customer_name}* 👋
 
-Selamat! Anda telah menukarkan poin:
+Anda akan menukarkan reward di *{store_name}*!
 
-Reward: {reward_name}
-Poin terpakai: -{points_used} poin
-Sisa poin: {remaining_points} poin
-Di: {store_name}
+🎁 *DETAIL PENUKARAN*
 
----
-KODE PENUKARAN:
-*{redemption_code}*
----
+🏷️ Reward: *{reward_name}*
+💰 Poin Diperlukan: *{points_used}*
 
-Tunjukkan kode ini ke kasir.
-Berlaku 24 jam.
+━━━━━━━━━━━━━━━━━━
+🔑 *KODE: {redemption_code}*
+━━━━━━━━━━━━━━━━━━
 
-_Powered by GiftuPoint_"""
+📌 Tunjukkan kode ini ke kasir
+⏰ Berlaku 24 jam
+
+_Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -392,11 +519,61 @@ _Powered by GiftuPoint_"""
                 body=message_body
             )
 
-            logger.info(f"Fallback redemption sent: SID {message.sid}")
+            logger.info(f"Redemption code sent: SID {message.sid}")
             return True
 
         except Exception as e:
-            logger.error(f"Failed to send fallback redemption: {str(e)}")
+            logger.error(f"Failed to send redemption code: {str(e)}")
+            return False
+
+    async def send_redemption_completed_notification(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        reward_name: str,
+        points_used: int,
+        remaining_points: int,
+        store_name: str
+    ) -> bool:
+        """Send notification when redemption is completed by cashier"""
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            message_body = f"""🎉 *PENUKARAN BERHASIL!*
+
+Halo *{customer_name}* 👋
+
+Selamat! Reward Anda berhasil ditukarkan di *{store_name}*!
+
+🎁 *DETAIL PENUKARAN*
+
+🏷️ Reward: *{reward_name}*
+💰 Poin Terpakai: *-{points_used}*
+
+━━━━━━━━━━━━━━━━━━
+📊 *SISA POIN: {remaining_points}*
+━━━━━━━━━━━━━━━━━━
+
+🛍️ _Terus kumpulkan poin untuk_
+_reward menarik berikutnya!_
+
+_Powered by GiftuPoint_ ✨"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Redemption completed notification sent: SID {message.sid}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to send redemption completed notification: {str(e)}")
             return False
 
     async def _send_promo_fallback(
@@ -501,7 +678,7 @@ _Powered by GiftuPoint_"""
             logger.error(f"Failed to send loyalty cards: {str(e)}")
             return {"success": False, "error": str(e)}
 
-    def send_multi_merchant_info(
+    async def send_multi_merchant_info(
         self,
         customer_phone: str,
         customer_name: str,
@@ -543,20 +720,24 @@ Tap Cek Poin untuk detail lengkap.
 
 _Powered by GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
             )
 
             logger.info(f"Multi-merchant info sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "multi_merchant")
             return True
 
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
         except Exception as e:
             logger.error(f"Failed to send multi-merchant info: {str(e)}")
             return False
 
-    def send_deactivation_notice(
+    async def send_deactivation_notice(
         self,
         customer_phone: str,
         customer_name: str,
@@ -592,20 +773,24 @@ Terima kasih atas kesetiaan Anda.
 
 _Powered by GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
             )
 
             logger.info(f"Deactivation notice sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "deactivation")
             return True
 
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
         except Exception as e:
             logger.error(f"Failed to send deactivation notice: {str(e)}")
             return False
 
-    def send_rewards_catalog(
+    async def send_rewards_catalog(
         self,
         customer_phone: str,
         customer_name: str,
@@ -633,38 +818,53 @@ _Powered by GiftuPoint_"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            # Build rewards list text
+            # Build rewards list text with beautiful formatting
             rewards_text = ""
+            redeemable_count = 0
             for i, r in enumerate(rewards[:10], 1):  # Max 10 rewards
                 name = r.get("name", "Reward")
                 points = r.get("points_required", 0)
-                can_redeem = "✓" if customer_points >= points else "✗"
-                rewards_text += f"\n{i}. {name}\n   {points:,} poin {can_redeem}\n"
+                if customer_points >= points:
+                    rewards_text += f"\n✅ *{name}*\n    └ {points:,} poin (Bisa ditukar!)\n"
+                    redeemable_count += 1
+                else:
+                    needed = points - customer_points
+                    rewards_text += f"\n⬜ {name}\n    └ {points:,} poin (kurang {needed:,})\n"
             
             if not rewards:
                 rewards_text = "\n_Belum ada reward aktif saat ini_\n"
             
-            message_body = f"""🎁 *Katalog Reward - {business_name}*
+            message_body = f"""🎁 *PROMO REWARD SPESIAL!*
 
-Halo {customer_name}!
+Halo *{customer_name}* 👋
 
-💰 Poin Anda saat ini: *{customer_points:,}*
+Ada promo menarik dari *{business_name}*!
 
-📋 *Reward yang tersedia:*
+💰 *POIN ANDA: {customer_points:,}* ⭐
+
+🎯 *REWARD TERSEDIA:*
 {rewards_text}
-✨ Kunjungi {business_name} untuk menukar reward Anda!
+━━━━━━━━━━━━━━━━━━
+✨ *{redeemable_count} reward bisa ditukar!*
 
-_Powered by GiftuPoint_"""
+📍 Datang ke *{business_name}* untuk
+menukarkan reward Anda sekarang!
 
-            message = self.client.messages.create(
+_Powered by GiftuPoint_ ✨"""
+
+            message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
             )
 
             logger.info(f"Rewards catalog sent to {customer_name}: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "rewards_catalog")
             return True
 
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
         except Exception as e:
             logger.error(f"Failed to send rewards catalog: {str(e)}")
             return False

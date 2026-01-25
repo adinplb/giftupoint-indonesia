@@ -31,3 +31,4 @@ resend==2.19.0
 python-dateutil==2.8.2
 Pillow==10.2.0
 qrcode[pil]==7.4.2
+tenacity==8.2.3  # Retry logic for transient failures

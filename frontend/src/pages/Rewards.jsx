@@ -47,7 +47,6 @@ export default function Rewards() {
         setSelectedStoreId(storeList[0].id);
       }
     } catch (error) {
-      console.error('Failed to fetch stores:', error);
       showToast('Gagal memuat daftar toko', 'error');
     }
   };
@@ -58,7 +57,6 @@ export default function Rewards() {
       const response = await rewardsAPI.getAll({ store_id: selectedStoreId });
       setRewards(response.data || []);
     } catch (error) {
-      console.error('Failed to fetch rewards:', error);
       showToast('Gagal memuat daftar reward', 'error');
     } finally {
       setLoading(false);
@@ -151,7 +149,6 @@ export default function Rewards() {
       handleCloseModal();
       fetchRewards();
     } catch (error) {
-      console.error('Failed to save reward:', error);
       showToast(error.response?.data?.detail || 'Gagal menyimpan reward', 'error');
     }
   };
@@ -171,7 +168,6 @@ export default function Rewards() {
       setDeletingReward(null);
       fetchRewards();
     } catch (error) {
-      console.error('Failed to delete reward:', error);
       showToast(error.response?.data?.detail || 'Gagal menghapus reward', 'error');
     }
   };
@@ -182,7 +178,6 @@ export default function Rewards() {
       showToast(`Reward ${!reward.is_active ? 'diaktifkan' : 'dinonaktifkan'}`, 'success');
       fetchRewards();
     } catch (error) {
-      console.error('Failed to toggle reward status:', error);
       showToast('Gagal mengubah status reward', 'error');
     }
   };

@@ -1,4 +1,11 @@
-import { Gift, Star } from 'lucide-react';
+import { Gift, Star, Calendar } from 'lucide-react';
+
+// Helper to format date
+const formatDate = (dateString) => {
+  if (!dateString) return null;
+  const date = new Date(dateString);
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 
 export default function CashierRewardsView({ rewards = [] }) {
   return (
@@ -36,13 +43,28 @@ export default function CashierRewardsView({ rewards = [] }) {
                     <p className="text-sm text-slate-500 mb-3">{reward.description}</p>
                   )}
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-purple/10 rounded-xl border-2 border-brand-purple/30">
                       <Star className="w-4 h-4 text-brand-purple" />
                       <span className="text-sm font-black text-brand-purple">
-                        {reward.pointsRequired} Points
+                        {reward.points_required || reward.pointsRequired} Points
                       </span>
                     </div>
+                    
+                    {/* Validity Date */}
+                    {(reward.valid_from || reward.valid_until) && (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 rounded-xl border-2 border-amber-200">
+                        <Calendar className="w-4 h-4 text-amber-600" />
+                        <span className="text-xs font-semibold text-amber-700">
+                          {reward.valid_from && reward.valid_until 
+                            ? `${formatDate(reward.valid_from)} - ${formatDate(reward.valid_until)}`
+                            : reward.valid_until 
+                              ? `s/d ${formatDate(reward.valid_until)}`
+                              : `Mulai ${formatDate(reward.valid_from)}`
+                          }
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -70,7 +92,7 @@ export default function CashierRewardsView({ rewards = [] }) {
         <ul className="space-y-2 text-sm text-slate-300">
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">1.</span>
-            <span>Pelanggan menunjukkan kartu member atau nomor WhatsApp</span>
+            <span>Pelanggan menyebutkan nomor WhatsApp yang terdaftar</span>
           </li>
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">2.</span>
@@ -78,11 +100,15 @@ export default function CashierRewardsView({ rewards = [] }) {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">3.</span>
-            <span>Klik tombol <strong>Redeem</strong> dan pilih reward yang diinginkan</span>
+            <span>Klik tombol <strong>Tukar Poin</strong> dan pilih reward yang diinginkan</span>
           </li>
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">4.</span>
-            <span>Konfirmasi penukaran, poin akan berkurang otomatis</span>
+            <span>Pelanggan akan menerima kode via WhatsApp, minta kode tersebut</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="text-brand-teal font-black">5.</span>
+            <span>Input kode di <strong>Validasi Kode</strong>, poin akan berkurang otomatis</span>
           </li>
         </ul>
       </div>

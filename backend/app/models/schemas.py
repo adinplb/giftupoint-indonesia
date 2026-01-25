@@ -339,6 +339,7 @@ class RewardResponse(RewardBase):
     owner_id: str
     created_at: datetime
     updated_at: datetime
+    redeemed_count: int = 0  # Number of completed redemptions
 
     class Config:
         from_attributes = True
@@ -351,6 +352,7 @@ class RedemptionStatus(str, Enum):
     APPROVED = "approved"
     REJECTED = "rejected"
     COMPLETED = "completed"
+    EXPIRED = "expired"
 
 
 class RedemptionCreate(BaseModel):
@@ -367,17 +369,21 @@ class RedemptionUpdate(BaseModel):
 class RedemptionResponse(BaseModel):
     id: str
     customer_id: str
-    customer_name: str
+    customer_name: Optional[str] = ""  # Empty for deleted customers
     reward_id: str
-    reward_name: str
+    reward_name: Optional[str] = "Unknown Reward"
     points_used: int
     store_id: str
     status: RedemptionStatus
-    redemption_code: str  # Unique code for redemption (6-digit alphanumeric)
+    redemption_code: Optional[str] = None  # Unique code for redemption (6-digit alphanumeric)
     qr_code_data_url: Optional[str] = None  # Base64 encoded QR code image for easy display
     notes: Optional[str] = None
+    points_deducted: Optional[bool] = False  # Whether points have been deducted (only on completion)
+    expires_at: Optional[datetime] = None  # When redemption expires if not claimed
+    expired_at: Optional[datetime] = None  # When redemption was marked as expired
+    points_refunded: Optional[bool] = None  # Whether points were refunded on expiration (legacy)
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None  # Made optional for backward compatibility
     approved_by: Optional[str] = None
     approved_at: Optional[datetime] = None
     redeemed_by: Optional[str] = None  # Cashier who scanned/validated the code
@@ -390,6 +396,13 @@ class RedemptionResponse(BaseModel):
 class RedemptionValidate(BaseModel):
     redemption_code: str = Field(..., description="6-digit redemption code to validate")
     store_id: str
+
+
+class RedemptionValidateResponse(BaseModel):
+    """Response for redemption validation - always returns 200 to avoid browser console errors"""
+    success: bool
+    error: Optional[str] = None
+    data: Optional[RedemptionResponse] = None
 
 
 # ============= BROADCAST SCHEMAS =============

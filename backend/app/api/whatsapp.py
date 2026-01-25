@@ -11,6 +11,8 @@ Endpoints (UTILITY messages only):
 
 from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
 import traceback
+import asyncio
+import os
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -21,12 +23,22 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Rate limiting settings for broadcasts
+BROADCAST_BATCH_SIZE = 10  # Messages per batch
+BROADCAST_BATCH_DELAY = 1.0  # Seconds to wait between batches
+
 router = APIRouter(prefix="/whatsapp", tags=["WhatsApp"])
 
 
 class BroadcastRewardsRequest(BaseModel):
     store_id: str
     business_name: str
+
+
+class SendRewardToCustomerRequest(BaseModel):
+    """Request to send reward promo to a single customer"""
+    customer_id: str
+    store_id: str
 
 
 class SendMultiMerchantRequest(BaseModel):
@@ -47,6 +59,144 @@ class BroadcastPointRuleRequest(BaseModel):
     multiplier: float
     start_date: str
     end_date: str
+
+
+@router.post("/send-reward-to-customer", status_code=status.HTTP_200_OK)
+async def send_reward_to_customer(
+    request: SendRewardToCustomerRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Send rewards catalog to a single customer (Cashier clicks "Kirim Promo")
+    
+    This sends a WhatsApp message with the current ACTIVE rewards catalog
+    to a specific customer.
+    """
+    
+    # Verify access and get store info
+    store = await db.get("stores", request.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+    
+    owner_id = None
+    if current_user["role"] == "owner":
+        if store.get("owner_id") != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+        owner_id = current_user["user_id"]
+    elif current_user["role"] == "cashier":
+        user = await db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != request.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+        owner_id = user.get("owner_id")
+    
+    # Get customer
+    customer = await db.get("customers", request.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+    
+    # Get customer's membership points for this store
+    memberships = customer.get("memberships", [])
+    membership = next((m for m in memberships if m.get("store_id") == request.store_id), None)
+    customer_points = membership.get("total_points", 0) if membership else 0
+    
+    # Get all active rewards for this store
+    all_rewards = await db.query("rewards", {})
+    now = datetime.utcnow()
+    
+    store_rewards = []
+    for r in all_rewards:
+        reward_store_id = r.get("store_id")
+        reward_owner_id = r.get("owner_id")
+        
+        if reward_store_id and reward_store_id != request.store_id:
+            continue
+        if not reward_store_id and reward_owner_id != owner_id:
+            continue
+        
+        if not r.get("is_active", True):
+            continue
+        
+        # Check date validity
+        valid_from = r.get("valid_from")
+        valid_until = r.get("valid_until")
+        
+        if valid_from:
+            if isinstance(valid_from, str):
+                try:
+                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_from:
+                        valid_from = datetime.fromisoformat(valid_from)
+                    else:
+                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                except Exception:
+                    valid_from = None
+            elif not isinstance(valid_from, datetime):
+                valid_from = None
+        
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except Exception:
+                    valid_until = None
+            elif not isinstance(valid_until, datetime):
+                valid_until = None
+        
+        if valid_from and now < valid_from:
+            continue
+        
+        if valid_until:
+            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+            if now > end_of_day:
+                continue
+        
+        store_rewards.append({
+            "name": r["name"],
+            "points_required": r["points_required"],
+            "description": r.get("description", "")
+        })
+    
+    if not store_rewards:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tidak ada reward aktif saat ini"
+        )
+    
+    # Send WhatsApp message
+    result = await whatsapp_service.send_rewards_catalog(
+        customer_phone=customer["whatsapp_number"],
+        customer_name=customer["full_name"],
+        business_name=store["name"],
+        rewards=store_rewards,
+        customer_points=customer_points
+    )
+    
+    if result:
+        return {
+            "message": f"Promo berhasil dikirim ke {customer['full_name']}",
+            "success": True
+        }
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Gagal mengirim promo via WhatsApp"
+        )
 
 
 @router.post("/broadcast-point-rule", status_code=status.HTTP_200_OK)
@@ -106,7 +256,8 @@ Yuk belanja dan kumpulkan poin lebih banyak! 🛍️
 
 _Pesan ini dikirim otomatis oleh GiftuPoint_"""
     
-    for customer in store_customers:
+    # Send with rate limiting to avoid hitting Twilio rate limits
+    for i, customer in enumerate(store_customers):
         phone = customer.get("phone") or customer.get("whatsapp_number")
         if not phone:
             continue
@@ -121,6 +272,10 @@ _Pesan ini dikirim otomatis oleh GiftuPoint_"""
                 success_count += 1
             else:
                 failed_customers.append(customer.get("name", "Unknown"))
+            
+            # Rate limiting: pause after every batch
+            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
+                await asyncio.sleep(BROADCAST_BATCH_DELAY)
                 
         except Exception as e:
             logger.error(f"Failed to send point rule to {customer.get('name', 'Unknown')}: {str(e)}")
@@ -253,16 +408,16 @@ async def broadcast_rewards_catalog(
             "description": r.get("description", "")
         })
 
-    # Send WhatsApp messages
+    # Send WhatsApp messages with rate limiting
     success_count = 0
     failed_customers = []
 
-    for item in store_customers:
+    for i, item in enumerate(store_customers):
         customer = item["customer"]
         membership = item["membership"]
 
         try:
-            result = whatsapp_service.send_rewards_catalog(
+            result = await whatsapp_service.send_rewards_catalog(
                 customer_phone=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
                 business_name=request.business_name,
@@ -274,6 +429,10 @@ async def broadcast_rewards_catalog(
                 success_count += 1
             else:
                 failed_customers.append(customer["full_name"])
+            
+            # Rate limiting: pause after every batch
+            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
+                await asyncio.sleep(BROADCAST_BATCH_DELAY)
 
         except Exception as e:
             logger.error(f"Failed to send rewards to {customer['full_name']}: {str(e)}")
@@ -346,7 +505,7 @@ async def send_multi_merchant_info(
 
     # Send multi-merchant info (WhatsApp Interactive List)
     try:
-        result = whatsapp_service.send_multi_merchant_info(
+        result = await whatsapp_service.send_multi_merchant_info(
             customer_phone=request.customer_phone,
             customer_name=request.customer_name,
             merchant_cards=merchant_cards
@@ -391,7 +550,7 @@ async def send_deactivation_notice(
         )
 
     try:
-        result = whatsapp_service.send_deactivation_notice(
+        result = await whatsapp_service.send_deactivation_notice(
             customer_phone=request.customer_phone,
             customer_name=request.customer_name,
             business_name=request.business_name
@@ -430,12 +589,68 @@ async def handle_twilio_webhook(request: Request):
     - Body: Message body (for text messages)
     - ButtonPayload: Button ID for quick reply buttons
     - ListId: Item ID for list picker selections
+    
+    Security: Validates Twilio signature to prevent webhook spoofing
     """
     try:
         logger.info("--- Incoming WhatsApp webhook ---")
-        logger.info(f"Request headers: {dict(request.headers)}")
+        
         # Parse form data from Twilio
         form_data = await request.form()
+        form_dict = {key: form_data.get(key) for key in form_data}
+        
+        # Validate Twilio signature (security)
+        twilio_signature = request.headers.get("X-Twilio-Signature", "")
+        
+        # Build the full URL for validation
+        # When behind a reverse proxy, we need to use the external URL that Twilio signed
+        # Check for X-Forwarded-* headers to reconstruct the original URL
+        forwarded_proto = request.headers.get("X-Forwarded-Proto", "https")
+        forwarded_host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host", "")
+        
+        # Get the configured webhook URL from environment, or construct from headers
+        webhook_base_url = os.getenv("TWILIO_WEBHOOK_URL")
+        if webhook_base_url:
+            # Use explicitly configured webhook URL
+            webhook_url = webhook_base_url.rstrip("/")
+            if not webhook_url.endswith("/api/v1/whatsapp/webhook"):
+                webhook_url = f"{webhook_url}/api/v1/whatsapp/webhook"
+        elif forwarded_host:
+            # Reconstruct URL from forwarded headers
+            webhook_url = f"{forwarded_proto}://{forwarded_host}{request.url.path}"
+        else:
+            # Fallback to request URL
+            webhook_url = str(request.url)
+        
+        logger.info(f"Webhook URL for validation: {webhook_url}")
+        
+        # Check if signature validation is enabled (can be disabled for development)
+        validate_signature = os.getenv("TWILIO_VALIDATE_WEBHOOK", "true").lower() == "true"
+        
+        if validate_signature and twilio_signature:
+            is_valid = whatsapp_service.validate_webhook_signature(
+                url=webhook_url,
+                params=form_dict,
+                signature=twilio_signature
+            )
+            if not is_valid:
+                logger.warning(f"Invalid Twilio signature from {request.client.host}")
+                logger.warning(f"URL used: {webhook_url}, Signature: {twilio_signature[:20]}...")
+                # Don't raise exception - log and continue (Twilio URL validation is tricky behind proxies)
+                # You can enable strict mode by setting TWILIO_STRICT_SIGNATURE=true
+                strict_mode = os.getenv("TWILIO_STRICT_SIGNATURE", "false").lower() == "true"
+                if strict_mode:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Invalid webhook signature"
+                    )
+                else:
+                    logger.warning("Continuing despite invalid signature (strict mode disabled)")
+        elif validate_signature and not twilio_signature:
+            logger.warning("Missing X-Twilio-Signature header")
+            # In production, you might want to reject requests without signature
+            # For now, we'll log a warning and continue
+        
         logger.info(f"Raw form data: {form_data}")
 
         from_number = form_data.get("From", "")
@@ -487,11 +702,29 @@ async def handle_twilio_webhook(request: Request):
                 logger.info(f"Processing REWARD selection for reward_id: {reward_id}")
                 await handle_reward_selection(clean_phone, reward_id)
                 return {"status": "processed", "action": "reward_selection"}
+            
+            elif list_id.startswith("REDEEM:"):
+                # Format: REDEEM:reward_id:store_id
+                parts = list_id.replace("REDEEM:", "").split(":")
+                if len(parts) == 2:
+                    reward_id, store_id = parts
+                    logger.info(f"Processing REDEEM for reward_id: {reward_id}, store_id: {store_id}")
+                    await handle_redeem_reward(clean_phone, reward_id, store_id)
+                    return {"status": "processed", "action": "redeem_reward"}
 
-        # Handle text messages (fallback)
+        # Handle text messages
         if message_body:
+            message_body = message_body.strip()
             logger.info(f"Received text message from {clean_phone}: {message_body}")
-            # You can add keyword-based handling here if needed
+            
+            # Check if it's a number reply (user might try to redeem via WhatsApp)
+            # Inform them that redemption is now via cashier only
+            if message_body.isdigit():
+                await whatsapp_service.send_text_message(
+                    to=clean_phone,
+                    message="Untuk menukarkan reward, silakan datang ke toko dan minta kasir untuk membantu penukaran Anda. 🏪"
+                )
+                return {"status": "processed", "action": "redeem_info_sent"}
 
         logger.info("No actionable payload found in webhook request.")
         return {"status": "received", "message": "No action required"}
@@ -532,7 +765,10 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             return
         
         # Build points summary for all merchants
-        lines = [f"*Ringkasan Poin Anda*\n\nHalo {customer_name},\n\nBerikut poin loyalitas Anda di semua merchant:\n"]
+        lines = []
+        lines.append("💳 *CEK POIN MEMBER*")
+        lines.append(f"\nHalo *{customer_name}* 👋")
+        lines.append("\nBerikut ringkasan poin Anda:\n")
         
         total_all_points = 0
         for idx, m in enumerate(memberships, 1):
@@ -542,19 +778,30 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             points = m.get("total_points", 0)
             tier = db.calculate_tier(points)
             
-            # Tier emoji
-            tier_icon = {
-                'BRONZE': '[Bronze]',
-                'SILVER': '[Silver]',
-                'GOLD': '[Gold]',
-                'PLATINUM': '[Platinum]'
-            }.get(tier, '[Bronze]')
+            # Tier emoji and medal
+            tier_info = {
+                'BRONZE': ('🥉', 'Bronze'),
+                'SILVER': ('🥈', 'Silver'),
+                'GOLD': ('🥇', 'Gold'),
+                'PLATINUM': ('💎', 'Platinum')
+            }.get(tier, ('🥉', 'Bronze'))
             
-            lines.append(f"{idx}. *{store_name}*\n   {tier_icon} {points} poin\n")
+            tier_emoji, tier_name = tier_info
+            
+            lines.append(f"🏪 *{store_name}*")
+            lines.append(f"     💰 *{points:,}* poin")
+            lines.append(f"     {tier_emoji} Level: {tier_name}")
+            lines.append("")
             total_all_points += points
         
-        lines.append(f"\n---\n*Total Keseluruhan: {total_all_points} poin*")
-        lines.append("\n_Powered by GiftuPoint_")
+        lines.append("━━━━━━━━━━━━━━━━━━")
+        lines.append(f"🎯 *TOTAL: {total_all_points:,} POIN*")
+        lines.append("━━━━━━━━━━━━━━━━━━")
+        lines.append("")
+        lines.append("💡 _Tukarkan poin Anda dengan_")
+        lines.append("_reward menarik di toko!_")
+        lines.append("")
+        lines.append("_Powered by GiftuPoint_ ✨")
         
         message = "\n".join(lines)
         
@@ -601,10 +848,12 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             )
             return
         
-        # Build rewards summary for all merchants
-        lines = [f"*Reward Tersedia*\n\nHalo {customer_name},\n\nBerikut reward yang bisa Anda tukarkan:\n"]
+        # Build rewards summary for all merchants with redeemable rewards
+        lines = [f"🎁 *Reward Tersedia*\n\nHalo {customer_name},\n"]
         
         total_rewards = 0
+        redeemable_rewards = []  # Track rewards that can be redeemed
+        
         for m in memberships:
             store_id = m.get("store_id")
             store = await db.get("stores", store_id)
@@ -615,29 +864,41 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             rewards = await db.get_rewards_by_store(store_id, active_only=True)
             
             if rewards:
-                lines.append(f"\n*{store_name}* ({customer_points} poin)")
+                lines.append(f"\n📍 *{store_name}*")
+                lines.append(f"💰 Poin Anda: {customer_points}")
                 lines.append("-" * 20)
                 
                 for r in rewards[:5]:  # Max 5 rewards per merchant
+                    reward_id = r.get("reward_id") or r.get("id")
                     reward_name = r.get("name", "Reward")
                     points_required = r.get("points_required", 0)
                     
                     # Check if customer can afford
                     if customer_points >= points_required:
-                        status = "[Bisa Ditukar]"
+                        total_rewards += 1
+                        redeemable_rewards.append({
+                            "number": total_rewards,
+                            "reward_id": reward_id,
+                            "store_id": store_id,
+                            "name": reward_name,
+                            "points": points_required
+                        })
+                        lines.append(f"{total_rewards}. ✅ {reward_name} - {points_required} poin")
                     else:
                         needed = points_required - customer_points
-                        status = f"[Butuh {needed} poin lagi]"
-                    
-                    lines.append(f"- {reward_name}: {points_required} poin {status}")
-                    total_rewards += 1
+                        lines.append(f"   ❌ {reward_name} - {points_required} poin (butuh {needed} lagi)")
         
         if total_rewards == 0:
-            lines.append("\nBelum ada reward tersedia saat ini.")
-            lines.append("Nantikan promo menarik dari merchant!")
+            lines.append("\n⚠️ Belum ada reward yang bisa Anda tukarkan saat ini.")
+            lines.append("Kumpulkan lebih banyak poin untuk mendapat reward!")
         else:
-            lines.append(f"\n---\nTotal: {total_rewards} reward tersedia")
-            lines.append("\nUntuk menukar reward, datang ke merchant dan sampaikan ke kasir.")
+            lines.append(f"\n━━━━━━━━━━━━━━━━")
+            lines.append(f"✅ {total_rewards} reward bisa ditukar")
+            lines.append(f"\n� *Cara Tukar:*")
+            lines.append(f"Datang ke toko dan minta kasir untuk menukarkan reward Anda.")
+            
+            # Store redeemable rewards in a session-like manner
+            # We'll use the message body to detect number replies
         
         lines.append("\n_Powered by GiftuPoint_")
         
@@ -647,6 +908,10 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             to=phone_number,
             message=message
         )
+        
+        # Store redeemable rewards temporarily for this customer
+        if redeemable_rewards:
+            await db.store_temp_rewards_session(phone_number, redeemable_rewards)
         
         logger.info(f"Sent all-merchant rewards summary to {phone_number}: {total_rewards} rewards")
         
@@ -830,4 +1095,104 @@ _Powered by GiftuPoint_"""
         await whatsapp_service.send_text_message(
             to=phone_number,
             message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+        )
+
+async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str):
+    """
+    Handle customer-initiated reward redemption via WhatsApp.
+    Creates a pending redemption and sends the redemption code to customer.
+    """
+    try:
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        if not customer:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, data pelanggan tidak ditemukan. Silakan daftar di merchant terlebih dahulu."
+            )
+            return
+        
+        customer_id = customer.get("customer_id") or customer.get("id")
+        customer_name = customer.get("full_name", "Pelanggan")
+        
+        # Get reward details
+        reward = await db.get("rewards", reward_id)
+        if not reward:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, reward tidak ditemukan."
+            )
+            return
+        
+        reward_name = reward.get("name", "Reward")
+        points_required = reward.get("points_required", 0)
+        
+        # Check if reward is active
+        if not reward.get("is_active", False):
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="Maaf, reward ini sudah tidak tersedia."
+            )
+            return
+        
+        # Get store info
+        store = await db.get("stores", store_id)
+        store_name = store.get("name", "Toko") if store else "Toko"
+        
+        # Create pending redemption (this also deducts points)
+        redemption = await db.create_pending_redemption(customer_id, reward_id, store_id)
+        
+        if not redemption:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message=f"Maaf, poin Anda tidak mencukupi untuk menukar {reward_name}. Dibutuhkan {points_required} poin."
+            )
+            return
+        
+        redemption_code = redemption.get("redemption_code", "")
+        
+        # Get updated customer points
+        updated_customer = await db.get("customers", customer_id)
+        memberships = updated_customer.get("memberships", [])
+        membership = next((m for m in memberships if m.get("store_id") == store_id), None)
+        remaining_points = membership.get("total_points", 0) if membership else updated_customer.get("total_points", 0)
+        
+        # Send redemption code to customer
+        message = f"""🎉 *KODE PENUKARAN REWARD*
+
+Halo {customer_name},
+
+Penukaran reward berhasil dibuat!
+
+🎁 Reward: {reward_name}
+💰 Poin Terpakai: {points_required}
+📍 Toko: {store_name}
+
+━━━━━━━━━━━━━━━━
+🔑 KODE ANDA: *{redemption_code}*
+━━━━━━━━━━━━━━━━
+
+📌 Cara Klaim:
+1. Datang ke {store_name}
+2. Tunjukkan kode ini ke kasir
+3. Kasir akan memvalidasi kode Anda
+4. Terima reward Anda! 🎁
+
+⚠️ Kode berlaku 24 jam
+💳 Sisa Poin: {remaining_points}
+
+_Powered by GiftuPoint_"""
+
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message=message
+        )
+        
+        logger.info(f"Created pending redemption {redemption_code} for {customer_name} at {store_name}")
+        
+    except Exception as e:
+        logger.error(f"Error handling REDEEM: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan saat memproses penukaran. Silakan coba lagi nanti."
         )

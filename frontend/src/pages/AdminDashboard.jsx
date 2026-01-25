@@ -52,7 +52,7 @@ export default function AdminDashboard() {
       setSummary(summaryRes.data);
       setMerchants(merchantsRes.data);
     } catch (error) {
-      console.error('Error fetching admin data:', error);
+      // Silent fail
     } finally {
       setLoading(false);
     }
@@ -70,7 +70,6 @@ export default function AdminDashboard() {
       alert('Payment verified successfully!');
       fetchAdminData();
     } catch (error) {
-      console.error('Error verifying payment:', error);
       alert('Failed to verify payment');
     } finally {
       setVerifyingInvoice(null);
@@ -114,7 +113,6 @@ export default function AdminDashboard() {
         alert('No payment proof available');
       }
     } catch (error) {
-      console.error('Error downloading proof:', error);
       alert('Failed to download payment proof');
     }
   };
@@ -143,7 +141,6 @@ export default function AdminDashboard() {
       setSelectedInvoiceForReject(null);
       fetchAdminData();
     } catch (error) {
-      console.error('Error rejecting payment:', error);
       alert('Failed to reject payment');
     } finally {
       setRejectingInvoice(null);

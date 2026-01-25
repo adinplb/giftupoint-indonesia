@@ -28,7 +28,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
           setStorePhone(stores[0].phone_number || '');
         }
       } catch (error) {
-        console.error('Error fetching store:', error);
+        // Silent fail
       }
     };
     fetchStore();

@@ -64,11 +64,23 @@ async def create_transaction(
     # Calculate points based on transaction amount, rules, and customer tier
     # Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
     # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
+    
+    # Get customer's tier for this store from memberships
+    # Tier is calculated based on current points, not stored in DB
+    customer_tier = 'BRONZE'
+    memberships = customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == transaction_data.store_id:
+            membership_points = m.get("total_points", 0)
+            customer_tier = db.calculate_tier(membership_points).upper()
+            break
+    
     points_earned, applied_rule_id = await db.calculate_points_from_transaction(
         transaction_amount=transaction_data.transaction_amount,
         store_id=transaction_data.store_id,
         owner_id=owner_id,
-        customer_total_points=customer.get("total_points", 0)
+        customer_total_points=customer.get("total_points", 0),
+        customer_tier=customer_tier
     )
 
     # Create transaction
@@ -294,7 +306,7 @@ async def get_transactions(
             customer = await db.get("customers", t["customer_id"])
             if customer:
                 if not t.get("customer_name"):
-                    t["customer_name"] = customer.get("full_name", "Unknown")
+                    t["customer_name"] = customer.get("full_name", "")
                 if not t.get("customer_whatsapp"):
                     t["customer_whatsapp"] = customer.get("whatsapp_number") or customer.get("phone_number")
         enriched_transactions.append(t)
