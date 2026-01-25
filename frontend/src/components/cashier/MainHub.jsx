@@ -34,18 +34,10 @@ export default function MainHub({ onAddCustomer, pointRules }) {
     // New customers are BRONZE tier (1.0x multiplier)
     const tierMult = 1.0;
 
-    // Get rule multiplier (highest active rule)
-    let ruleMult = 1.0;
-    pointRules.forEach(rule => {
-      if (rule.multiplier) {
-        ruleMult = Math.max(ruleMult, Number(rule.multiplier));
-      }
-    });
+    // Calculate points (point rules don't have multipliers in current schema)
+    let totalPoints = Math.floor(basePoints * tierMult);
 
-    // Apply all multipliers together, then floor once (matches backend)
-    let totalPoints = Math.floor(basePoints * tierMult * ruleMult);
-
-    // Add bonus for new registration if applicable
+    // Add bonus for new registration if applicable (check points_awarded field)
     const regRule = pointRules.find(r =>
       r.description && (
         r.description.toLowerCase().includes('registrasi') ||
@@ -53,9 +45,8 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         r.description.toLowerCase().includes('new customer')
       )
     );
-    if (regRule) {
-      const match = regRule.description.match(/(\d+)\s*poin/i);
-      totalPoints += match ? parseInt(match[1]) : 10;
+    if (regRule && regRule.points_awarded) {
+      totalPoints += Number(regRule.points_awarded) || 0;
     }
 
     setCalculatedPoints(totalPoints);

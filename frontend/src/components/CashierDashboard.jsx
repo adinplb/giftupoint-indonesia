@@ -65,7 +65,7 @@ export default function CashierDashboard() {
           const transformedRules = rules.map(rule => ({
             id: rule.id,
             description: rule.name, // API uses 'name', component uses 'description'
-            multiplier: rule.points_awarded || 1,
+            points_awarded: rule.points_awarded || 0, // Bonus points, NOT a multiplier
             startDate: rule.valid_from ? new Date(rule.valid_from).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
             endDate: rule.valid_until ? new Date(rule.valid_until).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
             createdAt: rule.created_at,
@@ -486,19 +486,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
     const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
     const tierMult = tierMultipliers[customerTier] || 1.0;
 
-    // Get rule multiplier (highest active rule)
-    let ruleMult = 1.0;
-    if (Array.isArray(rules) && rules.length > 0) {
-      rules.forEach(rule => {
-        const mult = Number(rule?.multiplier);
-        if (!isNaN(mult) && mult > ruleMult) {
-          ruleMult = mult;
-        }
-      });
-    }
-
-    // Apply all multipliers together, then floor once (matches backend)
-    return Math.floor(basePoints * tierMult * ruleMult) || 0;
+    // Apply tier multiplier only (point rules don't have multipliers in current schema)
+    return Math.floor(basePoints * tierMult) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
