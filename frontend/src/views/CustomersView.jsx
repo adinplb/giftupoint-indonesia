@@ -3,6 +3,19 @@ import { Users, Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { customersAPI } from '../services/api';
 
 const ITEMS_PER_PAGE = 10;
+// Helper to get the currently active reward (first found)
+const getActiveReward = (rewards) => {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return rewards.find(r => {
+    if (r.is_active === false) return false;
+    const start = r.valid_from ? new Date(r.valid_from) : null;
+    const end = r.valid_until ? new Date(r.valid_until) : null;
+    if (start && now < start) return false;
+    if (end && now > end) return false;
+    return true;
+  });
+};
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../components/Toast';
 
@@ -192,6 +205,43 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
 }
 
 export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true }) {
+  const toast = useToast();
+  const [rewards, setRewards] = useState([]);
+  const [loadingRewards, setLoadingRewards] = useState(true);
+
+  // Fetch rewards on mount
+  useEffect(() => {
+    const fetchRewards = async () => {
+      try {
+        setLoadingRewards(true);
+        const response = await rewardsAPI.getAll({ store_id: stores?.[0]?.id || stores?.[0]?.store_id });
+        setRewards(response.data || []);
+      } catch (error) {
+        setRewards([]);
+      } finally {
+        setLoadingRewards(false);
+      }
+    };
+    fetchRewards();
+  }, [stores]);
+
+  // Mutation for sending promo
+  const sendPromoMutation = useMutation({
+    mutationFn: async ({ customer, reward }) => {
+      // Call WhatsApp API to send promo
+      return whatsappAPI.broadcastRewards({
+        customer_id: customer.id,
+        reward_id: reward.id,
+        store_id: stores?.[0]?.id || stores?.[0]?.store_id,
+      });
+    },
+    onSuccess: () => {
+      toast.success('Promo berhasil dikirim ke pelanggan!');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.detail || 'Gagal mengirim promo');
+    },
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [showAddCustomer, setShowAddCustomer] = useState(false);
