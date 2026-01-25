@@ -38,7 +38,12 @@ export default function MainHub({ onAddCustomer, pointRules }) {
     // Format phone number to 62XXXXXXXXXX
     const formattedPhone = formatPhoneNumber(whatsapp);
     
-    onAddCustomer({ name, whatsapp: formattedPhone, points: calculatedPoints });
+    onAddCustomer({ 
+      name, 
+      whatsapp: formattedPhone, 
+      points: calculatedPoints,
+      transactionAmount: Number(transactionAmount) || 0
+    });
     setName('');
     setWhatsapp('');
     setTransactionAmount('');

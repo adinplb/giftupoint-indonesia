@@ -2,14 +2,18 @@
 WhatsApp Service using Twilio API
 Handles sending messages for GiftuPoint multi-tenant loyalty system
 
-Template Used (MARKETING category):
+Templates Used (MARKETING/UTILITY category):
 - giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons
   - Content SID: Set via TWILIO_TEMPLATE_NOTIFICATION env var
   - Buttons: [Cek Poin] [Lihat Reward]
   - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
 
+- giftupoint_welcoming_25012026 - Welcome notification for new members with Quick Reply buttons
+  - Content SID: Set via TWILIO_TEMPLATE_WELCOME env var
+  - Buttons: [Cek Poin] [Lihat Reward]
+  - Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
+
 Text Messages (No Template):
-- Welcome notification
 - Redemption notification  
 - Promo/Point rules broadcast
 - All fallback messages
@@ -71,6 +75,11 @@ class WhatsAppService:
         # This is the primary notification template with Quick Reply buttons (Cek Poin, Lihat Reward)
         # Set via TWILIO_TEMPLATE_NOTIFICATION env var
         self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")
+        
+        # Welcome template SID - giftupoint_welcoming_25012026
+        # Quick Reply buttons: [Cek Poin] [Lihat Reward]
+        # Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
+        self.template_welcome = os.getenv("TWILIO_TEMPLATE_WELCOME")
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
@@ -80,7 +89,7 @@ class WhatsAppService:
             self.client = Client(self.account_sid, self.auth_token)
             self.request_validator = RequestValidator(self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
-            logger.info(f"Template: notification={self.template_notification}")
+            logger.info(f"Templates: notification={self.template_notification}, welcome={self.template_welcome}")
         
         # Message log storage (in-memory, will be persisted to DB via log_message method)
         self._message_logs: List[MessageLogEntry] = []
@@ -354,6 +363,14 @@ class WhatsAppService:
     ) -> bool:
         """
         Send welcome message for new member registration.
+        Uses giftupoint_welcoming_25012026 template with Quick Reply buttons.
+        Falls back to text message if template fails.
+        
+        Template variables:
+        {{1}} = customer_name
+        {{2}} = store_name
+        {{3}} = initial_points
+        {{4}} = total_points (same as initial for new members)
         
         Args:
             customer_phone: Customer WhatsApp number
@@ -368,6 +385,55 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
+        # Try template first
+        if self.template_welcome:
+            try:
+                to_number = self._format_whatsapp_number(customer_phone)
+                
+                content_vars = {
+                    "1": customer_name,
+                    "2": store_name,
+                    "3": str(initial_points),
+                    "4": str(initial_points)  # Total = initial for new members
+                }
+                
+                logger.info(f"Sending welcome (template) to {customer_name} at {store_name}")
+                
+                message = self.client.messages.create(
+                    from_=self.whatsapp_number,
+                    to=to_number,
+                    content_sid=self.template_welcome,
+                    content_variables=json.dumps(content_vars)
+                )
+                
+                logger.info(f"Welcome notification sent (template): SID {message.sid}")
+                
+                # Log the message
+                await self.log_message(message.sid, to_number, "welcome", "sent")
+                
+                return True
+
+            except TwilioRestException as e:
+                logger.warning(f"Welcome template failed: {e.msg} (Code: {e.code}), trying text fallback")
+            except PhoneNumberValidationError as e:
+                logger.error(f"Invalid phone number: {e}")
+                return False
+            except Exception as e:
+                logger.warning(f"Welcome template error: {str(e)}, trying text fallback")
+
+        # Fallback to text message
+        return await self._send_welcome_fallback(
+            customer_phone, customer_name, store_name, initial_points
+        )
+
+    async def _send_welcome_fallback(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        store_name: str,
+        initial_points: int
+    ) -> bool:
+        """Fallback text message for welcome notification"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
@@ -395,7 +461,11 @@ _Powered by GiftuPoint_ ✨"""
                 body=message_body
             )
 
-            logger.info(f"Welcome notification sent: SID {message.sid}")
+            logger.info(f"Welcome notification sent (fallback): SID {message.sid}")
+            
+            # Log the message
+            await self.log_message(message.sid, to_number, "welcome", "sent")
+            
             return True
 
         except Exception as e:

@@ -75,8 +75,10 @@ const Step = ({ number, title, children, screenshot }: {
       <h4 className="font-black text-slate-900 mb-2">{title}</h4>
       <div className="text-slate-600 text-sm leading-relaxed">{children}</div>
       {screenshot && (
-        <div className="mt-4 border-4 border-slate-200 rounded-xl overflow-hidden">
-          <img src={screenshot} alt={title} className="w-full" />
+        <div className="mt-4 flex justify-center">
+          <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+            <img src={screenshot} alt={title} className="w-full h-auto" />
+          </div>
         </div>
       )}
     </div>
@@ -186,12 +188,11 @@ export default function UserGuide() {
                 Ikuti langkah-langkah berikut untuk mendaftarkan bisnis Anda di GiftuPoint:
               </p>
               
-              <Step number={1} title="Buka Halaman Pendaftaran">
+              <Step number={1} title="Buka Halaman Pendaftaran" screenshot="/img/guide/register-1.png">
                 Klik tombol <strong>"Mulai Sekarang"</strong> di halaman utama atau akses langsung ke halaman <strong>/get-started</strong>
-                {/* screenshot="/img/guide/register-1.png" */}
               </Step>
               
-              <Step number={2} title="Isi Data Bisnis">
+              <Step number={2} title="Isi Data Bisnis" screenshot="/img/guide/register-2.png">
                 Lengkapi formulir pendaftaran dengan informasi berikut:
                 <ul className="list-disc list-inside mt-2 space-y-1">
                   <li><strong>Nama Bisnis</strong> - Nama toko/kedai Anda (contoh: Kopi Nusantara)</li>
@@ -200,21 +201,24 @@ export default function UserGuide() {
                   <li><strong>Email</strong> - Email aktif untuk login dan verifikasi</li>
                   <li><strong>Password</strong> - Minimal 6 karakter</li>
                 </ul>
-                {/* screenshot="/img/guide/register-2.png" */}
               </Step>
               
-              <Step number={3} title="Simpan Kode Akses">
+              <Step number={3} title="Simpan Kode Akses" screenshot="/img/guide/register-3.png">
                 Setelah berhasil mendaftar, Anda akan menerima <strong>Kode Akses (Access Code)</strong>. 
                 Simpan kode ini dengan baik karena dibutuhkan untuk:
                 <ul className="list-disc list-inside mt-2 space-y-1">
                   <li>Login kasir ke sistem</li>
                   <li>Menghubungkan kasir dengan toko Anda</li>
                 </ul>
-                {/* screenshot="/img/guide/register-3.png" */}
               </Step>
               
-              <Step number={4} title="Verifikasi Email (Opsional)">
-                Cek inbox email Anda dan klik link verifikasi untuk mengaktifkan akun sepenuhnya.
+              <Step number={4} title="Verifikasi Email (Wajib)" screenshot="/img/guide/register-4.png">
+                Cek inbox email Anda dan klik link verifikasi untuk mengaktifkan akun sepenuhnya. 
+                <strong className="text-red-600">Email harus diverifikasi sebelum dapat login.</strong>
+              </Step>
+              
+              <Step number={5} title="Login ke Dashboard" screenshot="/img/guide/register-5.png">
+                Setelah verifikasi email berhasil, Anda dapat login menggunakan email dan password yang telah didaftarkan.
               </Step>
               
               <InfoBox type="success">
@@ -223,7 +227,7 @@ export default function UserGuide() {
             </Accordion>
 
             <Accordion title="Cara Login" icon={LogIn}>
-              <Step number={1} title="Buka Halaman Login">
+              <Step number={1} title="Buka Halaman Login" screenshot="/img/guide/login-owner.png">
                 Klik tombol <strong>"Masuk"</strong> di halaman utama atau akses <strong>/login</strong>
               </Step>
               
@@ -241,6 +245,10 @@ export default function UserGuide() {
               <Step number={4} title="Klik Masuk">
                 Tekan tombol <strong>"Masuk"</strong> dan Anda akan diarahkan ke dashboard.
               </Step>
+              
+              <InfoBox type="info">
+                <strong>Login Kasir:</strong> Kasir menggunakan tab "Kasir" dengan <strong>Kode Akses</strong> dari pemilik bisnis, bukan email.
+              </InfoBox>
             </Accordion>
 
             <Accordion title="Lupa Password" icon={Key}>
@@ -397,11 +405,11 @@ export default function UserGuide() {
               </p>
               
               <h4 className="font-black text-slate-900 mb-3">Membuat Reward Baru:</h4>
-              <Step number={1} title="Klik Tambah Reward">
+              <Step number={1} title="Klik Tambah Reward" screenshot="/img/guide/owner-rewards-add.png">
                 Klik tombol <strong>"+ Tambah Reward"</strong> di bagian atas halaman.
               </Step>
               
-              <Step number={2} title="Isi Detail Reward">
+              <Step number={2} title="Isi Detail Reward" screenshot="/img/guide/owner-rewards-edit.png">
                 <ul className="list-disc list-inside space-y-1">
                   <li><strong>Nama Reward</strong> - Nama hadiah (contoh: Americano Gratis)</li>
                   <li><strong>Poin Dibutuhkan</strong> - Jumlah poin untuk menukar</li>
@@ -451,6 +459,14 @@ export default function UserGuide() {
               <p className="text-slate-600 mb-6">
                 Menu Billing & Invoice untuk melihat tagihan dan riwayat transaksi biaya layanan.
               </p>
+              
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/owner-billing.png" alt="Billing & Invoice" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
               <h4 className="font-black text-slate-900 mb-3">Informasi yang Ditampilkan:</h4>
               
@@ -542,7 +558,7 @@ export default function UserGuide() {
                 Kasir login menggunakan <strong>Kode Akses</strong> yang diberikan oleh pemilik bisnis.
               </p>
               
-              <Step number={1} title="Buka Halaman Login">
+              <Step number={1} title="Buka Halaman Login" screenshot="/img/guide/login-cashier.png">
                 Akses halaman login di <strong>/login</strong>
               </Step>
               
@@ -575,7 +591,7 @@ export default function UserGuide() {
                 Menu ini digunakan untuk mendaftarkan pelanggan baru ke program loyalitas.
               </p>
               
-              <Step number={1} title="Isi Data Pelanggan">
+              <Step number={1} title="Isi Data Pelanggan" screenshot="/img/guide/cashier-member-new.png">
                 <ul className="list-disc list-inside space-y-1">
                   <li><strong>Nama Pelanggan</strong> - Nama lengkap pelanggan</li>
                   <li><strong>Nomor WhatsApp</strong> - Format: 812xxxxxxxx (tanpa 0 di depan)</li>
@@ -603,6 +619,14 @@ export default function UserGuide() {
               <p className="text-slate-600 mb-6">
                 Menu ini menampilkan daftar semua pelanggan yang terdaftar di toko.
               </p>
+              
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/cashier-member-list.png" alt="Member List" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
               <h4 className="font-black text-slate-900 mb-3">Fitur yang Tersedia:</h4>
               
@@ -642,6 +666,14 @@ export default function UserGuide() {
                 Menu ini untuk melihat reward yang tersedia dan memproses penukaran reward pelanggan.
               </p>
               
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/cashier-rewards-list.png" alt="Rewards List" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
+              
               <h4 className="font-black text-slate-900 mb-3">Melihat Reward Aktif:</h4>
               <p className="text-slate-600 mb-4">
                 Daftar reward yang sedang aktif akan ditampilkan dengan informasi poin yang dibutuhkan.
@@ -678,6 +710,14 @@ export default function UserGuide() {
               <p className="text-slate-600 mb-6">
                 Menu ini menampilkan aturan perhitungan poin yang berlaku di toko.
               </p>
+              
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/cashier-rules.png" alt="Point Rules" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
               <h4 className="font-black text-slate-900 mb-3">Informasi yang Ditampilkan:</h4>
               

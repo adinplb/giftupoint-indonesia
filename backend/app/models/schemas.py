@@ -174,6 +174,7 @@ class CustomerBase(BaseModel):
 class CustomerCreate(CustomerBase):
     store_id: str  # First store where customer registered
     initial_points: Optional[int] = None  # Welcome bonus points
+    initial_transaction_amount: Optional[int] = None  # Initial purchase amount (for transaction record)
     points_description: Optional[str] = None  # Description for the points transaction
 
 

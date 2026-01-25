@@ -613,6 +613,26 @@ class MongoDB:
         
         return transaction_data
     
+    async def create_initial_transaction(self, transaction_data: Dict) -> Dict:
+        """
+        Create a transaction record for initial member registration.
+        This is called when a customer is created with initial points.
+        Unlike create_transaction, this does NOT update customer points
+        because they were already set during create_or_add_membership.
+        """
+        transaction_data['transaction_id'] = self._generate_id('txn_')
+        transaction_data['created_at'] = datetime.utcnow()
+        
+        result = await self.db.transactions.insert_one(transaction_data)
+        transaction_data['_id'] = str(result.inserted_id)
+        transaction_data['id'] = transaction_data['transaction_id']
+        
+        # Note: We do NOT update customer points here because they were
+        # already set during create_or_add_membership. This is just to
+        # create a transaction record for the owner's dashboard.
+        
+        return transaction_data
+    
     async def get_transaction_by_id(self, transaction_id: str) -> Optional[Dict]:
         """Get transaction by ID"""
         doc = await self.db.transactions.find_one({'transaction_id': transaction_id})
