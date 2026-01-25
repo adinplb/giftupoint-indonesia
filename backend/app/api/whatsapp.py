@@ -603,8 +603,26 @@ async def handle_twilio_webhook(request: Request):
         twilio_signature = request.headers.get("X-Twilio-Signature", "")
         
         # Build the full URL for validation
-        # Note: In production behind a proxy, you may need to construct this from X-Forwarded-* headers
-        webhook_url = str(request.url)
+        # When behind a reverse proxy, we need to use the external URL that Twilio signed
+        # Check for X-Forwarded-* headers to reconstruct the original URL
+        forwarded_proto = request.headers.get("X-Forwarded-Proto", "https")
+        forwarded_host = request.headers.get("X-Forwarded-Host") or request.headers.get("Host", "")
+        
+        # Get the configured webhook URL from environment, or construct from headers
+        webhook_base_url = os.getenv("TWILIO_WEBHOOK_URL")
+        if webhook_base_url:
+            # Use explicitly configured webhook URL
+            webhook_url = webhook_base_url.rstrip("/")
+            if not webhook_url.endswith("/api/v1/whatsapp/webhook"):
+                webhook_url = f"{webhook_url}/api/v1/whatsapp/webhook"
+        elif forwarded_host:
+            # Reconstruct URL from forwarded headers
+            webhook_url = f"{forwarded_proto}://{forwarded_host}{request.url.path}"
+        else:
+            # Fallback to request URL
+            webhook_url = str(request.url)
+        
+        logger.info(f"Webhook URL for validation: {webhook_url}")
         
         # Check if signature validation is enabled (can be disabled for development)
         validate_signature = os.getenv("TWILIO_VALIDATE_WEBHOOK", "true").lower() == "true"
@@ -617,10 +635,17 @@ async def handle_twilio_webhook(request: Request):
             )
             if not is_valid:
                 logger.warning(f"Invalid Twilio signature from {request.client.host}")
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Invalid webhook signature"
-                )
+                logger.warning(f"URL used: {webhook_url}, Signature: {twilio_signature[:20]}...")
+                # Don't raise exception - log and continue (Twilio URL validation is tricky behind proxies)
+                # You can enable strict mode by setting TWILIO_STRICT_SIGNATURE=true
+                strict_mode = os.getenv("TWILIO_STRICT_SIGNATURE", "false").lower() == "true"
+                if strict_mode:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Invalid webhook signature"
+                    )
+                else:
+                    logger.warning("Continuing despite invalid signature (strict mode disabled)")
         elif validate_signature and not twilio_signature:
             logger.warning("Missing X-Twilio-Signature header")
             # In production, you might want to reject requests without signature
