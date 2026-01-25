@@ -362,6 +362,14 @@ export default function UserGuide() {
                 Menu Customers untuk mengelola data pelanggan yang terdaftar di program loyalitas Anda.
               </p>
               
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/owner-member-list.png" alt="Customer List" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
+              
               <h4 className="font-black text-slate-900 mb-3">Fitur yang Tersedia:</h4>
               
               <div className="space-y-4">
@@ -420,26 +428,28 @@ export default function UserGuide() {
                 Menu Reward & Promo untuk membuat dan mengelola hadiah yang bisa ditukarkan pelanggan.
               </p>
               
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/owner-rewards-add.png" alt="Add Reward" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
+              
               <h4 className="font-black text-slate-900 mb-3">Membuat Reward Baru:</h4>
-              <Step number={1} title="Klik Tambah Reward" screenshot="/img/guide/owner-rewards-add.png">
-                Klik tombol <strong>"+ Tambah Reward"</strong> di bagian atas halaman.
-              </Step>
-              
-              <Step number={2} title="Isi Detail Reward" screenshot="/img/guide/owner-rewards-edit.png">
-                <ul className="list-disc list-inside space-y-1">
-                  <li><strong>Nama Reward</strong> - Nama hadiah (contoh: Americano Gratis)</li>
-                  <li><strong>Poin Dibutuhkan</strong> - Jumlah poin untuk menukar</li>
-                  <li><strong>Deskripsi</strong> - Keterangan tambahan (opsional)</li>
-                  <li><strong>Tanggal Mulai</strong> - Kapan reward mulai berlaku</li>
-                  <li><strong>Tanggal Berakhir</strong> - Kapan reward expired</li>
-                </ul>
-              </Step>
-              
-              <Step number={3} title="Simpan Reward">
-                Klik <strong>"Simpan"</strong> untuk membuat reward baru.
-              </Step>
-              
-              <h4 className="font-black text-slate-900 mb-3 mt-6">Status Reward:</h4>
+              <ul className="list-disc list-inside space-y-2 text-slate-600 mb-6">
+                <li>Klik tombol <strong>"+ Tambah Reward"</strong> di bagian atas halaman</li>
+                <li>Isi detail reward:
+                  <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                    <li><strong>Nama Reward</strong> - Nama hadiah (contoh: Americano Gratis)</li>
+                    <li><strong>Poin Dibutuhkan</strong> - Jumlah poin untuk menukar</li>
+                    <li><strong>Deskripsi</strong> - Keterangan tambahan (opsional)</li>
+                    <li><strong>Tanggal Mulai</strong> - Kapan reward mulai berlaku</li>
+                    <li><strong>Tanggal Berakhir</strong> - Kapan reward expired</li>
+                  </ul>
+                </li>
+                <li>Klik <strong>"Simpan"</strong> untuk membuat reward baru</li>
+              </ul>
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Active</span>
@@ -574,25 +584,27 @@ export default function UserGuide() {
                 Kasir login menggunakan <strong>Kode Akses</strong> yang diberikan oleh pemilik bisnis.
               </p>
               
-              <Step number={1} title="Buka Halaman Login" screenshot="/img/guide/login-cashier.png">
-                Akses halaman login di <strong>/login</strong>
-              </Step>
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/login-cashier.png" alt="Cashier Login" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
-              <Step number={2} title="Pilih Tab Kasir">
-                Klik tab <strong>"Kasir"</strong> (bukan Pemilik Bisnis).
-              </Step>
-              
-              <Step number={3} title="Masukkan Kredensial">
-                <ul className="list-disc list-inside mt-2 space-y-1">
-                  <li><strong>Email</strong> - Email akun kasir Anda</li>
-                  <li><strong>Password</strong> - Password akun kasir</li>
-                  <li><strong>Kode Akses</strong> - Kode dari pemilik bisnis (contoh: ABC-12)</li>
-                </ul>
-              </Step>
-              
-              <Step number={4} title="Klik Masuk">
-                Tekan tombol <strong>"Masuk"</strong> untuk mengakses dashboard kasir.
-              </Step>
+              <h4 className="font-black text-slate-900 mb-3">Langkah-langkah:</h4>
+              <ul className="list-disc list-inside space-y-2 text-slate-600">
+                <li>Akses halaman login di <strong>/login</strong></li>
+                <li>Klik tab <strong>"Kasir"</strong> (bukan Pemilik Bisnis)</li>
+                <li>Masukkan kredensial:
+                  <ul className="list-disc list-inside ml-4 mt-1 space-y-1">
+                    <li><strong>Email</strong> - Email akun kasir Anda</li>
+                    <li><strong>Password</strong> - Password akun kasir</li>
+                    <li><strong>Kode Akses</strong> - Kode dari pemilik bisnis (contoh: ABC-12)</li>
+                  </ul>
+                </li>
+                <li>Klik tombol <strong>"Masuk"</strong> untuk ke dashboard kasir</li>
+              </ul>
               
               <InfoBox type="warning">
                 Jika Anda belum memiliki akun kasir, minta pemilik bisnis untuk mendaftarkan Anda terlebih dahulu.
