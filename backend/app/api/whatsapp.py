@@ -29,6 +29,12 @@ class BroadcastRewardsRequest(BaseModel):
     business_name: str
 
 
+class SendRewardToCustomerRequest(BaseModel):
+    """Request to send reward promo to a single customer"""
+    customer_id: str
+    store_id: str
+
+
 class SendMultiMerchantRequest(BaseModel):
     customer_phone: str
     customer_name: str
@@ -47,6 +53,144 @@ class BroadcastPointRuleRequest(BaseModel):
     multiplier: float
     start_date: str
     end_date: str
+
+
+@router.post("/send-reward-to-customer", status_code=status.HTTP_200_OK)
+async def send_reward_to_customer(
+    request: SendRewardToCustomerRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Send rewards catalog to a single customer (Cashier clicks "Kirim Promo")
+    
+    This sends a WhatsApp message with the current ACTIVE rewards catalog
+    to a specific customer.
+    """
+    
+    # Verify access and get store info
+    store = await db.get("stores", request.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+    
+    owner_id = None
+    if current_user["role"] == "owner":
+        if store.get("owner_id") != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+        owner_id = current_user["user_id"]
+    elif current_user["role"] == "cashier":
+        user = await db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != request.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+        owner_id = user.get("owner_id")
+    
+    # Get customer
+    customer = await db.get("customers", request.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+    
+    # Get customer's membership points for this store
+    memberships = customer.get("memberships", [])
+    membership = next((m for m in memberships if m.get("store_id") == request.store_id), None)
+    customer_points = membership.get("total_points", 0) if membership else 0
+    
+    # Get all active rewards for this store
+    all_rewards = await db.query("rewards", {})
+    now = datetime.utcnow()
+    
+    store_rewards = []
+    for r in all_rewards:
+        reward_store_id = r.get("store_id")
+        reward_owner_id = r.get("owner_id")
+        
+        if reward_store_id and reward_store_id != request.store_id:
+            continue
+        if not reward_store_id and reward_owner_id != owner_id:
+            continue
+        
+        if not r.get("is_active", True):
+            continue
+        
+        # Check date validity
+        valid_from = r.get("valid_from")
+        valid_until = r.get("valid_until")
+        
+        if valid_from:
+            if isinstance(valid_from, str):
+                try:
+                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_from:
+                        valid_from = datetime.fromisoformat(valid_from)
+                    else:
+                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                except Exception:
+                    valid_from = None
+            elif not isinstance(valid_from, datetime):
+                valid_from = None
+        
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except Exception:
+                    valid_until = None
+            elif not isinstance(valid_until, datetime):
+                valid_until = None
+        
+        if valid_from and now < valid_from:
+            continue
+        
+        if valid_until:
+            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
+            if now > end_of_day:
+                continue
+        
+        store_rewards.append({
+            "name": r["name"],
+            "points_required": r["points_required"],
+            "description": r.get("description", "")
+        })
+    
+    if not store_rewards:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Tidak ada reward aktif saat ini"
+        )
+    
+    # Send WhatsApp message
+    result = whatsapp_service.send_rewards_catalog(
+        customer_phone=customer["whatsapp_number"],
+        customer_name=customer["full_name"],
+        business_name=store["name"],
+        rewards=store_rewards,
+        customer_points=customer_points
+    )
+    
+    if result:
+        return {
+            "message": f"Promo berhasil dikirim ke {customer['full_name']}",
+            "success": True
+        }
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Gagal mengirim promo via WhatsApp"
+        )
 
 
 @router.post("/broadcast-point-rule", status_code=status.HTTP_200_OK)

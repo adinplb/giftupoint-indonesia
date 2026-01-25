@@ -103,47 +103,12 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        if not self.template_notification:
-            logger.warning("Template notification not configured, using fallback text")
-            return await self._send_notification_fallback(
-                customer_phone, customer_name, store_name, 
-                transaction_amount, points_earned, total_points
-            )
-
-        try:
-            to_number = self._format_whatsapp_number(customer_phone)
-            formatted_amount = self._format_currency(transaction_amount)
-            
-            content_vars = {
-                "1": customer_name,
-                "2": store_name,
-                "3": formatted_amount,
-                "4": str(points_earned),
-                "5": str(total_points)
-            }
-            
-            logger.info(f"Sending notification to {customer_name} ({customer_phone})")
-            
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=self.template_notification,
-                content_variables=json.dumps(content_vars)
-            )
-            
-            logger.info(f"Notification sent: SID {message.sid}")
-            return True
-
-        except TwilioRestException as e:
-            logger.error(f"Failed to send notification: {e.msg} (Code: {e.code})")
-            # Fallback to text message
-            return await self._send_notification_fallback(
-                customer_phone, customer_name, store_name,
-                transaction_amount, points_earned, total_points
-            )
-        except Exception as e:
-            logger.error(f"Unexpected error sending notification: {str(e)}")
-            return False
+        # Always use the beautified text message instead of Twilio template
+        # This provides better formatting with emojis and boxes
+        return await self._send_notification_fallback(
+            customer_phone, customer_name, store_name, 
+            transaction_amount, points_earned, total_points
+        )
 
     async def send_redemption_notification(
         self,
@@ -641,28 +606,44 @@ _Powered by GiftuPoint_"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            # Build rewards list text
+            # Build rewards list text with beautiful formatting
             rewards_text = ""
+            redeemable_count = 0
             for i, r in enumerate(rewards[:10], 1):  # Max 10 rewards
                 name = r.get("name", "Reward")
                 points = r.get("points_required", 0)
-                can_redeem = "✓" if customer_points >= points else "✗"
-                rewards_text += f"\n{i}. {name}\n   {points:,} poin {can_redeem}\n"
+                if customer_points >= points:
+                    rewards_text += f"\n✅ *{name}*\n    └ {points:,} poin (Bisa ditukar!)\n"
+                    redeemable_count += 1
+                else:
+                    needed = points - customer_points
+                    rewards_text += f"\n⬜ {name}\n    └ {points:,} poin (kurang {needed:,})\n"
             
             if not rewards:
                 rewards_text = "\n_Belum ada reward aktif saat ini_\n"
             
-            message_body = f"""🎁 *Katalog Reward - {business_name}*
+            message_body = f"""🎁 *PROMO REWARD SPESIAL!*
+━━━━━━━━━━━━━━━━━━
 
-Halo {customer_name}!
+Halo *{customer_name}* 👋
 
-💰 Poin Anda saat ini: *{customer_points:,}*
+Ada promo menarik dari *{business_name}*!
 
-📋 *Reward yang tersedia:*
+┌─────────────────┐
+│ 💰 *POIN ANDA*
+│ 
+│ ⭐ *{customer_points:,}* poin
+└─────────────────┘
+
+🎯 *REWARD TERSEDIA:*
 {rewards_text}
-✨ Kunjungi {business_name} untuk menukar reward Anda!
+━━━━━━━━━━━━━━━━━━
+✨ *{redeemable_count} reward bisa ditukar!*
 
-_Powered by GiftuPoint_"""
+📍 Datang ke *{business_name}* untuk
+menukarkan reward Anda sekarang!
+
+_Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,

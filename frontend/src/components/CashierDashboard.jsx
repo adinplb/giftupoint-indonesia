@@ -144,7 +144,9 @@ export default function CashierDashboard() {
           const transformedRewards = apiRewards.map(r => ({
             id: r.id || r.reward_id,
             name: r.name,
+            description: r.description || '',
             pointsRequired: r.points_required,
+            stock: r.stock,
             ownerId: r.owner_id
           }));
           setRewards(transformedRewards);
@@ -591,16 +593,16 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
   const [error, setError] = useState('');
   const user = useAuthStore((state) => state.user);
 
-  // Get customer's points for this store
-  const membership = customer?.memberships?.find(m => m.store_id === user?.store_id);
-  const customerPoints = membership?.total_points || customer?.total_points || 0;
+  // Get customer's points - use totalPoints from transformed customer or fallback to memberships
+  const customerPoints = customer?.totalPoints || customer?.total_points || 0;
+  const customerName = customer?.name || customer?.full_name || 'Customer';
 
-  // Filter available rewards (has enough points, active, in stock)
+  // Filter available rewards (has enough points)
+  // Note: rewards come transformed with pointsRequired, or raw with points_required
   const availableRewards = rewards?.filter(reward => {
-    const isActive = reward.is_active;
-    const hasPoints = customerPoints >= reward.points_required;
-    const inStock = reward.stock === null || reward.stock === undefined || reward.stock > 0;
-    return isActive && hasPoints && inStock;
+    const pointsRequired = reward.pointsRequired || reward.points_required || 0;
+    const hasPoints = customerPoints >= pointsRequired;
+    return hasPoints;
   }) || [];
 
   // Handle selecting reward and sending code
@@ -663,8 +665,8 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
           </h2>
           <p className="text-emerald-100 font-medium mt-1 text-sm">
             {step === 1 
-              ? `${customer?.full_name} • ${customerPoints} Poin`
-              : `Kode dikirim ke WhatsApp ${customer?.full_name}`
+              ? `${customerName} • ${customerPoints} Poin`
+              : `Kode dikirim ke WhatsApp ${customerName}`
             }
           </p>
         </div>
@@ -679,30 +681,33 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
                   <p className="text-slate-300 text-sm mt-1">Poin: {customerPoints}</p>
                 </div>
               ) : (
-                availableRewards.map((reward) => (
-                  <button
-                    key={reward.id}
-                    onClick={() => handleSelectReward(reward)}
-                    disabled={isSendingCode}
-                    className="w-full p-4 bg-slate-50 hover:bg-emerald-50 border-2 border-slate-100 hover:border-emerald-200 rounded-2xl text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-bold text-slate-800">{reward.name}</p>
-                        <p className="text-sm text-slate-500">{reward.description}</p>
+                availableRewards.map((reward) => {
+                  const pointsRequired = reward.pointsRequired || reward.points_required || 0;
+                  return (
+                    <button
+                      key={reward.id}
+                      onClick={() => handleSelectReward(reward)}
+                      disabled={isSendingCode}
+                      className="w-full p-4 bg-slate-50 hover:bg-emerald-50 border-2 border-slate-100 hover:border-emerald-200 rounded-2xl text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-slate-800">{reward.name}</p>
+                          <p className="text-sm text-slate-500">{reward.description || ''}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-black text-emerald-600">{pointsRequired}</p>
+                          <p className="text-xs text-slate-400 uppercase">Poin</p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-black text-emerald-600">{reward.points_required}</p>
-                        <p className="text-xs text-slate-400 uppercase">Poin</p>
-                      </div>
-                    </div>
-                    {isSendingCode && selectedReward?.id === reward.id && (
-                      <div className="mt-2 text-center text-emerald-600 text-sm font-medium">
-                        Mengirim kode ke WhatsApp...
-                      </div>
-                    )}
-                  </button>
-                ))
+                      {isSendingCode && selectedReward?.id === reward.id && (
+                        <div className="mt-2 text-center text-emerald-600 text-sm font-medium">
+                          Mengirim kode ke WhatsApp...
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </div>
           )}
@@ -726,7 +731,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 text-sm">Poin Terpakai</span>
-                  <span className="font-bold text-emerald-600">{selectedReward?.points_required} poin</span>
+                  <span className="font-bold text-emerald-600">{selectedReward?.pointsRequired || selectedReward?.points_required} poin</span>
                 </div>
               </div>
 

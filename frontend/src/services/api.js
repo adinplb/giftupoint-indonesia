@@ -145,6 +145,7 @@ export const broadcastsAPI = {
 // WhatsApp API (UTILITY messages only)
 export const whatsappAPI = {
   broadcastRewards: (data) => api.post('/whatsapp/broadcast-rewards', data),
+  sendRewardToCustomer: (data) => api.post('/whatsapp/send-reward-to-customer', data),
   broadcastPointRule: (data) => api.post('/whatsapp/broadcast-point-rule', data),
   sendMultiMerchant: (data) => api.post('/whatsapp/send-multi-merchant', data),
   sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),
