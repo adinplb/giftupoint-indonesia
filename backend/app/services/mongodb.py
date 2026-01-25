@@ -689,15 +689,22 @@ class MongoDB:
         
         # Use the highest priority rule
         rule = rules[0]
+        rule_type = rule.get('rule_type', 'percentage')
+        
+        # For fixed rule type, return fixed points only
+        if rule_type == 'fixed':
+            fixed_points = rule.get('points_awarded', 0)
+            return (max(0, fixed_points), rule.get('rule_id'))
+        
+        # For percentage/default rule type, calculate based on amount
         # points_per_amount defaults to 10000 (1 point per 10K)
-        bonus_points = rule.get('points_awarded', 0) if rule.get('rule_type') == 'fixed' else 0
         points_per_amount = rule.get('points_per_amount', 10000)
         
-        # Calculate points: floor(amount / points_per_amount) + bonus
+        # Calculate points: floor(amount / points_per_amount)
         if points_per_amount > 0:
-            points = int(transaction_amount // points_per_amount) + bonus_points
+            points = int(transaction_amount // points_per_amount)
         else:
-            points = int(transaction_amount // 10000) + bonus_points
+            points = int(transaction_amount // 10000)
         
         return (max(0, points), rule.get('rule_id'))
     
