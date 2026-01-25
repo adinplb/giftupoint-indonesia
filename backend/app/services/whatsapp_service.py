@@ -376,21 +376,20 @@ _Powered by GiftuPoint_ ✨"""
         store_name: str,
         redemption_code: str
     ) -> bool:
-        """Beautified text message for redemption"""
+        """Beautified text message for pending redemption (code sent to customer)"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""🎉 *PENUKARAN BERHASIL!*
+            message_body = f"""🎫 *KODE PENUKARAN REWARD*
 
 Halo *{customer_name}* 👋
 
-Selamat! Anda berhasil menukarkan reward di *{store_name}*!
+Anda akan menukarkan reward di *{store_name}*!
 
 🎁 *DETAIL PENUKARAN*
 
 🏷️ Reward: *{reward_name}*
-💰 Poin Terpakai: *-{points_used}*
-📊 Sisa Poin: *{remaining_points}*
+💰 Poin Diperlukan: *{points_used}*
 
 ━━━━━━━━━━━━━━━━━━
 🔑 *KODE: {redemption_code}*
@@ -407,11 +406,61 @@ _Powered by GiftuPoint_ ✨"""
                 body=message_body
             )
 
-            logger.info(f"Redemption notification sent: SID {message.sid}")
+            logger.info(f"Redemption code sent: SID {message.sid}")
             return True
 
         except Exception as e:
-            logger.error(f"Failed to send redemption notification: {str(e)}")
+            logger.error(f"Failed to send redemption code: {str(e)}")
+            return False
+
+    async def send_redemption_completed_notification(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        reward_name: str,
+        points_used: int,
+        remaining_points: int,
+        store_name: str
+    ) -> bool:
+        """Send notification when redemption is completed by cashier"""
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            message_body = f"""🎉 *PENUKARAN BERHASIL!*
+
+Halo *{customer_name}* 👋
+
+Selamat! Reward Anda berhasil ditukarkan di *{store_name}*!
+
+🎁 *DETAIL PENUKARAN*
+
+🏷️ Reward: *{reward_name}*
+💰 Poin Terpakai: *-{points_used}*
+
+━━━━━━━━━━━━━━━━━━
+📊 *SISA POIN: {remaining_points}*
+━━━━━━━━━━━━━━━━━━
+
+🛍️ _Terus kumpulkan poin untuk_
+_reward menarik berikutnya!_
+
+_Powered by GiftuPoint_ ✨"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Redemption completed notification sent: SID {message.sid}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to send redemption completed notification: {str(e)}")
             return False
 
     async def _send_promo_fallback(

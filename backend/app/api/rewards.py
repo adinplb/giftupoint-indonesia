@@ -804,6 +804,23 @@ async def validate_and_complete_redemption(
         completed_redemption["redemption_code"]
     )
 
+    # Send completion notification to customer
+    try:
+        customer = await db.get("customers", completed_redemption.get("customer_id"))
+        if customer and customer.get("whatsapp_number"):
+            from app.services.whatsapp_service import whatsapp_service
+            await whatsapp_service.send_redemption_completed_notification(
+                customer_phone=customer["whatsapp_number"],
+                customer_name=customer.get("full_name", "Pelanggan"),
+                reward_name=completed_redemption.get("reward_name", "Reward"),
+                points_used=completed_redemption.get("points_used", 0),
+                remaining_points=customer.get("total_points", 0),
+                store_name=store.get("store_name", "Toko")
+            )
+            logger.info(f"Redemption completion notification sent to {customer['whatsapp_number']}")
+    except Exception as e:
+        logger.warning(f"Failed to send redemption completion notification: {str(e)}")
+
     return RedemptionValidateResponse(
         success=True,
         data=RedemptionResponse(**completed_redemption)
