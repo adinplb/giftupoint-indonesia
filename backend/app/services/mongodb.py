@@ -1451,7 +1451,7 @@ class MongoDB:
         last_day = monthrange(year, month)[1]
         end_date = datetime(year, month, last_day, 23, 59, 59)
         
-        # Get all active owners
+        # Get all owners (including suspended ones for admin view)
         cursor = self.db.users.find({
             'role': 'owner',
             'is_active': True
@@ -1507,7 +1507,10 @@ class MongoDB:
                 'invoice_status': invoice.get('invoice_status', 'pending') if invoice else 'pending',
                 'payment_proof': invoice.get('payment_proof') if invoice else None,
                 'invoice_id': invoice.get('invoice_id') if invoice else None,
-                'rejection_reason': invoice.get('rejection_reason') if invoice else None
+                'rejection_reason': invoice.get('rejection_reason') if invoice else None,
+                'is_suspended': owner.get('is_suspended', False),
+                'suspended_at': owner.get('suspended_at'),
+                'created_at': owner.get('created_at')
             }
             result.append(merchant_info)
         
