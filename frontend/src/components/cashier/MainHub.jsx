@@ -27,24 +27,10 @@ export default function MainHub({ onAddCustomer, pointRules }) {
 
   useEffect(() => {
     const amount = Number(transactionAmount) || 0;
-
-    // Simple: 1 point per 10K Rupiah
-    let totalPoints = Math.floor(amount / 10000);
-
-    // Add bonus for new registration if applicable (check points_awarded field)
-    const regRule = pointRules.find(r =>
-      r.description && (
-        r.description.toLowerCase().includes('registrasi') ||
-        r.description.toLowerCase().includes('pelanggan baru') ||
-        r.description.toLowerCase().includes('new customer')
-      )
-    );
-    if (regRule && regRule.points_awarded) {
-      totalPoints += Number(regRule.points_awarded) || 0;
-    }
-
+    // Simple: 1 point per 10K Rupiah (e.g., 24K = 2pts, 45K = 4pts)
+    const totalPoints = Math.floor(amount / 10000);
     setCalculatedPoints(totalPoints);
-  }, [transactionAmount, pointRules]);
+  }, [transactionAmount]);
 
   const handleScanNominal = () => {
     setIsScanningNominal(true);

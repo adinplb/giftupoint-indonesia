@@ -393,7 +393,11 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
                   <div key={redemption.id} className="p-4">
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <p className="font-bold text-slate-800">{redemption.customer_name || 'Pelanggan'}</p>
+                        {redemption.customer_name ? (
+                          <p className="font-bold text-slate-800">{redemption.customer_name}</p>
+                        ) : (
+                          <p className="font-medium text-slate-400 italic">Deleted Customer</p>
+                        )}
                         <p className="text-sm text-slate-500">{redemption.reward_name || 'Reward'}</p>
                       </div>
                       {getStatusBadge(redemption.status)}
@@ -438,9 +442,11 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
                           : '-'}
                       </td>
                       <td>
-                        <p className="font-bold text-slate-800 text-sm">
-                          {redemption.customer_name || 'Pelanggan'}
-                        </p>
+                        {redemption.customer_name ? (
+                          <p className="font-bold text-slate-800 text-sm">{redemption.customer_name}</p>
+                        ) : (
+                          <p className="font-medium text-slate-400 italic text-sm">Deleted Customer</p>
+                        )}
                       </td>
                       <td>
                         <p className="font-medium text-slate-600 text-sm">

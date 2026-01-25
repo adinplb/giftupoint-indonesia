@@ -669,44 +669,12 @@ class MongoDB:
         """
         Calculate points earned from a transaction.
         Simple formula: 1 point per 10,000 Rupiah
+        Examples: 24K = 2 points, 45K = 4 points, 65K = 6 points
         Returns (points_earned, applied_rule_id)
         """
-        # Get active point rules for the owner/store
-        rules = await self.db.point_rules.find({
-            'owner_id': owner_id,
-            'is_active': True,
-            '$or': [
-                {'store_id': store_id},
-                {'store_id': None},
-                {'store_id': {'$exists': False}}
-            ]
-        }).sort('priority', -1).to_list(length=10)
-        
-        if not rules:
-            # Default: 1 point per 10,000 Rupiah
-            points = int(transaction_amount // 10000)
-            return (points, None)
-        
-        # Use the highest priority rule
-        rule = rules[0]
-        rule_type = rule.get('rule_type', 'percentage')
-        
-        # For fixed rule type, return fixed points only
-        if rule_type == 'fixed':
-            fixed_points = rule.get('points_awarded', 0)
-            return (max(0, fixed_points), rule.get('rule_id'))
-        
-        # For percentage/default rule type, calculate based on amount
-        # points_per_amount defaults to 10000 (1 point per 10K)
-        points_per_amount = rule.get('points_per_amount', 10000)
-        
-        # Calculate points: floor(amount / points_per_amount)
-        if points_per_amount > 0:
-            points = int(transaction_amount // points_per_amount)
-        else:
-            points = int(transaction_amount // 10000)
-        
-        return (max(0, points), rule.get('rule_id'))
+        # Simple calculation: floor(amount / 10000)
+        points = int(transaction_amount // 10000)
+        return (max(0, points), None)
     
     async def calculate_transaction_fee(self, transaction_amount: float) -> float:
         """Calculate 2% transaction fee"""
