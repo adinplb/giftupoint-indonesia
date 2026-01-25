@@ -261,11 +261,11 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       const totalPointsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_points || 0), 0) || 0;
       const totalVisitsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_transactions || 0), 0) || 0;
       
-      // Get the highest tier across all memberships
-      const tierPriority = { 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
+      // Get the highest tier across all memberships (include PLATINUM)
+      const tierPriority = { 'PLATINUM': 4, 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
       const highestTier = c.memberships?.reduce((highest, m) => {
         const mTier = (m.tier || 'BRONZE').toUpperCase();
-        return tierPriority[mTier] > tierPriority[highest] ? mTier : highest;
+        return (tierPriority[mTier] || 0) > (tierPriority[highest] || 0) ? mTier : highest;
       }, 'BRONZE') || 'BRONZE';
       
       // Calculate visits - at least 1 if customer exists

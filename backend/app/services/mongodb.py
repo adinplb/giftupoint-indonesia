@@ -424,16 +424,39 @@ class MongoDB:
         return result.modified_count > 0
     
     async def update_membership_points(self, customer_id: str, store_id: str, points_delta: int) -> bool:
-        """Update customer's membership points for a specific store (multi-card system)"""
-        # Update the specific membership's total_points in the memberships array
+        """Update customer's membership points for a specific store (multi-card system)
+        Also updates the tier based on new point total.
+        """
+        # First, get the current points to calculate new tier
+        customer = await self.db.customers.find_one({
+            'customer_id': customer_id,
+            'memberships.store_id': store_id
+        })
+        
+        if not customer:
+            return False
+        
+        # Find the specific membership
+        membership = next((m for m in customer.get('memberships', []) if m.get('store_id') == store_id), None)
+        if not membership:
+            return False
+        
+        current_points = membership.get('total_points', 0)
+        new_points = max(0, current_points + points_delta)  # Ensure points don't go negative
+        new_tier = self.calculate_tier(new_points)
+        
+        # Update the specific membership's points and tier
         result = await self.db.customers.update_one(
             {
                 'customer_id': customer_id,
                 'memberships.store_id': store_id
             },
             {
-                '$inc': {'memberships.$.total_points': points_delta},
-                '$set': {'updated_at': datetime.utcnow()}
+                '$set': {
+                    'memberships.$.total_points': new_points,
+                    'memberships.$.tier': new_tier,
+                    'updated_at': datetime.utcnow()
+                }
             }
         )
         return result.modified_count > 0
@@ -1023,14 +1046,19 @@ class MongoDB:
         Points are NOT deducted yet - only deducted when cashier validates/completes the redemption.
         If redemption expires (24 hours), no points are affected.
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
         # Get customer and check points
         customer = await self.get("customers", customer_id)
         if not customer:
+            logger.error(f"create_pending_redemption: Customer not found: {customer_id}")
             return None
         
         # Get reward
         reward = await self.get("rewards", reward_id)
         if not reward:
+            logger.error(f"create_pending_redemption: Reward not found: {reward_id}")
             return None
         
         points_required = reward.get("points_required", 0)
@@ -1044,7 +1072,10 @@ class MongoDB:
         else:
             available_points = customer.get("total_points", 0)
         
+        logger.info(f"create_pending_redemption: customer={customer_id}, reward={reward_id}, points_required={points_required}, available={available_points}")
+        
         if available_points < points_required:
+            logger.warning(f"create_pending_redemption: Insufficient points. Required: {points_required}, Available: {available_points}")
             return None  # Insufficient points
         
         # Create pending redemption with 24-hour expiration

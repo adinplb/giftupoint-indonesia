@@ -626,6 +626,8 @@ async def create_pending_redemption(
     else:
         available_points = customer.get("total_points", 0)
     
+    logger.info(f"Creating pending redemption: customer={redemption_data.customer_id}, reward={redemption_data.reward_id}, store={redemption_data.store_id}, points_required={points_required}, available={available_points}")
+    
     if available_points < points_required:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -633,16 +635,24 @@ async def create_pending_redemption(
         )
 
     # Create pending redemption
-    pending_redemption = await db.create_pending_redemption(
-        customer_id=redemption_data.customer_id,
-        reward_id=redemption_data.reward_id,
-        store_id=redemption_data.store_id
-    )
+    try:
+        pending_redemption = await db.create_pending_redemption(
+            customer_id=redemption_data.customer_id,
+            reward_id=redemption_data.reward_id,
+            store_id=redemption_data.store_id
+        )
+    except Exception as e:
+        logger.error(f"Error creating pending redemption: {str(e)}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error creating redemption: {str(e)}"
+        )
 
     if not pending_redemption:
+        logger.error(f"create_pending_redemption returned None for customer={redemption_data.customer_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Gagal membuat penukaran"
+            detail="Gagal membuat penukaran - cek poin atau status customer"
         )
 
     # Get remaining points after deduction
