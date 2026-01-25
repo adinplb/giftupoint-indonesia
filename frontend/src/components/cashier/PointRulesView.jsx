@@ -39,25 +39,25 @@ export default function PointRulesView() {
 
         {/* Masa Berlaku Point */}
         <div className="bg-white rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] p-6 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-3 h-full bg-amber-500"></div>
+          <div className="absolute top-0 left-0 w-3 h-full bg-emerald-500"></div>
           <h5 className="text-lg font-black text-slate-800 uppercase mb-4 pl-4">MASA BERLAKU POINT</h5>
           <ul className="space-y-2 text-sm text-slate-600 pl-4">
             <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-black">•</span>
-              <span>Point berlaku selama <strong>12 bulan</strong> sejak perolehan</span>
+              <span className="text-emerald-500 font-black">•</span>
+              <span>Point <strong>tidak pernah hangus</strong> selama akun aktif</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-black">•</span>
-              <span>Point hangus otomatis setelah masa berlaku</span>
+              <span className="text-emerald-500 font-black">•</span>
+              <span>Point dapat digunakan kapan saja tanpa batas waktu</span>
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-amber-500 font-black">•</span>
-              <span>Point expired tidak dapat dikembalikan</span>
+              <span className="text-emerald-500 font-black">•</span>
+              <span>Point akan hangus jika akun pelanggan dinonaktifkan</span>
             </li>
           </ul>
-          <div className="mt-4 pl-4 p-3 bg-amber-50 rounded-xl border-2 border-amber-200">
-            <p className="text-xs font-bold text-amber-700 uppercase">WhatsApp Reminder:</p>
-            <p className="text-xs text-amber-600">30 hari & 7 hari sebelum hangus</p>
+          <div className="mt-4 pl-4 p-3 bg-emerald-50 rounded-xl border-2 border-emerald-200">
+            <p className="text-xs font-bold text-emerald-700 uppercase">✓ Point Aman!</p>
+            <p className="text-xs text-emerald-600">Selama akun aktif, point Anda aman tersimpan</p>
           </div>
         </div>
 
@@ -66,10 +66,6 @@ export default function PointRulesView() {
           <div className="absolute top-0 left-0 w-3 h-full bg-brand-purple"></div>
           <h5 className="text-lg font-black text-slate-800 uppercase mb-4 pl-4">CARA MENUKARKAN POINT</h5>
           <ul className="space-y-2 text-sm text-slate-600 pl-4">
-            <li className="flex items-start gap-2">
-              <span className="text-brand-purple font-black">•</span>
-              <span>Minimum penukaran: <strong>25 point</strong></span>
-            </li>
             <li className="flex items-start gap-2">
               <span className="text-brand-purple font-black">•</span>
               <span>Nilai tukar point ditentukan oleh masing-masing merchant</span>
