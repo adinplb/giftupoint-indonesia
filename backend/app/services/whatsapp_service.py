@@ -294,9 +294,6 @@ Terima kasih sudah berbelanja di *{store_name}*!
 🎁 _Tukarkan poin dengan reward_
 _menarik di toko kami!_
 
-💡 Ketik *CEK POIN* untuk cek poin
-💡 Ketik *LIHAT REWARD* untuk lihat reward
-
 _Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
