@@ -5,9 +5,9 @@ export default function CashierRewardsView({ rewards = [] }) {
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header */}
       <div className="text-center md:text-left px-4">
-        <h3 className="text-3xl font-black text-slate-800 tracking-tight uppercase">ACTIVE REWARDS</h3>
+        <h3 className="text-3xl font-black text-slate-800 tracking-tight uppercase">REWARD & PROMO</h3>
         <p className="text-sm text-slate-500 mt-2 font-medium">
-          Reward yang tersedia untuk ditukarkan oleh pelanggan.
+          Daftar reward yang tersedia untuk pelanggan.
         </p>
       </div>
 
@@ -58,7 +58,7 @@ export default function CashierRewardsView({ rewards = [] }) {
             </div>
             <h4 className="text-xl font-black text-slate-800 uppercase">Belum Ada Reward</h4>
             <p className="text-slate-500 mt-2 max-w-sm mx-auto">
-              Owner belum membuat reward. Hubungi owner untuk menambahkan reward yang bisa ditukar pelanggan.
+              Owner belum membuat reward. Hubungi owner untuk menambahkan reward & promo.
             </p>
           </div>
         )}
@@ -66,7 +66,7 @@ export default function CashierRewardsView({ rewards = [] }) {
 
       {/* Info Card */}
       <div className="bg-[#0F172A] rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] p-8 text-white">
-        <h5 className="text-xl font-black tracking-tight uppercase mb-4">CARA TUKAR REWARD</h5>
+        <h5 className="text-xl font-black tracking-tight uppercase mb-4">CARA TUKAR</h5>
         <ul className="space-y-2 text-sm text-slate-300">
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">1.</span>

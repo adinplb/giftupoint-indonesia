@@ -346,7 +346,7 @@ export default function ManualRedeemView({
                           <button
                             onClick={() => onOpenRedeemModal(customer)}
                             className="p-2.5 bg-brand-purple text-white rounded-lg hover:bg-brand-purple/90 transition-all shadow-sm"
-                            title="Redeem Reward"
+                            title="Tukar Poin"
                           >
                             <Check className="w-5 h-5" />
                           </button>

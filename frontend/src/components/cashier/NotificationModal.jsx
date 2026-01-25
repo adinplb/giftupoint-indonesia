@@ -79,7 +79,7 @@ export default function NotificationModal({ customer, onClose }) {
             <div>
               <h3 className="text-2xl font-black">📱 Kirim Promo WhatsApp</h3>
               <p className="text-sm text-blue-100 mt-1">
-                Kirim promo reward aktif ke pelanggan via WhatsApp
+                Kirim reward aktif ke pelanggan via WhatsApp
               </p>
             </div>
             <button
@@ -123,7 +123,7 @@ export default function NotificationModal({ customer, onClose }) {
             </div>
           ) : activeReward ? (
             <div className="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-5">
-              <p className="text-xs font-black text-emerald-600 uppercase mb-2">🎁 Reward Aktif</p>
+              <p className="text-xs font-black text-emerald-600 uppercase mb-2">🎁 Aktif</p>
               <p className="text-xl font-black text-slate-800">{activeReward.name}</p>
               <p className="text-sm text-slate-600 mt-1">{activeReward.points_required} poin</p>
               {activeReward.description && (
