@@ -684,12 +684,13 @@ async def handle_twilio_webhook(request: Request):
                 return {"status": "processed", "action": "view_history"}
 
             # Handle Quick Reply buttons from templates
-            elif button_payload == "cek_poin":
+            # Button IDs: CEK_POIN, LIHAT_REWARD (case-insensitive)
+            elif button_payload.upper() == "CEK_POIN":
                 logger.info("Processing CEK_POIN quick reply button")
                 await handle_cek_poin_all_merchants(clean_phone)
                 return {"status": "processed", "action": "cek_poin"}
 
-            elif button_payload == "lihat_reward":
+            elif button_payload.upper() == "LIHAT_REWARD":
                 logger.info("Processing LIHAT_REWARD quick reply button")
                 await handle_lihat_reward_all_merchants(clean_phone)
                 return {"status": "processed", "action": "lihat_reward"}
@@ -714,12 +715,25 @@ async def handle_twilio_webhook(request: Request):
 
         # Handle text messages
         if message_body:
-            message_body = message_body.strip()
-            logger.info(f"Received text message from {clean_phone}: {message_body}")
+            message_body_stripped = message_body.strip()
+            message_body_lower = message_body_stripped.lower()
+            logger.info(f"Received text message from {clean_phone}: {message_body_stripped}")
+            
+            # Handle "Cek Poin" text (fallback for button)
+            if message_body_lower in ["cek poin", "cek_poin", "cekpoin"]:
+                logger.info("Processing 'Cek Poin' text command")
+                await handle_cek_poin_all_merchants(clean_phone)
+                return {"status": "processed", "action": "cek_poin_text"}
+            
+            # Handle "Lihat Reward" text (fallback for button)
+            if message_body_lower in ["lihat reward", "lihat_reward", "lihatreward"]:
+                logger.info("Processing 'Lihat Reward' text command")
+                await handle_lihat_reward_all_merchants(clean_phone)
+                return {"status": "processed", "action": "lihat_reward_text"}
             
             # Check if it's a number reply (user might try to redeem via WhatsApp)
             # Inform them that redemption is now via cashier only
-            if message_body.isdigit():
+            if message_body_stripped.isdigit():
                 await whatsapp_service.send_text_message(
                     to=clean_phone,
                     message="Untuk menukarkan reward, silakan datang ke toko dan minta kasir untuk membantu penukaran Anda. 🏪"

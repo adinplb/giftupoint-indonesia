@@ -1,12 +1,18 @@
 """
 WhatsApp Service using Twilio API
-Handles sending utility messages for GiftuPoint multi-tenant loyalty system
+Handles sending messages for GiftuPoint multi-tenant loyalty system
 
-Templates (all UTILITY category):
-1. giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons (PRIMARY)
-2. giftupoint_notification - Legacy transaction notification (FALLBACK)
-3. giftupoint_redemption - Redemption confirmation with Quick Reply buttons
-4. giftupoint_promo - Point rules/promo broadcast (text only)
+Template Used (MARKETING category):
+- giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons
+  - Content SID: HXaae00ddc8581b341de81ee846bc11f61
+  - Buttons: [Cek Poin] [Lihat Reward]
+  - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
+
+Text Messages (No Template):
+- Welcome notification
+- Redemption notification  
+- Promo/Point rules broadcast
+- All fallback messages
 """
 
 import os
@@ -61,11 +67,13 @@ class WhatsAppService:
         else:
             self.whatsapp_number = raw_number
 
-        # Template SIDs (from Twilio Content Template Builder)
-        self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")  # giftupoint_notification (legacy)
-        self.template_notification_v2 = os.getenv("TWILIO_TEMPLATE_NOTIFICATION_V2")  # giftupoint_notification_25012026 (primary)
-        self.template_redemption = os.getenv("TWILIO_TEMPLATE_REDEMPTION")      # giftupoint_redemption
-        self.template_promo = os.getenv("TWILIO_TEMPLATE_PROMO")                # giftupoint_promo
+        # Template SID - Only one template used: giftupoint_notification_25012026
+        # This is the primary notification template with Quick Reply buttons (Cek Poin, Lihat Reward)
+        # Hardcoded SID since we only use one approved template
+        self.template_notification = os.getenv(
+            "TWILIO_TEMPLATE_NOTIFICATION",
+            "HXaae00ddc8581b341de81ee846bc11f61"  # giftupoint_notification_25012026
+        )
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
@@ -75,7 +83,7 @@ class WhatsAppService:
             self.client = Client(self.account_sid, self.auth_token)
             self.request_validator = RequestValidator(self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
-            logger.info(f"Templates: notification_v2={self.template_notification_v2}, notification={self.template_notification}, redemption={self.template_redemption}, promo={self.template_promo}")
+            logger.info(f"Template: notification={self.template_notification}")
         
         # Message log storage (in-memory, will be persisted to DB via log_message method)
         self._message_logs: List[MessageLogEntry] = []
@@ -192,15 +200,16 @@ class WhatsAppService:
         total_points: int
     ) -> bool:
         """
-        Send transaction/welcome notification using giftupoint_notification_25012026 template (primary).
+        Send transaction notification using giftupoint_notification_25012026 template.
         Falls back to text message if template fails.
         
         Template: twilio/quick-reply with buttons [Cek Poin] [Lihat Reward]
+        Button IDs: CEK_POIN, LIHAT_REWARD (case-insensitive matching in webhook)
         
         Variables:
         {{1}} = customer_name
         {{2}} = store_name
-        {{3}} = transaction_amount (formatted)
+        {{3}} = transaction_amount (formatted, e.g., "123.000")
         {{4}} = points_earned
         {{5}} = total_points
         
@@ -208,7 +217,7 @@ class WhatsAppService:
             customer_phone: Customer WhatsApp number
             customer_name: Customer name
             store_name: Store name
-            transaction_amount: Transaction amount in IDR (0 for new member)
+            transaction_amount: Transaction amount in IDR
             points_earned: Points earned from this transaction
             total_points: Customer's total points
             
@@ -219,8 +228,8 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        # Try primary template (v2 with buttons) first
-        if self.template_notification_v2:
+        # Try template first
+        if self.template_notification:
             try:
                 to_number = self._format_whatsapp_number(customer_phone)
                 formatted_amount = self._format_currency(transaction_amount)
@@ -233,22 +242,29 @@ class WhatsAppService:
                     "5": str(total_points)
                 }
                 
-                logger.info(f"Sending notification (v2 template) to {customer_name}")
+                logger.info(f"Sending notification (template) to {customer_name} at {store_name}")
                 
                 message = self.client.messages.create(
                     from_=self.whatsapp_number,
                     to=to_number,
-                    content_sid=self.template_notification_v2,
+                    content_sid=self.template_notification,
                     content_variables=json.dumps(content_vars)
                 )
                 
-                logger.info(f"Notification sent (v2 template): SID {message.sid}")
+                logger.info(f"Notification sent (template): SID {message.sid}")
+                
+                # Log the message
+                await self.log_message(message.sid, to_number, "notification", "sent")
+                
                 return True
 
             except TwilioRestException as e:
-                logger.warning(f"V2 template failed: {e.msg} (Code: {e.code}), trying fallback")
+                logger.warning(f"Template failed: {e.msg} (Code: {e.code}), trying text fallback")
+            except PhoneNumberValidationError as e:
+                logger.error(f"Invalid phone number: {e}")
+                return False
             except Exception as e:
-                logger.warning(f"V2 template error: {str(e)}, trying fallback")
+                logger.warning(f"Template error: {str(e)}, trying text fallback")
 
         # Fallback to text message
         return await self._send_notification_fallback(
@@ -302,17 +318,9 @@ class WhatsAppService:
         multiplier: int
     ) -> bool:
         """
-        Send promo/point rules notification using giftupoint_promo template.
+        Send promo/point rules notification using text message.
         
-        Template: twilio/text (no buttons)
-        
-        Variables:
-        {{1}} = customer_name
-        {{2}} = store_name
-        {{3}} = promo_description
-        {{4}} = start_date
-        {{5}} = end_date
-        {{6}} = multiplier
+        We don't use a Twilio template for promo - only text message.
         
         Args:
             customer_phone: Customer WhatsApp number
@@ -330,46 +338,11 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        if not self.template_promo:
-            logger.warning("Template promo not configured, using fallback text")
-            return await self._send_promo_fallback(
-                customer_phone, customer_name, store_name,
-                promo_description, start_date, end_date, multiplier
-            )
-
-        try:
-            to_number = self._format_whatsapp_number(customer_phone)
-            
-            content_vars = {
-                "1": customer_name,
-                "2": store_name,
-                "3": promo_description,
-                "4": start_date,
-                "5": end_date,
-                "6": str(multiplier)
-            }
-            
-            logger.info(f"Sending promo notification to {customer_name}")
-            
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=self.template_promo,
-                content_variables=json.dumps(content_vars)
-            )
-            
-            logger.info(f"Promo notification sent: SID {message.sid}")
-            return True
-
-        except TwilioRestException as e:
-            logger.error(f"Failed to send promo: {e.msg} (Code: {e.code})")
-            return await self._send_promo_fallback(
-                customer_phone, customer_name, store_name,
-                promo_description, start_date, end_date, multiplier
-            )
-        except Exception as e:
-            logger.error(f"Unexpected error sending promo: {str(e)}")
-            return False
+        # Always use text message for promo (no template)
+        return await self._send_promo_fallback(
+            customer_phone, customer_name, store_name,
+            promo_description, start_date, end_date, multiplier
+        )
 
     # =========================================================================
     # FALLBACK TEXT MESSAGES (when templates not configured)
