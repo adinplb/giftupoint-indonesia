@@ -48,7 +48,7 @@ export default function OwnerSidebar({ currentView, onViewChange, onLogout, busi
         />
         <NavItem
           icon={Gift}
-          label="Reward & Loyalty"
+          label="Reward & Promo"
           isActive={currentView === 'rewards'}
           onClick={() => onViewChange('rewards')}
         />
