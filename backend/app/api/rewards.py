@@ -532,6 +532,8 @@ async def get_redemptions(
     current_user: dict = Depends(get_current_user)
 ):
     """Get redemptions with optional filters"""
+    import logging
+    logger = logging.getLogger(__name__)
 
     filters = []
 
@@ -545,6 +547,20 @@ async def get_redemptions(
         user = await db.get("users", current_user["user_id"])
         if user and user.get("store_id"):
             filters.append(("store_id", "==", user["store_id"]))
+    elif current_user["role"] == "owner":
+        # Owner can see all their stores' redemptions
+        # Get owner's stores first
+        owner_stores = await db.query(
+            "stores",
+            filters=[("owner_id", "==", current_user["user_id"])],
+            limit=100
+        )
+        store_ids = [s.get("store_id") or s.get("id") for s in owner_stores]
+        if store_ids:
+            filters.append(("store_id", "in", store_ids))
+        logger.info(f"Owner {current_user['user_id']} fetching redemptions for stores: {store_ids}")
+
+    logger.info(f"Fetching redemptions with filters: {filters}")
 
     redemptions = await db.query(
         "redemptions",
@@ -552,12 +568,24 @@ async def get_redemptions(
         order_by="-created_at",
         limit=limit
     )
+    
+    logger.info(f"Found {len(redemptions)} redemptions")
 
-    # Add QR codes to all redemptions
+    # Add QR codes and enrich data
     for redemption in redemptions:
         redemption["qr_code_data_url"] = generate_qr_code_base64(
             redemption["redemption_code"]
         )
+        # Get customer name if not present
+        if not redemption.get("customer_name") and redemption.get("customer_id"):
+            customer = await db.get("customers", redemption["customer_id"])
+            if customer:
+                redemption["customer_name"] = customer.get("full_name", "Unknown")
+        # Get reward name if not present
+        if not redemption.get("reward_name") and redemption.get("reward_id"):
+            reward = await db.get("rewards", redemption["reward_id"])
+            if reward:
+                redemption["reward_name"] = reward.get("name", "Unknown Reward")
 
     return [RedemptionResponse(**redemption) for redemption in redemptions]
 
@@ -695,7 +723,7 @@ async def validate_and_complete_redemption(
 
     if not redemption:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Kode tidak valid atau sudah digunakan"
         )
 

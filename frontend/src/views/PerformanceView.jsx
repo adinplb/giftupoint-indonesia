@@ -24,14 +24,11 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
   // Fetch redemption history
   useEffect(() => {
     const fetchRedemptions = async () => {
-      const storeId = stores?.[0]?.id || stores?.[0]?.store_id;
-      if (!storeId) {
-        setLoadingRedemptions(false);
-        return;
-      }
       try {
         setLoadingRedemptions(true);
-        const response = await redemptionsAPI.getAll({ store_id: storeId, limit: 100 });
+        // Don't pass store_id - let backend filter by owner's stores automatically
+        const response = await redemptionsAPI.getAll({ limit: 100 });
+        console.log('Redemptions response:', response.data);
         setRedemptions(response.data || []);
       } catch (error) {
         console.error('Error fetching redemptions:', error);
@@ -41,7 +38,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
       }
     };
     fetchRedemptions();
-  }, [stores]);
+  }, []);
   
   // Redemption pagination
   const redemptionTotalPages = Math.ceil(redemptions.length / REDEMPTION_ITEMS_PER_PAGE);

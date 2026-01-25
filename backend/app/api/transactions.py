@@ -66,11 +66,13 @@ async def create_transaction(
     # Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
     
     # Get customer's tier for this store from memberships
+    # Tier is calculated based on current points, not stored in DB
     customer_tier = 'BRONZE'
     memberships = customer.get("memberships", [])
     for m in memberships:
         if m.get("store_id") == transaction_data.store_id:
-            customer_tier = m.get("tier", "BRONZE")
+            membership_points = m.get("total_points", 0)
+            customer_tier = db.calculate_tier(membership_points).upper()
             break
     
     points_earned, applied_rule_id = await db.calculate_points_from_transaction(
