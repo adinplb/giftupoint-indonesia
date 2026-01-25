@@ -880,16 +880,34 @@ class MongoDB:
         Validate a redemption code for a specific store.
         Returns the redemption if valid and pending/approved, None otherwise.
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # Normalize redemption code to uppercase for case-insensitive matching
+        normalized_code = redemption_code.upper().strip()
+        
+        logger.info(f"Looking for redemption: code={normalized_code}, store_id={store_id}")
+        
         # Find redemption with matching code and store, with valid status
         doc = await self.db.redemptions.find_one({
-            'redemption_code': redemption_code,
+            'redemption_code': normalized_code,
             'store_id': store_id,
             'status': {'$in': ['pending', 'approved']}  # Not completed or rejected
         })
+        
         if doc:
+            logger.info(f"Found redemption: {doc.get('redemption_id')}, status={doc.get('status')}")
             doc = self._serialize_doc(doc)
             doc['id'] = doc.get('redemption_id')  # Ensure id alias is set
             return doc
+        
+        # Debug: Check if code exists but with different status or store
+        debug_doc = await self.db.redemptions.find_one({'redemption_code': normalized_code})
+        if debug_doc:
+            logger.warning(f"Code found but mismatch - store_id={debug_doc.get('store_id')}, status={debug_doc.get('status')}, expected store_id={store_id}")
+        else:
+            logger.warning(f"No redemption found with code={normalized_code}")
+        
         return None
     
     async def complete_redemption(self, redemption_id: str, cashier_id: str) -> bool:

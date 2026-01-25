@@ -183,7 +183,8 @@ async def get_redemptions(
         filters = []
 
         if status:
-            filters.append(("status", "==", status))
+            # Convert enum to string value for MongoDB query
+            filters.append(("status", "==", status.value if hasattr(status, 'value') else status))
 
         if store_id:
             filters.append(("store_id", "==", store_id))
@@ -709,6 +710,10 @@ async def validate_and_complete_redemption(
     Validate redemption code and complete redemption (Cashier scans code)
     This is how cashiers validate customer redemptions
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"Validating redemption code: {validation_data.redemption_code} for store: {validation_data.store_id}")
 
     # Verify store access
     store = await db.get("stores", validation_data.store_id)
@@ -734,12 +739,16 @@ async def validate_and_complete_redemption(
             )
 
     # Validate redemption code
+    logger.info(f"Calling db.validate_redemption_code with code={validation_data.redemption_code}, store_id={validation_data.store_id}")
     redemption = await db.validate_redemption_code(
         redemption_code=validation_data.redemption_code,
         store_id=validation_data.store_id
     )
+    
+    logger.info(f"Validation result: {redemption}")
 
     if not redemption:
+        logger.warning(f"Redemption not found for code={validation_data.redemption_code}, store_id={validation_data.store_id}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Kode tidak valid atau sudah digunakan"
