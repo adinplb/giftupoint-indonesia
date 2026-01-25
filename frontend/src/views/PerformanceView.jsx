@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet } from 'lucide-react';
+import { useMemo, useState, useEffect } from 'react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History } from 'lucide-react';
+import { redemptionsAPI } from '../services/api';
 
 // Period options
 const PERIOD_OPTIONS = [
@@ -9,10 +10,86 @@ const PERIOD_OPTIONS = [
 ];
 
 const ITEMS_PER_PAGE = 5;
+const REDEMPTION_ITEMS_PER_PAGE = 10;
 
-export default function PerformanceView({ stats, transactions = [] }) {
+export default function PerformanceView({ stats, transactions = [], stores = [] }) {
   const [period, setPeriod] = useState(7);
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // Redemption history state
+  const [redemptions, setRedemptions] = useState([]);
+  const [loadingRedemptions, setLoadingRedemptions] = useState(true);
+  const [redemptionPage, setRedemptionPage] = useState(1);
+  
+  // Fetch redemption history
+  useEffect(() => {
+    const fetchRedemptions = async () => {
+      const storeId = stores?.[0]?.id || stores?.[0]?.store_id;
+      if (!storeId) {
+        setLoadingRedemptions(false);
+        return;
+      }
+      try {
+        setLoadingRedemptions(true);
+        const response = await redemptionsAPI.getAll({ store_id: storeId, limit: 100 });
+        setRedemptions(response.data || []);
+      } catch (error) {
+        console.error('Error fetching redemptions:', error);
+        setRedemptions([]);
+      } finally {
+        setLoadingRedemptions(false);
+      }
+    };
+    fetchRedemptions();
+  }, [stores]);
+  
+  // Redemption pagination
+  const redemptionTotalPages = Math.ceil(redemptions.length / REDEMPTION_ITEMS_PER_PAGE);
+  const paginatedRedemptions = useMemo(() => {
+    const startIndex = (redemptionPage - 1) * REDEMPTION_ITEMS_PER_PAGE;
+    return redemptions.slice(startIndex, startIndex + REDEMPTION_ITEMS_PER_PAGE);
+  }, [redemptions, redemptionPage]);
+  
+  // Helper for status badge
+  const getStatusBadge = (status) => {
+    switch (status?.toUpperCase()) {
+      case 'COMPLETED':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+            <CheckCircle className="w-3 h-3" />
+            Selesai
+          </span>
+        );
+      case 'PENDING':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
+            <Clock className="w-3 h-3" />
+            Menunggu
+          </span>
+        );
+      case 'EXPIRED':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+            <AlertCircle className="w-3 h-3" />
+            Kadaluarsa
+          </span>
+        );
+      case 'REJECTED':
+      case 'CANCELLED':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+            <XCircle className="w-3 h-3" />
+            Ditolak
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+            {status || 'Unknown'}
+          </span>
+        );
+    }
+  };
 
   // Pagination calculations
   const totalPages = Math.ceil(transactions.length / ITEMS_PER_PAGE);

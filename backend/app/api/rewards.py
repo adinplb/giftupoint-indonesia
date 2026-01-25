@@ -562,6 +562,43 @@ async def get_redemptions(
     return [RedemptionResponse(**redemption) for redemption in redemptions]
 
 
+@router.get("/redemptions/customer/{customer_id}", response_model=List[RedemptionResponse])
+async def get_customer_redemptions(
+    customer_id: str,
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all redemptions for a specific customer"""
+    
+    # Verify customer exists
+    customer = await db.get("customers", customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+    
+    redemptions = await db.query(
+        "redemptions",
+        filters=[("customer_id", "==", customer_id)],
+        order_by="-created_at",
+        limit=limit
+    )
+    
+    # Enrich with reward info and QR codes
+    for redemption in redemptions:
+        redemption["qr_code_data_url"] = generate_qr_code_base64(
+            redemption["redemption_code"]
+        )
+        # Get reward name if not present
+        if not redemption.get("reward_name") and redemption.get("reward_id"):
+            reward = await db.get("rewards", redemption["reward_id"])
+            if reward:
+                redemption["reward_name"] = reward.get("name", "Unknown Reward")
+    
+    return [RedemptionResponse(**redemption) for redemption in redemptions]
+
+
 @router.get("/redemptions/{redemption_id}", response_model=RedemptionResponse)
 async def get_redemption(
     redemption_id: str,

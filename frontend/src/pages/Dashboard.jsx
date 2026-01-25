@@ -179,6 +179,7 @@ export default function Dashboard() {
           <PerformanceView
             stats={stats}
             transactions={transactions}
+            stores={stores}
           />
         );
       case 'customers':

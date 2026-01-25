@@ -121,17 +121,7 @@ class WhatsAppService:
         redemption_code: str
     ) -> bool:
         """
-        Send redemption confirmation using giftupoint_redemption template.
-        
-        Template: twilio/quick-reply with buttons [Cek Poin] [Lihat Reward]
-        
-        Variables:
-        {{1}} = customer_name
-        {{2}} = reward_name
-        {{3}} = points_used
-        {{4}} = remaining_points
-        {{5}} = store_name
-        {{6}} = redemption_code
+        Send redemption confirmation with beautified text message.
         
         Args:
             customer_whatsapp: Customer WhatsApp number
@@ -149,46 +139,11 @@ class WhatsAppService:
             logger.error("WhatsApp service not initialized")
             return False
 
-        if not self.template_redemption:
-            logger.warning("Template redemption not configured, using fallback text")
-            return await self._send_redemption_fallback(
-                customer_whatsapp, customer_name, reward_name,
-                points_used, remaining_points, store_name, redemption_code
-            )
-
-        try:
-            to_number = self._format_whatsapp_number(customer_whatsapp)
-            
-            content_vars = {
-                "1": customer_name,
-                "2": reward_name,
-                "3": str(points_used),
-                "4": str(remaining_points),
-                "5": store_name,
-                "6": redemption_code
-            }
-            
-            logger.info(f"Sending redemption notification to {customer_name}")
-            
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=self.template_redemption,
-                content_variables=json.dumps(content_vars)
-            )
-            
-            logger.info(f"Redemption notification sent: SID {message.sid}")
-            return True
-
-        except TwilioRestException as e:
-            logger.error(f"Failed to send redemption: {e.msg} (Code: {e.code})")
-            return await self._send_redemption_fallback(
-                customer_whatsapp, customer_name, reward_name,
-                points_used, remaining_points, store_name, redemption_code
-            )
-        except Exception as e:
-            logger.error(f"Unexpected error sending redemption: {str(e)}")
-            return False
+        # Always use beautified text message
+        return await self._send_redemption_fallback(
+            customer_whatsapp, customer_name, reward_name,
+            points_used, remaining_points, store_name, redemption_code
+        )
 
     async def send_promo_notification(
         self,
@@ -306,6 +261,9 @@ Terima kasih sudah berbelanja di *{store_name}*!
 🎁 _Tukarkan poin dengan reward_
 _menarik di toko kami!_
 
+💡 Ketik *CEK POIN* untuk cek poin
+💡 Ketik *LIHAT REWARD* untuk lihat reward
+
 _Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
@@ -331,30 +289,33 @@ _Powered by GiftuPoint_ ✨"""
         store_name: str,
         redemption_code: str
     ) -> bool:
-        """Fallback text message for redemption"""
+        """Beautified text message for redemption"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""*Penukaran Reward Berhasil!*
+            message_body = f"""🎉 *PENUKARAN BERHASIL!*
 
-Halo {customer_name},
+Halo *{customer_name}* 👋
 
-Selamat! Anda telah menukarkan poin:
+Selamat! Anda berhasil menukarkan reward di *{store_name}*!
 
-Reward: {reward_name}
-Poin terpakai: -{points_used} poin
-Sisa poin: {remaining_points} poin
-Di: {store_name}
+🎁 *DETAIL PENUKARAN*
 
----
-KODE PENUKARAN:
-*{redemption_code}*
----
+🏷️ Reward: *{reward_name}*
+💰 Poin Terpakai: *-{points_used}*
+📊 Sisa Poin: *{remaining_points}*
 
-Tunjukkan kode ini ke kasir.
-Berlaku 24 jam.
+━━━━━━━━━━━━━━━━━━
+🔑 *KODE: {redemption_code}*
+━━━━━━━━━━━━━━━━━━
 
-_Powered by GiftuPoint_"""
+📌 Tunjukkan kode ini ke kasir
+⏰ Berlaku 24 jam
+
+💡 Ketik *CEK POIN* untuk cek poin
+💡 Ketik *LIHAT REWARD* untuk lihat reward
+
+_Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -362,11 +323,11 @@ _Powered by GiftuPoint_"""
                 body=message_body
             )
 
-            logger.info(f"Fallback redemption sent: SID {message.sid}")
+            logger.info(f"Redemption notification sent: SID {message.sid}")
             return True
 
         except Exception as e:
-            logger.error(f"Failed to send fallback redemption: {str(e)}")
+            logger.error(f"Failed to send redemption notification: {str(e)}")
             return False
 
     async def _send_promo_fallback(

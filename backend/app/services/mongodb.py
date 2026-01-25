@@ -640,12 +640,23 @@ class MongoDB:
         transaction_amount: float, 
         store_id: str, 
         owner_id: str,
-        customer_total_points: int = 0
+        customer_total_points: int = 0,
+        customer_tier: str = 'BRONZE'
     ) -> tuple:
         """
-        Calculate points earned from a transaction based on point rules.
+        Calculate points earned from a transaction based on point rules and tier.
+        Tier multipliers: Bronze (1.0x), Silver (1.2x), Gold (1.5x), Platinum (2.0x)
         Returns (points_earned, applied_rule_id)
         """
+        # Tier multipliers
+        tier_multipliers = {
+            'BRONZE': 1.0,
+            'SILVER': 1.2,
+            'GOLD': 1.5,
+            'PLATINUM': 2.0
+        }
+        tier_mult = tier_multipliers.get(customer_tier.upper(), 1.0)
+        
         # Get active point rules for the owner/store
         rules = await self.db.point_rules.find({
             'owner_id': owner_id,
@@ -658,8 +669,9 @@ class MongoDB:
         }).sort('priority', -1).to_list(length=10)
         
         if not rules:
-            # Default: 1 point per 10,000 Rupiah
-            points = int(transaction_amount / 10000)
+            # Default: 1 point per 10,000 Rupiah, then apply tier multiplier
+            base_points = int(transaction_amount / 10000)
+            points = int(base_points * tier_mult)
             return (points, None)
         
         # Use the highest priority rule
@@ -668,11 +680,11 @@ class MongoDB:
         base_points = rule.get('base_points', 0)
         points_per_amount = rule.get('points_per_amount', 10000)  # Default: 1 point per 10k
         
-        # Calculate points: (amount / points_per_amount) * multiplier + base_points
+        # Calculate points: ((amount / points_per_amount) * tier_mult) * rule_multiplier + base_points
         if points_per_amount > 0:
-            points = int((transaction_amount / points_per_amount) * multiplier) + base_points
+            points = int((transaction_amount / points_per_amount) * tier_mult * multiplier) + base_points
         else:
-            points = int(transaction_amount * multiplier / 10000) + base_points
+            points = int(transaction_amount * tier_mult * multiplier / 10000) + base_points
         
         return (max(0, points), rule.get('rule_id'))
     
