@@ -289,18 +289,15 @@ class WhatsAppService:
             formatted_amount = self._format_currency(transaction_amount)
             
             message_body = f"""🎉 *TRANSAKSI BERHASIL!*
-━━━━━━━━━━━━━━━━━━
 
 Halo *{customer_name}* 👋
 
 Terima kasih sudah berbelanja di *{store_name}*!
 
-┌─────────────────┐
-│ 🧾 *DETAIL TRANSAKSI*
-│
-│ 💵 Belanja: Rp {formatted_amount}
-│ ⭐ Poin Dapat: *+{points_earned}*
-└─────────────────┘
+🧾 *DETAIL TRANSAKSI*
+
+💵 Belanja: Rp {formatted_amount}
+⭐ Poin Dapat: *+{points_earned}*
 
 ━━━━━━━━━━━━━━━━━━
 💰 *TOTAL POIN: {total_points}*
@@ -623,17 +620,12 @@ _Powered by GiftuPoint_"""
                 rewards_text = "\n_Belum ada reward aktif saat ini_\n"
             
             message_body = f"""🎁 *PROMO REWARD SPESIAL!*
-━━━━━━━━━━━━━━━━━━
 
 Halo *{customer_name}* 👋
 
 Ada promo menarik dari *{business_name}*!
 
-┌─────────────────┐
-│ 💰 *POIN ANDA*
-│ 
-│ ⭐ *{customer_points:,}* poin
-└─────────────────┘
+💰 *POIN ANDA: {customer_points:,}* ⭐
 
 🎯 *REWARD TERSEDIA:*
 {rewards_text}

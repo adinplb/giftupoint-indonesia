@@ -659,14 +659,21 @@ async def validate_and_complete_redemption(
     if not redemption:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Invalid redemption code or already used"
+            detail="Kode tidak valid atau sudah digunakan"
         )
 
     # Complete the redemption
-    await db.complete_redemption(redemption["id"], current_user["user_id"])
+    redemption_id = redemption.get("redemption_id") or redemption.get("id")
+    await db.complete_redemption(redemption_id, current_user["user_id"])
 
     # Get updated redemption
-    completed_redemption = await db.get("redemptions", redemption["id"])
+    completed_redemption = await db.get("redemptions", redemption_id)
+
+    if not completed_redemption:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Gagal mengambil data penukaran"
+        )
 
     # Add QR code
     completed_redemption["qr_code_data_url"] = generate_qr_code_base64(

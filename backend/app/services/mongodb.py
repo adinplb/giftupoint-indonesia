@@ -874,7 +874,11 @@ class MongoDB:
             'store_id': store_id,
             'status': {'$in': ['pending', 'approved']}  # Not completed or rejected
         })
-        return self._serialize_doc(doc) if doc else None
+        if doc:
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('redemption_id')  # Ensure id alias is set
+            return doc
+        return None
     
     async def complete_redemption(self, redemption_id: str, cashier_id: str) -> bool:
         """Mark a redemption as completed by cashier"""

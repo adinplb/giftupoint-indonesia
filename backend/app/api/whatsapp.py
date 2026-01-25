@@ -696,10 +696,8 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         # Build points summary for all merchants
         lines = []
         lines.append("💳 *CEK POIN MEMBER*")
-        lines.append("━━━━━━━━━━━━━━━━━━")
         lines.append(f"\nHalo *{customer_name}* 👋")
-        lines.append("\nBerikut ringkasan poin Anda:")
-        lines.append("")
+        lines.append("\nBerikut ringkasan poin Anda:\n")
         
         total_all_points = 0
         for idx, m in enumerate(memberships, 1):
@@ -719,12 +717,9 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             
             tier_emoji, tier_name = tier_info
             
-            lines.append(f"┌─────────────────┐")
-            lines.append(f"│ 🏪 *{store_name}*")
-            lines.append(f"│")
-            lines.append(f"│ 💰 *{points:,}* poin")
-            lines.append(f"│ {tier_emoji} Level: {tier_name}")
-            lines.append(f"└─────────────────┘")
+            lines.append(f"🏪 *{store_name}*")
+            lines.append(f"     💰 *{points:,}* poin")
+            lines.append(f"     {tier_emoji} Level: {tier_name}")
             lines.append("")
             total_all_points += points
         
