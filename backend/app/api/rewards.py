@@ -405,7 +405,7 @@ async def delete_reward(
     reward_id: str,
     current_user: dict = Depends(require_role(["owner"]))
 ):
-    """Delete/deactivate reward (Owner only)"""
+    """Delete reward (Owner only) - Hard delete"""
 
     reward = await db.get("rewards", reward_id)
     if not reward:
@@ -421,8 +421,8 @@ async def delete_reward(
             detail="Access denied"
         )
 
-    # Soft delete by setting is_active to False
-    await db.update("rewards", reward_id, {"is_active": False})
+    # Hard delete the reward
+    await db.delete("rewards", reward_id)
 
     return None
 
