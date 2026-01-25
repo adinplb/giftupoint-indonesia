@@ -249,8 +249,6 @@ async def get_redemptions(
             # Ensure required fields have fallback values
             if not redemption.get("updated_at"):
                 redemption["updated_at"] = redemption.get("created_at")
-            if not redemption.get("customer_name"):
-                redemption["customer_name"] = ""  # Empty for deleted customers
             if not redemption.get("reward_name"):
                 redemption["reward_name"] = "Unknown Reward"
             
@@ -262,11 +260,18 @@ async def get_redemptions(
             else:
                 redemption["qr_code_data_url"] = None
             
-            # Get customer name if not present
-            if not redemption.get("customer_name") and redemption.get("customer_id"):
+            # Check if customer still exists - if not, clear customer_name
+            if redemption.get("customer_id"):
                 customer = await db.get("customers", redemption["customer_id"])
                 if customer:
-                    redemption["customer_name"] = customer.get("full_name", "")
+                    # Customer exists - use current name (or stored name as fallback)
+                    redemption["customer_name"] = customer.get("full_name") or redemption.get("customer_name", "")
+                else:
+                    # Customer deleted - set empty for "Deleted Customer" display
+                    redemption["customer_name"] = ""
+            else:
+                redemption["customer_name"] = ""
+            
             # Get reward name if not present
             if not redemption.get("reward_name") and redemption.get("reward_id"):
                 reward = await db.get("rewards", redemption["reward_id"])
