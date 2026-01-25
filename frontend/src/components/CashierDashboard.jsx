@@ -146,7 +146,9 @@ export default function CashierDashboard() {
             description: r.description || '',
             pointsRequired: r.points_required,
             stock: r.stock,
-            ownerId: r.owner_id
+            ownerId: r.owner_id,
+            valid_from: r.valid_from,
+            valid_until: r.valid_until
           }));
           setRewards(transformedRewards);
         }

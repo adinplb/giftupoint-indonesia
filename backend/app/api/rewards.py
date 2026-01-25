@@ -166,6 +166,26 @@ async def get_rewards(
         
         rewards = filtered_rewards
 
+    # Count completed redemptions per reward
+    reward_ids = [r.get("id") for r in rewards if r.get("id")]
+    if reward_ids:
+        # Query all completed redemptions for these rewards
+        all_redemptions = await db.query("redemptions", filters=[("status", "==", "completed")])
+        
+        # Count per reward
+        redemption_counts = {}
+        for redemption in all_redemptions:
+            rid = redemption.get("reward_id")
+            if rid in reward_ids:
+                redemption_counts[rid] = redemption_counts.get(rid, 0) + 1
+        
+        # Add redeemed_count to each reward
+        for reward in rewards:
+            reward["redeemed_count"] = redemption_counts.get(reward.get("id"), 0)
+    else:
+        for reward in rewards:
+            reward["redeemed_count"] = 0
+
     return [RewardResponse(**reward) for reward in rewards]
 
 

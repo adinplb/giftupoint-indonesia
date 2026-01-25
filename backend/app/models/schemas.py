@@ -339,6 +339,7 @@ class RewardResponse(RewardBase):
     owner_id: str
     created_at: datetime
     updated_at: datetime
+    redeemed_count: int = 0  # Number of completed redemptions
 
     class Config:
         from_attributes = True
