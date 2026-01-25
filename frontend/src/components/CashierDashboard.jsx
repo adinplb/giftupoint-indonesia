@@ -782,9 +782,24 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
 
 // Edit Customer Modal Component
 function EditCustomerModal({ customer, onSave, onClose }) {
+  // Extract phone number without +62 prefix for editing
+  const extractLocalNumber = (phone) => {
+    if (!phone) return '';
+    let cleaned = phone.replace(/^\+/, '').replace(/\D/g, '');
+    // Remove 62 prefix if present
+    if (cleaned.startsWith('62')) {
+      cleaned = cleaned.substring(2);
+    }
+    // Remove leading 0 if present
+    if (cleaned.startsWith('0')) {
+      cleaned = cleaned.substring(1);
+    }
+    return cleaned;
+  };
+
   const [formData, setFormData] = useState({
     full_name: customer.name || '',
-    whatsapp_number: customer.whatsapp?.replace(/^\+/, '') || ''
+    local_number: extractLocalNumber(customer.whatsapp)
   });
   const [isSaving, setIsSaving] = useState(false);
 
@@ -792,8 +807,14 @@ function EditCustomerModal({ customer, onSave, onClose }) {
     e.preventDefault();
     if (!formData.full_name.trim()) return;
     
+    // Combine +62 with local number
+    const fullWhatsappNumber = '62' + formData.local_number;
+    
     setIsSaving(true);
-    await onSave(formData);
+    await onSave({
+      full_name: formData.full_name,
+      whatsapp_number: fullWhatsappNumber
+    });
     setIsSaving(false);
   };
 
@@ -829,19 +850,19 @@ function EditCustomerModal({ customer, onSave, onClose }) {
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
               WhatsApp Number
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
-                <span className="text-lg font-bold text-slate-300">+</span>
+            <div className="flex gap-2">
+              <div className="flex items-center justify-center px-4 py-4 bg-slate-200 border-2 border-slate-200 rounded-2xl">
+                <span className="text-lg font-bold text-slate-600">+62</span>
               </div>
               <input
                 type="text"
-                value={formData.whatsapp_number}
-                onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/\D/g, '') }))}
-                placeholder="628123456789"
-                className="w-full pl-10 pr-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
+                value={formData.local_number}
+                onChange={(e) => setFormData(prev => ({ ...prev, local_number: e.target.value.replace(/\D/g, '') }))}
+                placeholder="81234567890"
+                className="flex-1 px-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
               />
             </div>
-            <p className="text-xs text-slate-400 mt-2">Format: 628xxxxxxxxxx (tanpa tanda +)</p>
+            <p className="text-xs text-slate-400 mt-2">Masukkan nomor tanpa awalan 0 atau 62</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 pt-4">
