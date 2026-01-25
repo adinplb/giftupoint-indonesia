@@ -49,7 +49,7 @@ export default function BillingView() {
       setBillingData(invoiceRes.data);
       setTransactions(transactionsRes.data);
     } catch (error) {
-      console.error('Error fetching billing data:', error);
+      // Silent fail
     } finally {
       setLoading(false);
     }
@@ -88,13 +88,12 @@ export default function BillingView() {
           fetchBillingData();
           alert('Payment proof uploaded successfully!');
         } catch (error) {
-          console.error('Error uploading payment proof:', error);
           alert('Failed to upload payment proof');
         }
       };
       reader.readAsDataURL(paymentProof);
     } catch (error) {
-      console.error('Error:', error);
+      // Silent fail
     } finally {
       setUploadingProof(false);
     }
@@ -184,8 +183,8 @@ export default function BillingView() {
               <tr>
                 <td>${idx + 1}</td>
                 <td>${t.transaction_id?.substring(0, 8) || 'N/A'}</td>
-                <td>${t.customer_name}</td>
-                <td>${t.customer_phone}</td>
+                <td>${t.customer_name || '<i style="color: #9ca3af;">Deleted Customer</i>'}</td>
+                <td>${t.customer_phone || '-'}</td>
                 <td>${new Date(t.order_date).toLocaleDateString('id-ID')}</td>
                 <td>Rp ${t.order_amount.toLocaleString('id-ID')}</td>
                 <td>Rp ${t.success_fee.toLocaleString('id-ID')}</td>
@@ -534,10 +533,19 @@ export default function BillingView() {
                       <span className="font-mono bg-slate-100 px-2 py-1 rounded-lg text-slate-600">{truncateText(transaction.transaction_id, 12)}</span>
                     </td>
                     <td className="whitespace-nowrap">
-                      <div className="text-sm font-bold text-slate-900" title={transaction.customer_name}>
-                        {truncateText(transaction.customer_name, 18)}
-                      </div>
-                      <div className="text-xs text-slate-400">{transaction.customer_phone}</div>
+                      {transaction.customer_name ? (
+                        <>
+                          <div className="text-sm font-bold text-slate-900" title={transaction.customer_name}>
+                            {truncateText(transaction.customer_name, 18)}
+                          </div>
+                          <div className="text-xs text-slate-400">{transaction.customer_phone || '-'}</div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-sm font-medium text-slate-400 italic">Deleted Customer</div>
+                          <div className="text-xs text-slate-400">-</div>
+                        </>
+                      )}
                     </td>
                     <td className="whitespace-nowrap text-sm text-slate-600 font-medium">
                       {new Date(transaction.order_date).toLocaleDateString('id-ID')}

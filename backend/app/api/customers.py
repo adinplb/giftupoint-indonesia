@@ -146,15 +146,13 @@ async def create_customer(
     if current_membership:
         initial_points = current_membership.get("total_points", 0)
 
-    # Send WhatsApp notification (same template for new and existing customers)
+    # Send WhatsApp welcome notification for new member
     try:
-        await whatsapp_service.send_notification(
+        await whatsapp_service.send_welcome_notification(
             customer_phone=created_customer["whatsapp_number"],
             customer_name=created_customer["full_name"],
             store_name=store["name"],
-            transaction_amount=0,  # No transaction for registration
-            points_earned=initial_points,
-            total_points=initial_points
+            initial_points=initial_points
         )
     except Exception as e:
         # Log error but don't fail customer creation

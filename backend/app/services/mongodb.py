@@ -5,7 +5,7 @@ Handles all database operations using Motor (async MongoDB driver)
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 import random
 import string
@@ -413,12 +413,50 @@ class MongoDB:
         return result.modified_count > 0
     
     async def update_customer_points(self, customer_id: str, points_delta: int) -> bool:
-        """Update customer points (increment/decrement)"""
+        """Update customer points (increment/decrement) - legacy field"""
         result = await self.db.customers.update_one(
             {'customer_id': customer_id},
             {
                 '$inc': {'total_points': points_delta},
                 '$set': {'updated_at': datetime.utcnow()}
+            }
+        )
+        return result.modified_count > 0
+    
+    async def update_membership_points(self, customer_id: str, store_id: str, points_delta: int) -> bool:
+        """Update customer's membership points for a specific store (multi-card system)
+        Also updates the tier based on new point total.
+        """
+        # First, get the current points to calculate new tier
+        customer = await self.db.customers.find_one({
+            'customer_id': customer_id,
+            'memberships.store_id': store_id
+        })
+        
+        if not customer:
+            return False
+        
+        # Find the specific membership
+        membership = next((m for m in customer.get('memberships', []) if m.get('store_id') == store_id), None)
+        if not membership:
+            return False
+        
+        current_points = membership.get('total_points', 0)
+        new_points = max(0, current_points + points_delta)  # Ensure points don't go negative
+        new_tier = self.calculate_tier(new_points)
+        
+        # Update the specific membership's points and tier
+        result = await self.db.customers.update_one(
+            {
+                'customer_id': customer_id,
+                'memberships.store_id': store_id
+            },
+            {
+                '$set': {
+                    'memberships.$.total_points': new_points,
+                    'memberships.$.tier': new_tier,
+                    'updated_at': datetime.utcnow()
+                }
             }
         )
         return result.modified_count > 0
@@ -625,41 +663,18 @@ class MongoDB:
         transaction_amount: float, 
         store_id: str, 
         owner_id: str,
-        customer_total_points: int = 0
+        customer_total_points: int = 0,
+        customer_tier: str = 'BRONZE'
     ) -> tuple:
         """
-        Calculate points earned from a transaction based on point rules.
+        Calculate points earned from a transaction.
+        Simple formula: 1 point per 10,000 Rupiah
+        Examples: 24K = 2 points, 45K = 4 points, 65K = 6 points
         Returns (points_earned, applied_rule_id)
         """
-        # Get active point rules for the owner/store
-        rules = await self.db.point_rules.find({
-            'owner_id': owner_id,
-            'is_active': True,
-            '$or': [
-                {'store_id': store_id},
-                {'store_id': None},
-                {'store_id': {'$exists': False}}
-            ]
-        }).sort('priority', -1).to_list(length=10)
-        
-        if not rules:
-            # Default: 1 point per 10,000 Rupiah
-            points = int(transaction_amount / 10000)
-            return (points, None)
-        
-        # Use the highest priority rule
-        rule = rules[0]
-        multiplier = rule.get('multiplier', 1)
-        base_points = rule.get('base_points', 0)
-        points_per_amount = rule.get('points_per_amount', 10000)  # Default: 1 point per 10k
-        
-        # Calculate points: (amount / points_per_amount) * multiplier + base_points
-        if points_per_amount > 0:
-            points = int((transaction_amount / points_per_amount) * multiplier) + base_points
-        else:
-            points = int(transaction_amount * multiplier / 10000) + base_points
-        
-        return (max(0, points), rule.get('rule_id'))
+        # Simple calculation: floor(amount / 10000)
+        points = int(transaction_amount // 10000)
+        return (max(0, points), None)
     
     async def calculate_transaction_fee(self, transaction_amount: float) -> float:
         """Calculate 2% transaction fee"""
@@ -817,19 +832,73 @@ class MongoDB:
         redemption_data['id'] = redemption_data['redemption_id']  # Add id alias
         
         if 'customer_id' in redemption_data and 'points_used' in redemption_data:
-            await self.update_customer_points(
-                redemption_data['customer_id'],
-                -redemption_data['points_used']
-            )
+            store_id = redemption_data.get('store_id')
+            # Deduct points from membership if store_id is provided (multi-card system)
+            if store_id:
+                await self.update_membership_points(
+                    redemption_data['customer_id'],
+                    store_id,
+                    -redemption_data['points_used']
+                )
+            else:
+                # Fallback to legacy customer-level points
+                await self.update_customer_points(
+                    redemption_data['customer_id'],
+                    -redemption_data['points_used']
+                )
         
         return redemption_data
     
     async def get_redemptions_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
-        """Get redemptions for a store"""
+        """Get redemptions for a store, auto-expiring old pending ones"""
+        # First, expire any old pending redemptions for this store
+        await self.expire_pending_redemptions(store_id)
+        
         cursor = self.db.redemptions.find({'store_id': store_id}).skip(skip).limit(limit).sort('created_at', -1)
         redemptions = await cursor.to_list(length=limit)
         return [self._serialize_doc(r) for r in redemptions]
     
+    async def expire_pending_redemptions(self, store_id: str = None) -> int:
+        """
+        Expire pending redemptions that are past their expires_at time.
+        No refund needed since points are only deducted on completion.
+        
+        Args:
+            store_id: Optional - if provided, only expire for this store
+        
+        Returns:
+            Number of redemptions expired
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        now = datetime.utcnow()
+        
+        # Build query for expired pending redemptions
+        query = {
+            'status': 'pending',
+            'expires_at': {'$lt': now}
+        }
+        if store_id:
+            query['store_id'] = store_id
+        
+        # Mark all expired pending redemptions as expired
+        # No refund needed since points weren't deducted yet
+        result = await self.db.redemptions.update_many(
+            query,
+            {'$set': {
+                'status': 'expired',
+                'expired_at': now,
+                'updated_at': now
+            }}
+        )
+        
+        expired_count = result.modified_count
+        if expired_count > 0:
+            logger.info(f"Expired {expired_count} pending redemptions (no refund needed - points not deducted)")
+        
+        return expired_count
+
     async def update_redemption_status(self, redemption_id: str, status: str) -> bool:
         """Update redemption status"""
         result = await self.db.redemptions.update_one(
@@ -838,6 +907,182 @@ class MongoDB:
         )
         return result.modified_count > 0
     
+    async def validate_redemption_code(self, redemption_code: str, store_id: str) -> Optional[Dict]:
+        """
+        Validate a redemption code for a specific store.
+        Returns the redemption if valid and pending/approved and not expired, None otherwise.
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # First, expire any old pending redemptions
+        await self.expire_pending_redemptions(store_id)
+        
+        # Normalize redemption code to uppercase for case-insensitive matching
+        normalized_code = redemption_code.upper().strip()
+        
+        logger.info(f"Looking for redemption: code={normalized_code}, store_id={store_id}")
+        
+        now = datetime.utcnow()
+        
+        # Find redemption with matching code and store, with valid status and not expired
+        doc = await self.db.redemptions.find_one({
+            'redemption_code': normalized_code,
+            'store_id': store_id,
+            'status': {'$in': ['pending', 'approved']},  # Not completed, rejected, or expired
+            '$or': [
+                {'expires_at': {'$gte': now}},  # Not expired
+                {'expires_at': {'$exists': False}}  # Legacy redemptions without expires_at
+            ]
+        })
+        
+        if doc:
+            logger.info(f"Found redemption: {doc.get('redemption_id')}, status={doc.get('status')}")
+            doc = self._serialize_doc(doc)
+            doc['id'] = doc.get('redemption_id')  # Ensure id alias is set
+            return doc
+        
+        # Debug: Check if code exists but with different status or store
+        debug_doc = await self.db.redemptions.find_one({'redemption_code': normalized_code})
+        if debug_doc:
+            logger.warning(f"Code found but mismatch - store_id={debug_doc.get('store_id')}, status={debug_doc.get('status')}, expected store_id={store_id}")
+        else:
+            logger.warning(f"No redemption found with code={normalized_code}")
+        
+        return None
+    
+    async def complete_redemption(self, redemption_id: str, cashier_id: str) -> bool:
+        """
+        Mark a redemption as completed by cashier and deduct points.
+        Points are only deducted here, not when redemption is created.
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # Get the redemption first
+        redemption = await self.db.redemptions.find_one({'redemption_id': redemption_id})
+        if not redemption:
+            logger.error(f"Redemption not found: {redemption_id}")
+            return False
+        
+        # Check if already completed
+        if redemption.get('status') == 'completed':
+            logger.warning(f"Redemption already completed: {redemption_id}")
+            return True  # Already done
+        
+        customer_id = redemption.get('customer_id')
+        store_id = redemption.get('store_id')
+        points_used = redemption.get('points_used', 0)
+        points_already_deducted = redemption.get('points_deducted', False)
+        
+        # Deduct points if not already deducted
+        if not points_already_deducted and points_used > 0:
+            customer = await self.get('customers', customer_id)
+            if customer:
+                memberships = customer.get('memberships', [])
+                membership = next((m for m in memberships if m.get('store_id') == store_id), None)
+                
+                # Check if customer still has enough points
+                if membership:
+                    available_points = membership.get('total_points', 0)
+                else:
+                    available_points = customer.get('total_points', 0)
+                
+                if available_points < points_used:
+                    logger.error(f"Insufficient points for customer {customer_id}: has {available_points}, needs {points_used}")
+                    return False
+                
+                # Deduct points
+                if membership:
+                    await self.update_membership_points(customer_id, store_id, -points_used)
+                else:
+                    await self.update_customer_points(customer_id, -points_used)
+                
+                logger.info(f"Deducted {points_used} points from customer {customer_id} for redemption {redemption_id}")
+        
+        # Mark as completed
+        result = await self.db.redemptions.update_one(
+            {'redemption_id': redemption_id},
+            {
+                '$set': {
+                    'status': 'completed',
+                    'points_deducted': True,
+                    'redeemed_by': cashier_id,
+                    'redeemed_at': datetime.utcnow(),
+                    'updated_at': datetime.utcnow()
+                }
+            }
+        )
+        return result.modified_count > 0
+
+    async def create_pending_redemption(self, customer_id: str, reward_id: str, store_id: str) -> Optional[Dict]:
+        """
+        Create a pending redemption (customer-initiated via WhatsApp).
+        Points are NOT deducted yet - only deducted when cashier validates/completes the redemption.
+        If redemption expires (24 hours), no points are affected.
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # Get customer and check points
+        customer = await self.get("customers", customer_id)
+        if not customer:
+            logger.error(f"create_pending_redemption: Customer not found: {customer_id}")
+            return None
+        
+        # Get reward
+        reward = await self.get("rewards", reward_id)
+        if not reward:
+            logger.error(f"create_pending_redemption: Reward not found: {reward_id}")
+            return None
+        
+        points_required = reward.get("points_required", 0)
+        
+        # Check membership points for this store
+        memberships = customer.get("memberships", [])
+        membership = next((m for m in memberships if m.get("store_id") == store_id), None)
+        
+        if membership:
+            available_points = membership.get("total_points", 0)
+        else:
+            available_points = customer.get("total_points", 0)
+        
+        logger.info(f"create_pending_redemption: customer={customer_id}, reward={reward_id}, points_required={points_required}, available={available_points}")
+        
+        if available_points < points_required:
+            logger.warning(f"create_pending_redemption: Insufficient points. Required: {points_required}, Available: {available_points}")
+            return None  # Insufficient points
+        
+        # Create pending redemption with 24-hour expiration
+        # Points will be deducted when cashier completes the redemption
+        now = datetime.utcnow()
+        expires_at = now + timedelta(hours=24)
+        
+        redemption_data = {
+            'redemption_id': self._generate_id('rdm_'),
+            'redemption_code': self._generate_redemption_code(),
+            'customer_id': customer_id,
+            'customer_name': customer.get("full_name", ""),
+            'reward_id': reward_id,
+            'reward_name': reward.get("name", ""),
+            'points_used': points_required,
+            'store_id': store_id,
+            'status': 'pending',
+            'points_deducted': False,  # Points not yet deducted
+            'expires_at': expires_at,
+            'created_at': now,
+            'updated_at': now
+        }
+        
+        result = await self.db.redemptions.insert_one(redemption_data)
+        redemption_data['_id'] = str(result.inserted_id)
+        redemption_data['id'] = redemption_data['redemption_id']
+        
+        # NOTE: Points are NOT deducted here - only on completion
+        logger.info(f"Created pending redemption: {redemption_data['redemption_id']} with code {redemption_data['redemption_code']}")
+        
+        return redemption_data
+
     # ==================== POINT RULES ====================
     
     async def create_point_rule(self, rule_data: Dict) -> Dict:
@@ -974,7 +1219,7 @@ class MongoDB:
             transaction_detail = {
                 'id': t.get('transaction_id', t.get('_id')),
                 'transaction_id': t.get('transaction_id', t.get('_id')),
-                'customer_name': customer.get('full_name', 'Unknown') if customer else 'Unknown',
+                'customer_name': customer.get('full_name', '') if customer else '',
                 'customer_phone': customer.get('whatsapp_number', '')[:4] + '...' if customer and customer.get('whatsapp_number') else '',
                 'order_date': t['created_at'],
                 'order_amount': t['transaction_amount'],
@@ -1028,14 +1273,26 @@ class MongoDB:
         })
         
         if existing_invoice:
-            # Calculate can_pay dynamically based on current date
+            # Calculate billing period dates for legacy invoices
+            _, last_day = monthrange(year, month)
+            billing_period_start = existing_invoice.get('billing_period_start') or datetime(year, month, 1)
+            billing_period_end = existing_invoice.get('billing_period_end') or datetime(year, month, last_day, 23, 59, 59)
+            
+            # Calculate payment_available_date for legacy invoices
             payment_available_date = existing_invoice.get('payment_available_date')
             if not payment_available_date:
-                # For legacy invoices, calculate payment_available_date
                 if month == 12:
                     payment_available_date = datetime(year + 1, 1, 1)
                 else:
                     payment_available_date = datetime(year, month + 1, 1)
+            
+            # Calculate due_date for legacy invoices
+            due_date = existing_invoice.get('due_date')
+            if not due_date:
+                if month == 12:
+                    due_date = datetime(year + 1, 1, 10)
+                else:
+                    due_date = datetime(year, month + 1, 10)
             
             can_pay = datetime.utcnow() >= payment_available_date
             
@@ -1047,25 +1304,28 @@ class MongoDB:
             # Recalculate total with unique code based on latest fee amount
             total_with_unique_code = total_fee_amount + unique_code
             
-            # Update with latest data
+            # Update with latest data including legacy field fixes
+            update_data = {
+                'total_transactions': total_transactions,
+                'total_transaction_amount': total_transaction_amount,
+                'total_fee_amount': total_fee_amount,
+                'unique_code': unique_code,
+                'total_with_unique_code': total_with_unique_code,
+                'billing_period_start': billing_period_start,
+                'billing_period_end': billing_period_end,
+                'payment_available_date': payment_available_date,
+                'due_date': due_date,
+                'can_pay': can_pay,
+                'updated_at': datetime.utcnow()
+            }
+            
             await self.db.invoices.update_one(
                 {'invoice_id': existing_invoice['invoice_id']},
-                {'$set': {
-                    'total_transactions': total_transactions,
-                    'total_transaction_amount': total_transaction_amount,
-                    'total_fee_amount': total_fee_amount,
-                    'unique_code': unique_code,
-                    'total_with_unique_code': total_with_unique_code,
-                    'can_pay': can_pay,
-                    'updated_at': datetime.utcnow()
-                }}
+                {'$set': update_data}
             )
-            existing_invoice['total_transactions'] = total_transactions
-            existing_invoice['total_transaction_amount'] = total_transaction_amount
-            existing_invoice['total_fee_amount'] = total_fee_amount
-            existing_invoice['unique_code'] = unique_code
-            existing_invoice['total_with_unique_code'] = total_with_unique_code
-            existing_invoice['can_pay'] = can_pay
+            
+            # Update the existing_invoice dict with all the values
+            existing_invoice.update(update_data)
             return self._serialize_doc(existing_invoice, 'invoices')
         
         # Create new invoice
@@ -1316,6 +1576,108 @@ class MongoDB:
         )
         
         return result.modified_count
+    
+    # ==================== TEMP SESSIONS ====================
+    
+    async def store_temp_rewards_session(self, phone_number: str, rewards: List[Dict]) -> bool:
+        """Store temporary rewards session for WhatsApp redemption flow"""
+        await self.db.temp_sessions.update_one(
+            {'phone_number': phone_number, 'type': 'rewards'},
+            {
+                '$set': {
+                    'phone_number': phone_number,
+                    'type': 'rewards',
+                    'rewards': rewards,
+                    'created_at': datetime.utcnow(),
+                    'expires_at': datetime.utcnow() + timedelta(hours=1)  # 1 hour expiry
+                }
+            },
+            upsert=True
+        )
+        return True
+    
+    async def get_temp_rewards_session(self, phone_number: str) -> Optional[List[Dict]]:
+        """Get temporary rewards session for a phone number"""
+        session = await self.db.temp_sessions.find_one({
+            'phone_number': phone_number,
+            'type': 'rewards'
+        })
+        if session and session.get('rewards'):
+            return session['rewards']
+        return None
+    
+    async def clear_temp_rewards_session(self, phone_number: str) -> bool:
+        """Clear temporary rewards session"""
+        result = await self.db.temp_sessions.delete_one({
+            'phone_number': phone_number,
+            'type': 'rewards'
+        })
+        return result.deleted_count > 0
+    
+    # ==================== WHATSAPP MESSAGE LOGS ====================
+    
+    async def log_whatsapp_message(self, log_data: Dict) -> bool:
+        """
+        Log a WhatsApp message for tracking and analytics
+        
+        Args:
+            log_data: Dictionary containing message_sid, to, message_type, status, created_at
+            
+        Returns:
+            bool: True if logged successfully
+        """
+        try:
+            log_data['_id'] = self._generate_id('walog_')
+            await self.db.whatsapp_logs.insert_one(log_data)
+            return True
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Failed to log WhatsApp message: {e}")
+            return False
+    
+    async def get_whatsapp_message_logs(
+        self, 
+        phone_number: Optional[str] = None,
+        message_type: Optional[str] = None,
+        limit: int = 100
+    ) -> List[Dict]:
+        """
+        Get WhatsApp message logs with optional filters
+        
+        Args:
+            phone_number: Filter by recipient phone number
+            message_type: Filter by message type (notification, redemption, promo, etc.)
+            limit: Maximum number of logs to return
+            
+        Returns:
+            List of message log dictionaries
+        """
+        query = {}
+        if phone_number:
+            query['to'] = {'$regex': phone_number}
+        if message_type:
+            query['message_type'] = message_type
+        
+        cursor = self.db.whatsapp_logs.find(query).sort('created_at', -1).limit(limit)
+        logs = await cursor.to_list(length=limit)
+        return [self._serialize_doc(log) for log in logs]
+    
+    async def update_whatsapp_message_status(self, message_sid: str, status: str) -> bool:
+        """
+        Update the status of a WhatsApp message (for webhook status callbacks)
+        
+        Args:
+            message_sid: Twilio message SID
+            status: New status (delivered, read, failed, etc.)
+            
+        Returns:
+            bool: True if updated successfully
+        """
+        result = await self.db.whatsapp_logs.update_one(
+            {'message_sid': message_sid},
+            {'$set': {'status': status, 'updated_at': datetime.utcnow()}}
+        )
+        return result.modified_count > 0
 
 
 # Create singleton instance

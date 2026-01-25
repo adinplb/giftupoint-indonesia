@@ -261,11 +261,11 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       const totalPointsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_points || 0), 0) || 0;
       const totalVisitsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_transactions || 0), 0) || 0;
       
-      // Get the highest tier across all memberships
-      const tierPriority = { 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
+      // Get the highest tier across all memberships (include PLATINUM)
+      const tierPriority = { 'PLATINUM': 4, 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
       const highestTier = c.memberships?.reduce((highest, m) => {
         const mTier = (m.tier || 'BRONZE').toUpperCase();
-        return tierPriority[mTier] > tierPriority[highest] ? mTier : highest;
+        return (tierPriority[mTier] || 0) > (tierPriority[highest] || 0) ? mTier : highest;
       }, 'BRONZE') || 'BRONZE';
       
       // Calculate visits - at least 1 if customer exists
@@ -435,7 +435,10 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                 const customerName = customer.full_name || customer.name || 'Unknown';
                 const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
                 return (
-                  <div key={customer.id} className="p-4">
+                  <div 
+                    key={customer.id} 
+                    className="p-4"
+                  >
                     {/* Header: Avatar + Name + Tier */}
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-3">
@@ -496,7 +499,10 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                   const customerName = customer.full_name || customer.name || 'Unknown';
                   const customerPhone = customer.whatsapp_number || customer.whatsapp || customer.phone || '-';
                   return (
-                  <tr key={customer.id} className="group hover:bg-slate-50/80 transition-all">
+                  <tr 
+                    key={customer.id} 
+                    className="group hover:bg-slate-50/80 transition-all"
+                  >
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 bg-gradient-to-br from-slate-200 to-slate-100 rounded-full flex items-center justify-center font-black text-slate-500">

@@ -490,7 +490,7 @@ export default function ManualRedeemView({
                     className="flex-1 flex items-center justify-center gap-2 py-3 bg-brand-purple text-white rounded-xl hover:bg-brand-purple/90 transition-all shadow-sm font-semibold"
                   >
                     <Check className="w-4 h-4" />
-                    Redeem
+                    Tukar Poin
                   </button>
                   <ActionDropdown
                     customer={customer}

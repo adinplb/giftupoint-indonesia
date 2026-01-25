@@ -65,7 +65,7 @@ export default function CashierDashboard() {
           const transformedRules = rules.map(rule => ({
             id: rule.id,
             description: rule.name, // API uses 'name', component uses 'description'
-            multiplier: rule.points_awarded || 1,
+            points_awarded: rule.points_awarded || 0, // Bonus points, NOT a multiplier
             startDate: rule.valid_from ? new Date(rule.valid_from).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
             endDate: rule.valid_until ? new Date(rule.valid_until).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-',
             createdAt: rule.created_at,
@@ -73,7 +73,6 @@ export default function CashierDashboard() {
           setPointRules(transformedRules);
         }
       } catch (error) {
-        console.error('Error loading point rules:', error);
         setPointRules([]);
       }
     };
@@ -89,7 +88,7 @@ export default function CashierDashboard() {
           setStoreData(response.data);
         }
       } catch (error) {
-        console.error('Error loading store data:', error);
+        // Silent fail for store data
       }
     };
     fetchStoreData();
@@ -127,7 +126,7 @@ export default function CashierDashboard() {
           setCustomers(transformedCustomers);
         }
       } catch (error) {
-        console.error('Error fetching customers:', error);
+        // Silent fail for customers fetch
       }
     };
     fetchCustomers();
@@ -144,14 +143,16 @@ export default function CashierDashboard() {
           const transformedRewards = apiRewards.map(r => ({
             id: r.id || r.reward_id,
             name: r.name,
+            description: r.description || '',
             pointsRequired: r.points_required,
-            ownerId: r.owner_id
+            stock: r.stock,
+            ownerId: r.owner_id,
+            valid_from: r.valid_from,
+            valid_until: r.valid_until
           }));
           setRewards(transformedRewards);
         }
       } catch (error) {
-        console.error('Error fetching rewards:', error);
-        // Fallback to empty array
         setRewards([]);
       }
     };
@@ -182,7 +183,7 @@ export default function CashierDashboard() {
         setCustomers(transformedCustomers);
       }
     } catch (error) {
-      console.error('Error refreshing customers:', error);
+      // Silent fail for refresh
     }
   };
 
@@ -207,7 +208,6 @@ export default function CashierDashboard() {
       await refreshCustomers();
       setView('registered');
     } catch (error) {
-      console.error('Error adding customer:', error);
       const message = error.response?.data?.detail || 'Gagal menambahkan pelanggan';
       toast.error(message);
     }
@@ -259,41 +259,22 @@ export default function CashierDashboard() {
       // Refresh customers to get latest data from server
       await refreshCustomers();
     } catch (error) {
-      console.error('❌ Failed to create transaction:', error);
       const message = error.response?.data?.detail || 'Gagal menyimpan transaksi';
       toast.error(message);
     }
   };
 
-  const handleRedeemReward = async (reward) => {
-    if (!selectedCustomer) return;
-    
+  const handleRedeemReward = async () => {
+    // Called when redemption is complete (modal handles all the flow)
     try {
-      // Call API to create redemption and persist to MongoDB
-      const redemptionData = {
-        customer_id: selectedCustomer.id,
-        reward_id: reward.id,
-        store_id: user?.store_id,
-      };
-      
-      const response = await redemptionsAPI.create(redemptionData);
-      
-      // Update local state
-      setCustomers(customers.map(c =>
-        c.id === selectedCustomer.id
-          ? { ...c, totalPoints: c.totalPoints - reward.pointsRequired }
-          : c
-      ));
-      setRewardForSuccess(reward);
       setRedeemModalOpen(false);
-      setScannerOpen(true);
+      setScanResult('success');
+      toast.success('Reward berhasil ditukar!');
       
       // Refresh customers to get latest data from server
       await refreshCustomers();
     } catch (error) {
-      console.error('❌ Failed to create redemption:', error);
-      const message = error.response?.data?.detail || 'Gagal menukar reward';
-      toast.error(message);
+      // Silent fail for refresh
     }
   };
 
@@ -405,13 +386,16 @@ export default function CashierDashboard() {
         />
       )}
 
-      {/* Redeem Modal */}
+      {/* Redeem Modal - Two-step: Select Reward → Input Code */}
       {isRedeemModalOpen && selectedCustomer && (
         <RedeemPointsModal
           customer={selectedCustomer}
           rewards={rewards}
-          onRedeem={handleRedeemReward}
-          onClose={() => setRedeemModalOpen(false)}
+          onComplete={handleRedeemReward}
+          onClose={() => {
+            setRedeemModalOpen(false);
+            setSelectedCustomer(null);
+          }}
         />
       )}
 
@@ -430,7 +414,6 @@ export default function CashierDashboard() {
               setCustomerToDeactivate(null);
               toast.success(`Keanggotaan ${customerToDeactivate?.name} berhasil dinonaktifkan`);
             } catch (error) {
-              console.error('Failed to deactivate customer:', error);
               toast.error(error.response?.data?.detail || 'Gagal menonaktifkan keanggotaan');
             }
           }}
@@ -469,7 +452,6 @@ export default function CashierDashboard() {
               setCustomerToEdit(null);
               toast.success('Data customer berhasil diupdate!');
             } catch (error) {
-              console.error('Failed to update customer:', error);
               toast.error(error.response?.data?.detail || 'Gagal update data customer');
             }
           }}
@@ -486,45 +468,15 @@ export default function CashierDashboard() {
 // POS Integration Modal Component
 function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const [spend, setSpend] = useState('');
-  const [isScanningNominal, setIsScanningNominal] = useState(false);
 
   const calculatePreviewPoints = (amount) => {
     if (!amount || isNaN(amount)) return 0;
     
-    // Base points: 1 point per 10K
-    let points = Math.floor(amount / 10000);
-
-    // Apply tier multiplier (handle both uppercase and lowercase tier values)
-    // Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
-    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5, PLATINUM: 2.0 };
-    const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
-    const tierMult = tierMultipliers[customerTier] || 1.0;
-    points = Math.floor(points * tierMult);
-
-    // Apply point rules multiplier automatically (with safe checks)
-    let totalMultiplier = 1.0;
-    if (Array.isArray(rules) && rules.length > 0) {
-      rules.forEach(rule => {
-        const mult = Number(rule?.multiplier);
-        if (!isNaN(mult) && mult > totalMultiplier) {
-          totalMultiplier = mult;
-        }
-      });
-    }
-
-    return Math.floor(points * totalMultiplier) || 0;
+    // Simple: 1 point per 10K Rupiah
+    return Math.floor(amount / 10000) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
-
-  const handleScanReceipt = () => {
-    setIsScanningNominal(true);
-    setTimeout(() => {
-      const detectedNominal = Math.floor(Math.random() * 30 + 1) * 10000;
-      setSpend(detectedNominal.toString());
-      setIsScanningNominal(false);
-    }, 1500);
-  };
 
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -541,13 +493,6 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
               <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">
                 Nominal Struk
               </label>
-              <button
-                onClick={handleScanReceipt}
-                disabled={isScanningNominal}
-                className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-1 hover:underline disabled:opacity-50"
-              >
-                {isScanningNominal ? 'Memindai...' : 'Scan Struk'}
-              </button>
             </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
@@ -593,62 +538,217 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   );
 }
 
-// Redeem Points Modal Component
-function RedeemPointsModal({ customer, rewards, onRedeem, onClose }) {
+// Redeem Points Modal Component - Two-Step Flow
+// Step 1: Select reward → Send WhatsApp code
+// Step 2: Input code from customer to validate
+function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
+  const [step, setStep] = useState(1);
+  const [selectedReward, setSelectedReward] = useState(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [pendingRedemption, setPendingRedemption] = useState(null);
+  const [redemptionCode, setRedemptionCode] = useState('');
+  const [isValidating, setIsValidating] = useState(false);
+  const [error, setError] = useState('');
+  const user = useAuthStore((state) => state.user);
+
+  // Get customer's points - use totalPoints from transformed customer or fallback to memberships
+  const customerPoints = customer?.totalPoints || customer?.total_points || 0;
+  const customerName = customer?.name || customer?.full_name || 'Customer';
+
+  // Filter available rewards (has enough points)
+  // Note: rewards come transformed with pointsRequired, or raw with points_required
+  const availableRewards = rewards?.filter(reward => {
+    const pointsRequired = reward.pointsRequired || reward.points_required || 0;
+    const hasPoints = customerPoints >= pointsRequired;
+    return hasPoints;
+  }) || [];
+
+  // Handle selecting reward and sending code
+  const handleSelectReward = async (reward) => {
+    setSelectedReward(reward);
+    setIsSendingCode(true);
+    setError('');
+
+    try {
+      const response = await redemptionsAPI.createPending({
+        customer_id: customer.id,
+        reward_id: reward.id,
+        store_id: user?.store_id,
+      });
+      
+      setPendingRedemption(response.data);
+      setStep(2); // Move to code input step
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Gagal mengirim kode. Silakan coba lagi.');
+      setSelectedReward(null);
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  // Handle validating the code
+  const handleValidateCode = async () => {
+    if (!redemptionCode.trim()) {
+      setError('Masukkan kode penukaran');
+      return;
+    }
+
+    setIsValidating(true);
+    setError('');
+
+    try {
+      const result = await redemptionsAPI.validate({
+        redemption_code: redemptionCode.toUpperCase(),
+        store_id: user?.store_id,
+      });
+      
+      if (result.success) {
+        // Success! Complete the flow
+        onComplete();
+      } else {
+        // Invalid code - show error message (no console error)
+        setError(result.error || 'Kode tidak valid atau sudah digunakan');
+      }
+    } catch (err) {
+      // Only 5xx errors reach here
+      setError('Terjadi kesalahan server. Silakan coba lagi.');
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
-        <div className="p-8 border-b border-slate-100 text-center bg-slate-50/50">
-          <h2 className="text-xl font-black text-slate-800 tracking-tight">Tukar Poin</h2>
-          <p className="text-emerald-600 font-bold mt-1 uppercase tracking-widest text-[11px]">
-            {customer.name} • {customer.totalPoints} Poin
+        {/* Header */}
+        <div className="p-8 border-b border-slate-100 text-center bg-gradient-to-r from-emerald-500 to-teal-500">
+          <h2 className="text-xl font-black text-white tracking-tight">
+            {step === 1 ? 'Pilih Reward' : 'Masukkan Kode'}
+          </h2>
+          <p className="text-emerald-100 font-medium mt-1 text-sm">
+            {step === 1 
+              ? `${customerName} • ${customerPoints} Poin`
+              : `Kode dikirim ke WhatsApp ${customerName}`
+            }
           </p>
         </div>
-        <div className="p-4 space-y-3 max-h-[400px] overflow-y-auto">
-          {rewards.length > 0 ? (
-            rewards.map(reward => {
-              const canRedeem = customer.totalPoints >= reward.pointsRequired;
-              return (
-                <div
-                  key={reward.id}
-                  className={`p-5 rounded-2xl flex items-center justify-between border-2 transition-all ${
-                    canRedeem
-                      ? 'bg-white border-slate-50 hover:border-emerald-200 hover:shadow-md'
-                      : 'bg-slate-50 border-transparent opacity-60'
-                  }`}
-                >
-                  <div>
-                    <p className="font-black text-slate-800 text-sm leading-tight">{reward.name}</p>
-                    <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-widest">
-                      {reward.pointsRequired} Poin
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => onRedeem(reward)}
-                    disabled={!canRedeem}
-                    className={`px-6 py-2.5 text-[10px] font-black rounded-xl uppercase tracking-widest transition-all ${
-                      canRedeem
-                        ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-100 hover:bg-emerald-700'
-                        : 'bg-slate-200 text-slate-400'
-                    }`}
-                  >
-                    Tukar
-                  </button>
+
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
+          {/* Step 1: Select Reward */}
+          {step === 1 && (
+            <div className="space-y-3">
+              {availableRewards.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-slate-400 font-medium">Tidak ada reward yang tersedia</p>
+                  <p className="text-slate-300 text-sm mt-1">Poin: {customerPoints}</p>
                 </div>
-              );
-            })
-          ) : (
-            <div className="text-center py-10">
-              <p className="text-sm font-bold text-slate-400">Belum ada reward aktif.</p>
+              ) : (
+                availableRewards.map((reward) => {
+                  const pointsRequired = reward.pointsRequired || reward.points_required || 0;
+                  return (
+                    <button
+                      key={reward.id}
+                      onClick={() => handleSelectReward(reward)}
+                      disabled={isSendingCode}
+                      className="w-full p-4 bg-slate-50 hover:bg-emerald-50 border-2 border-slate-100 hover:border-emerald-200 rounded-2xl text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-bold text-slate-800">{reward.name}</p>
+                          <p className="text-sm text-slate-500">{reward.description || ''}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-black text-emerald-600">{pointsRequired}</p>
+                          <p className="text-xs text-slate-400 uppercase">Poin</p>
+                        </div>
+                      </div>
+                      {isSendingCode && selectedReward?.id === reward.id && (
+                        <div className="mt-2 text-center text-emerald-600 text-sm font-medium">
+                          Mengirim kode ke WhatsApp...
+                        </div>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {/* Step 2: Input Code */}
+          {step === 2 && (
+            <div className="space-y-6">
+              {/* Pending Redemption Info */}
+              <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center">
+                <p className="text-amber-600 font-bold text-sm">📱 Kode Telah Dikirim!</p>
+                <p className="text-amber-500 text-xs mt-1">
+                  Minta customer menunjukkan kode dari WhatsApp
+                </p>
+              </div>
+
+              {/* Reward Info */}
+              <div className="bg-slate-50 rounded-2xl p-4 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 text-sm">Reward</span>
+                  <span className="font-bold text-slate-800">{selectedReward?.name}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 text-sm">Poin Terpakai</span>
+                  <span className="font-bold text-emerald-600">{selectedReward?.pointsRequired || selectedReward?.points_required} poin</span>
+                </div>
+              </div>
+
+              {/* Code Input */}
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                  Kode Penukaran
+                </label>
+                <input
+                  type="text"
+                  value={redemptionCode}
+                  onChange={(e) => {
+                    setRedemptionCode(e.target.value.toUpperCase());
+                    setError('');
+                  }}
+                  placeholder="Contoh: ABC123"
+                  maxLength={6}
+                  className="w-full px-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-2xl font-black text-center text-slate-800 tracking-[0.5em] focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300 placeholder:tracking-normal placeholder:text-base"
+                  autoFocus
+                />
+              </div>
+
+              {/* Error Message */}
+              {error && (
+                <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
+                  <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+                </div>
+              )}
+
+              {/* Validate Button */}
+              <button
+                onClick={handleValidateCode}
+                disabled={isValidating || !redemptionCode.trim()}
+                className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all disabled:bg-slate-300 shadow-lg shadow-emerald-200"
+              >
+                {isValidating ? 'Memvalidasi...' : '✓ Validasi & Selesaikan'}
+              </button>
+            </div>
+          )}
+
+          {/* Error for Step 1 */}
+          {step === 1 && error && (
+            <div className="mt-4 bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
+              <p className="text-red-600 font-bold text-sm">❌ {error}</p>
             </div>
           )}
         </div>
-        <div className="p-8 border-t border-slate-100">
+
+        {/* Footer */}
+        <div className="p-6 pt-0">
           <button
             onClick={onClose}
             className="w-full py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
           >
-            Tutup
+            Batal
           </button>
         </div>
       </div>
@@ -658,9 +758,24 @@ function RedeemPointsModal({ customer, rewards, onRedeem, onClose }) {
 
 // Edit Customer Modal Component
 function EditCustomerModal({ customer, onSave, onClose }) {
+  // Extract phone number without +62 prefix for editing
+  const extractLocalNumber = (phone) => {
+    if (!phone) return '';
+    let cleaned = phone.replace(/^\+/, '').replace(/\D/g, '');
+    // Remove 62 prefix if present
+    if (cleaned.startsWith('62')) {
+      cleaned = cleaned.substring(2);
+    }
+    // Remove leading 0 if present
+    if (cleaned.startsWith('0')) {
+      cleaned = cleaned.substring(1);
+    }
+    return cleaned;
+  };
+
   const [formData, setFormData] = useState({
     full_name: customer.name || '',
-    whatsapp_number: customer.whatsapp?.replace(/^\+/, '') || ''
+    local_number: extractLocalNumber(customer.whatsapp)
   });
   const [isSaving, setIsSaving] = useState(false);
 
@@ -668,8 +783,14 @@ function EditCustomerModal({ customer, onSave, onClose }) {
     e.preventDefault();
     if (!formData.full_name.trim()) return;
     
+    // Combine +62 with local number
+    const fullWhatsappNumber = '62' + formData.local_number;
+    
     setIsSaving(true);
-    await onSave(formData);
+    await onSave({
+      full_name: formData.full_name,
+      whatsapp_number: fullWhatsappNumber
+    });
     setIsSaving(false);
   };
 
@@ -705,19 +826,19 @@ function EditCustomerModal({ customer, onSave, onClose }) {
             <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
               WhatsApp Number
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
-                <span className="text-lg font-bold text-slate-300">+</span>
+            <div className="flex gap-2">
+              <div className="flex items-center justify-center px-4 py-4 bg-slate-200 border-2 border-slate-200 rounded-2xl">
+                <span className="text-lg font-bold text-slate-600">+62</span>
               </div>
               <input
                 type="text"
-                value={formData.whatsapp_number}
-                onChange={(e) => setFormData(prev => ({ ...prev, whatsapp_number: e.target.value.replace(/\D/g, '') }))}
-                placeholder="628123456789"
-                className="w-full pl-10 pr-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
+                value={formData.local_number}
+                onChange={(e) => setFormData(prev => ({ ...prev, local_number: e.target.value.replace(/\D/g, '') }))}
+                placeholder="81234567890"
+                className="flex-1 px-6 py-4 bg-slate-50 border-2 border-slate-50 rounded-2xl text-lg font-bold text-slate-800 focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300"
               />
             </div>
-            <p className="text-xs text-slate-400 mt-2">Format: 628xxxxxxxxxx (tanpa tanda +)</p>
+            <p className="text-xs text-slate-400 mt-2">Masukkan nomor tanpa awalan 0 atau 62</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4 pt-4">

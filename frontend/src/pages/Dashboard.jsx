@@ -80,7 +80,7 @@ export default function Dashboard() {
     queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
   });
 
-  const businessName = user?.store_name || user?.full_name || 'My Business';
+  const businessName = user?.store_name || stores?.[0]?.store_name || stores?.[0]?.name || 'My Business';
   
   // Get access code from authStore or from the first store
   const storeAccessCode = accessCode || stores?.[0]?.access_code || null;
@@ -147,7 +147,6 @@ export default function Dashboard() {
       toast.success('Kode akses baru berhasil dibuat!');
       setShowConfirmModal(false);
     } catch (error) {
-      console.error('Refresh access code error:', error);
       toast.error('Gagal membuat kode baru. Silakan coba lagi.');
     } finally {
       setIsRegenerating(false);
@@ -179,6 +178,7 @@ export default function Dashboard() {
           <PerformanceView
             stats={stats}
             transactions={transactions}
+            stores={stores}
           />
         );
       case 'customers':

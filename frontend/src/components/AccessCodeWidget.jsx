@@ -50,11 +50,9 @@ export default function AccessCodeWidget({ storeId }) {
         setAccessCode(newCode);  // Update store
         toast.success('Kode akses baru berhasil di-generate!');
       } else {
-        console.error('No access_code in response:', response.data);
         toast.error('Response tidak mengandung kode akses');
       }
     } catch (error) {
-      console.error('Failed to regenerate access code:', error);
       toast.error('Gagal generate kode baru. Coba lagi.');
     } finally {
       setIsRegenerating(false);

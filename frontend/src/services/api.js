@@ -128,7 +128,9 @@ export const redemptionsAPI = {
   getAll: (params) => api.get('/rewards/redemptions', { params }),
   getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
-  validate: (redemptionId, data) => api.post(`/rewards/redemptions/${redemptionId}/validate`, data),
+  createPending: (data) => api.post('/rewards/redemptions/pending', data),
+  // Validate - backend returns 200 with { success, error, data } to avoid browser console errors
+  validate: (data) => api.post('/rewards/redemptions/validate', data).then(response => response.data),
   getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
@@ -144,6 +146,7 @@ export const broadcastsAPI = {
 // WhatsApp API (UTILITY messages only)
 export const whatsappAPI = {
   broadcastRewards: (data) => api.post('/whatsapp/broadcast-rewards', data),
+  sendRewardToCustomer: (data) => api.post('/whatsapp/send-reward-to-customer', data),
   broadcastPointRule: (data) => api.post('/whatsapp/broadcast-point-rule', data),
   sendMultiMerchant: (data) => api.post('/whatsapp/send-multi-merchant', data),
   sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),

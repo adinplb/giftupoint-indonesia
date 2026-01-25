@@ -71,7 +71,6 @@ const useAuthStore = create((set) => ({
 
       return { success: true, accessCode: access_code };
     } catch (error) {
-      console.error('Owner registration error:', error);
       return {
         success: false,
         error: error.response?.data?.detail || 'Registration failed',
@@ -215,7 +214,6 @@ const useAuthStore = create((set) => ({
       
       return { success: true, accessCode: newAccessCode };
     } catch (error) {
-      console.error('Failed to regenerate access code:', error);
       throw error;
     }
   },
