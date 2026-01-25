@@ -262,6 +262,76 @@ class WhatsAppService:
     # FALLBACK TEXT MESSAGES (when templates not configured)
     # =========================================================================
 
+    async def send_welcome_notification(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        store_name: str,
+        initial_points: int
+    ) -> bool:
+        """
+        Send welcome message for new member registration.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            store_name: Store name
+            initial_points: Initial points given to new member
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            if initial_points > 0:
+                message_body = f"""🎉 *SELAMAT DATANG!*
+
+Halo *{customer_name}* 👋
+
+Selamat bergabung sebagai member *{store_name}*!
+
+🎁 *BONUS PENDAFTARAN*
+⭐ Poin Awal: *+{initial_points}*
+
+━━━━━━━━━━━━━━━━━━
+💰 *TOTAL POIN: {initial_points}*
+━━━━━━━━━━━━━━━━━━
+
+🛍️ _Setiap transaksi Rp 10.000 = 1 poin_
+🎁 _Tukarkan poin dengan reward menarik!_
+
+_Powered by GiftuPoint_ ✨"""
+            else:
+                message_body = f"""🎉 *SELAMAT DATANG!*
+
+Halo *{customer_name}* 👋
+
+Selamat bergabung sebagai member *{store_name}*!
+
+━━━━━━━━━━━━━━━━━━
+🛍️ _Setiap transaksi Rp 10.000 = 1 poin_
+🎁 _Tukarkan poin dengan reward menarik!_
+
+_Powered by GiftuPoint_ ✨"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Welcome notification sent: SID {message.sid}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to send welcome notification: {str(e)}")
+            return False
+
     async def _send_notification_fallback(
         self,
         customer_phone: str,
