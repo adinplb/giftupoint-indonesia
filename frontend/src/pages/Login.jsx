@@ -153,6 +153,8 @@ export default function Login() {
       if (errorDetail === 'EMAIL_NOT_VERIFIED') {
         setUnverifiedEmail(data.email);
         setShowEmailNotVerified(true);
+      } else if (errorDetail === 'ACCOUNT_SUSPENDED') {
+        setError('Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.');
       } else {
         setError(errorDetail || 'Email atau password salah');
       }
@@ -209,7 +211,12 @@ export default function Login() {
 
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.detail || 'Token akses tidak valid');
+      const errorDetail = err.response?.data?.detail;
+      if (errorDetail === 'ACCOUNT_SUSPENDED') {
+        setError('Akun Anda telah dinonaktifkan. Hubungi pemilik bisnis untuk informasi lebih lanjut.');
+      } else {
+        setError(errorDetail || 'Token akses tidak valid');
+      }
     } finally {
       setIsLoading(false);
     }

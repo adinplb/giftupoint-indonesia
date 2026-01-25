@@ -119,6 +119,7 @@ async def create_customer(
     # MULTI-CARD: Create customer or add new membership
     try:
         initial_points = customer_data.initial_points or 0
+        initial_transaction_amount = customer_data.initial_transaction_amount or 0
         customer_id, is_new_customer = await db.create_or_add_membership(
             whatsapp_number=customer_data.whatsapp_number,
             full_name=customer_data.full_name,
@@ -145,6 +146,23 @@ async def create_customer(
     )
     if current_membership:
         initial_points = current_membership.get("total_points", 0)
+
+    # Create initial transaction record if there are points or transaction amount
+    # This ensures the transaction shows up in owner's Recent Transactions
+    if initial_points > 0 or initial_transaction_amount > 0:
+        transaction_dict = {
+            "customer_id": customer_id,
+            "store_id": customer_data.store_id,
+            "owner_id": owner_id,
+            "transaction_amount": initial_transaction_amount,
+            "points_earned": initial_points,
+            "transaction_type": "earn",
+            "description": f"Member registration: {created_customer['full_name']}",
+            "applied_rule_id": None,
+            "created_by": current_user["user_id"],
+            "is_registration": True  # Flag to identify registration transactions
+        }
+        await db.create_initial_transaction(transaction_dict)
 
     # Send WhatsApp welcome notification for new member
     try:
