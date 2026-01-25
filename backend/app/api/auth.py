@@ -104,6 +104,13 @@ async def login(credentials: UserLogin):
             detail="User account is inactive"
         )
 
+    # Check if user is suspended (by admin)
+    if user.get("is_suspended", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ACCOUNT_SUSPENDED"
+        )
+
     # Check email verification for owners
     if user.get("role") == "owner" and not user.get("email_verified", False):
         raise HTTPException(

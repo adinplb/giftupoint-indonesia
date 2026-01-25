@@ -174,6 +174,7 @@ class CustomerBase(BaseModel):
 class CustomerCreate(CustomerBase):
     store_id: str  # First store where customer registered
     initial_points: Optional[int] = None  # Welcome bonus points
+    initial_transaction_amount: Optional[int] = None  # Initial purchase amount (for transaction record)
     points_description: Optional[str] = None  # Description for the points transaction
 
 
@@ -828,6 +829,10 @@ class MerchantBillingInfo(BaseModel):
     invoice_status: InvoiceStatus
     payment_proof: Optional[PaymentProof] = None
     invoice_id: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    is_suspended: bool = False
+    suspended_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
 
 
 class AdminDashboardSummary(BaseModel):

@@ -194,12 +194,13 @@ export default function CashierDashboard() {
       if (phone.startsWith('0')) phone = '62' + phone.substring(1);
       if (!phone.startsWith('62')) phone = '62' + phone;
 
-      // Call API to create customer
+      // Call API to create customer with initial transaction amount
       await customersAPI.create({
         full_name: data.name,
         whatsapp_number: phone,
         store_id: user.store_id,
-        initial_points: data.points || 0
+        initial_points: data.points || 0,
+        initial_transaction_amount: data.transactionAmount || 0
       });
 
       toast.success(`Pelanggan baru ${data.name} berhasil ditambahkan dengan ${data.points} poin!`);

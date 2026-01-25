@@ -243,6 +243,13 @@ async def login_cashier_by_token(access_code: str):
             detail="Kode akses tidak valid. Minta kode akses dari owner coffee shop Anda."
         )
     
+    # Check if store is suspended
+    if store.get("is_suspended", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="ACCOUNT_SUSPENDED"
+        )
+    
     # Find a cashier associated with this store
     # Query users with role=cashier and store_id matching
     # Note: db.query expects list of tuples like [("field", "==", value)]
@@ -286,14 +293,21 @@ async def login_cashier_by_token(access_code: str):
         
         cashier = await db.create_user(user_data)
     else:
-        # Use the first active cashier found
+        # Use the first active and non-suspended cashier found
         cashier = None
         for c in cashiers:
-            if c.get("is_active", True):
+            if c.get("is_active", True) and not c.get("is_suspended", False):
                 cashier = c
                 break
         
         if not cashier:
+            # Check if there are suspended cashiers
+            suspended = any(c.get("is_suspended", False) for c in cashiers)
+            if suspended:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="ACCOUNT_SUSPENDED"
+                )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Akun kasir tidak aktif. Hubungi owner."

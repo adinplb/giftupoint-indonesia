@@ -223,29 +223,34 @@ class MongoDB:
         result = await self.db[collection].delete_one({id_field: doc_id})
         return result.deleted_count > 0
     
-    async def query(self, collection: str, filters: List = None, order_by: str = None, limit: int = 100) -> List[Dict]:
-        """Generic query with filters"""
+    async def query(self, collection: str, filters = None, order_by: str = None, limit: int = 100) -> List[Dict]:
+        """Generic query with filters. Accepts dict or list of tuples."""
         query = {}
         
-        # Convert Firestore-style filters to MongoDB
+        # Handle filters - can be dict or list of tuples
         if filters:
-            for f in filters:
-                if isinstance(f, tuple) and len(f) == 3:
-                    field, op, value = f
-                    if op == "==":
-                        query[field] = value
-                    elif op == "!=":
-                        query[field] = {"$ne": value}
-                    elif op == ">":
-                        query[field] = {"$gt": value}
-                    elif op == ">=":
-                        query[field] = {"$gte": value}
-                    elif op == "<":
-                        query[field] = {"$lt": value}
-                    elif op == "<=":
-                        query[field] = {"$lte": value}
-                    elif op == "in":
-                        query[field] = {"$in": value}
+            # If filters is a dict, use it directly as MongoDB query
+            if isinstance(filters, dict):
+                query = filters
+            # If filters is a list, convert Firestore-style filters to MongoDB
+            elif isinstance(filters, list):
+                for f in filters:
+                    if isinstance(f, tuple) and len(f) == 3:
+                        field, op, value = f
+                        if op == "==":
+                            query[field] = value
+                        elif op == "!=":
+                            query[field] = {"$ne": value}
+                        elif op == ">":
+                            query[field] = {"$gt": value}
+                        elif op == ">=":
+                            query[field] = {"$gte": value}
+                        elif op == "<":
+                            query[field] = {"$lt": value}
+                        elif op == "<=":
+                            query[field] = {"$lte": value}
+                        elif op == "in":
+                            query[field] = {"$in": value}
         
         cursor = self.db[collection].find(query)
         
@@ -605,6 +610,26 @@ class MongoDB:
                         }
                     }
                 )
+        
+        return transaction_data
+    
+    async def create_initial_transaction(self, transaction_data: Dict) -> Dict:
+        """
+        Create a transaction record for initial member registration.
+        This is called when a customer is created with initial points.
+        Unlike create_transaction, this does NOT update customer points
+        because they were already set during create_or_add_membership.
+        """
+        transaction_data['transaction_id'] = self._generate_id('txn_')
+        transaction_data['created_at'] = datetime.utcnow()
+        
+        result = await self.db.transactions.insert_one(transaction_data)
+        transaction_data['_id'] = str(result.inserted_id)
+        transaction_data['id'] = transaction_data['transaction_id']
+        
+        # Note: We do NOT update customer points here because they were
+        # already set during create_or_add_membership. This is just to
+        # create a transaction record for the owner's dashboard.
         
         return transaction_data
     
@@ -1451,7 +1476,7 @@ class MongoDB:
         last_day = monthrange(year, month)[1]
         end_date = datetime(year, month, last_day, 23, 59, 59)
         
-        # Get all active owners
+        # Get all owners (including suspended ones for admin view)
         cursor = self.db.users.find({
             'role': 'owner',
             'is_active': True
@@ -1507,7 +1532,10 @@ class MongoDB:
                 'invoice_status': invoice.get('invoice_status', 'pending') if invoice else 'pending',
                 'payment_proof': invoice.get('payment_proof') if invoice else None,
                 'invoice_id': invoice.get('invoice_id') if invoice else None,
-                'rejection_reason': invoice.get('rejection_reason') if invoice else None
+                'rejection_reason': invoice.get('rejection_reason') if invoice else None,
+                'is_suspended': owner.get('is_suspended', False),
+                'suspended_at': owner.get('suspended_at'),
+                'created_at': owner.get('created_at')
             }
             result.append(merchant_info)
         

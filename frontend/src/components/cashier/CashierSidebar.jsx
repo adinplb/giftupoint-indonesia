@@ -23,7 +23,7 @@ export default function CashierSidebar({ currentView, setView, cashierName }) {
   ];
 
   return (
-    <aside className="hidden md:flex w-56 bg-[#0F172A] text-white flex-col fixed h-full z-30">
+    <aside className="hidden md:flex w-[250px] bg-[#0F172A] text-white flex-col fixed h-full z-30">
       {/* Logo */}
       <div className="p-5 flex items-center gap-3 border-b border-slate-700">
         <img 

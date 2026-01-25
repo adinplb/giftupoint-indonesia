@@ -20,9 +20,9 @@ Folder ini berisi screenshot untuk halaman Panduan Pengguna.
 - `owner-billing.png` - Menu Billing & Invoice
 
 ### Dashboard Kasir
-- `cashier-new-member.png` - Menu New Member
+- `cashier-member-new.png` - Menu New Member
 - `cashier-member-list.png` - Menu Member List
-- `cashier-rewards.png` - Menu Reward & Promo
+- `cashier-rewards-list.png` - Menu Reward & Promo
 - `cashier-rules.png` - Menu Rules
 
 ## Cara Menambahkan Screenshot
