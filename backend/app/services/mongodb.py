@@ -413,11 +413,26 @@ class MongoDB:
         return result.modified_count > 0
     
     async def update_customer_points(self, customer_id: str, points_delta: int) -> bool:
-        """Update customer points (increment/decrement)"""
+        """Update customer points (increment/decrement) - legacy field"""
         result = await self.db.customers.update_one(
             {'customer_id': customer_id},
             {
                 '$inc': {'total_points': points_delta},
+                '$set': {'updated_at': datetime.utcnow()}
+            }
+        )
+        return result.modified_count > 0
+    
+    async def update_membership_points(self, customer_id: str, store_id: str, points_delta: int) -> bool:
+        """Update customer's membership points for a specific store (multi-card system)"""
+        # Update the specific membership's total_points in the memberships array
+        result = await self.db.customers.update_one(
+            {
+                'customer_id': customer_id,
+                'memberships.store_id': store_id
+            },
+            {
+                '$inc': {'memberships.$.total_points': points_delta},
                 '$set': {'updated_at': datetime.utcnow()}
             }
         )
@@ -817,10 +832,20 @@ class MongoDB:
         redemption_data['id'] = redemption_data['redemption_id']  # Add id alias
         
         if 'customer_id' in redemption_data and 'points_used' in redemption_data:
-            await self.update_customer_points(
-                redemption_data['customer_id'],
-                -redemption_data['points_used']
-            )
+            store_id = redemption_data.get('store_id')
+            # Deduct points from membership if store_id is provided (multi-card system)
+            if store_id:
+                await self.update_membership_points(
+                    redemption_data['customer_id'],
+                    store_id,
+                    -redemption_data['points_used']
+                )
+            else:
+                # Fallback to legacy customer-level points
+                await self.update_customer_points(
+                    redemption_data['customer_id'],
+                    -redemption_data['points_used']
+                )
         
         return redemption_data
     

@@ -314,12 +314,24 @@ async def create_redemption(
                 detail="Access denied"
             )
 
-    # Check if customer has enough points
+    # Check if customer has enough points (use membership points for multi-card system)
     points_required = reward["points_required"]
-    if customer.get("total_points", 0) < points_required:
+    
+    # Get customer's points for this specific store from memberships array
+    memberships = customer.get("memberships", [])
+    membership = next((m for m in memberships if m.get("store_id") == redemption_data.store_id), None)
+    
+    if membership:
+        # Multi-card system: use membership points for this store
+        available_points = membership.get("total_points", 0)
+    else:
+        # Legacy fallback: use customer-level total_points
+        available_points = customer.get("total_points", 0)
+    
+    if available_points < points_required:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Insufficient points. Required: {points_required}, Available: {customer.get('total_points', 0)}"
+            detail=f"Insufficient points. Required: {points_required}, Available: {available_points}"
         )
 
     # Create redemption
@@ -348,8 +360,15 @@ async def create_redemption(
     if reward.get("stock") is not None:
         await db.update("rewards", redemption_data.reward_id, {"stock": reward["stock"] - 1})
 
-    # Get updated customer points
+    # Get updated customer points (use membership points for multi-card system)
     updated_customer = await db.get("customers", redemption_data.customer_id)
+    updated_memberships = updated_customer.get("memberships", [])
+    updated_membership = next((m for m in updated_memberships if m.get("store_id") == redemption_data.store_id), None)
+    
+    if updated_membership:
+        remaining_points = updated_membership.get("total_points", 0)
+    else:
+        remaining_points = updated_customer.get("total_points", 0)
 
     # Generate QR code for the redemption code
     created_redemption["qr_code_data_url"] = generate_qr_code_base64(
@@ -359,12 +378,12 @@ async def create_redemption(
     # Send WhatsApp notification with redemption code
     try:
         await whatsapp_service.send_redemption_notification(
-            customer_phone=customer["whatsapp_number"],
+            customer_whatsapp=customer["whatsapp_number"],
             customer_name=customer["full_name"],
             store_name=store["name"],
             reward_name=reward["name"],
             points_used=points_required,
-            remaining_points=updated_customer["total_points"],
+            remaining_points=remaining_points,
             redemption_code=created_redemption["redemption_code"]
         )
     except Exception as e:

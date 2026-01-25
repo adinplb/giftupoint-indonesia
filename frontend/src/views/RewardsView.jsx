@@ -293,7 +293,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">Aktif</p>
+              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">ACTIVE</p>
               <p className="text-4xl font-black mt-1">{activeRewardsCount}</p>
               <p className="text-emerald-100 text-xs mt-2 font-medium">Dapat ditukar pelanggan</p>
             </div>
@@ -308,7 +308,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">Berakhir</p>
+              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">EXPIRED</p>
               <p className="text-4xl font-black mt-1">{expiredRewardsCount}</p>
               <p className="text-slate-300 text-xs mt-2 font-medium">Sudah tidak berlaku</p>
             </div>
