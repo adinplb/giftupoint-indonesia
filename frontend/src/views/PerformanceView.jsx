@@ -10,7 +10,7 @@ const PERIOD_OPTIONS = [
 ];
 
 const ITEMS_PER_PAGE = 5;
-const REDEMPTION_ITEMS_PER_PAGE = 10;
+const REDEMPTION_ITEMS_PER_PAGE = 5;
 
 export default function PerformanceView({ stats, transactions = [], stores = [] }) {
   const [period, setPeriod] = useState(7);
