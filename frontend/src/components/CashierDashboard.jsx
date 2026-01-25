@@ -478,16 +478,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const calculatePreviewPoints = (amount) => {
     if (!amount || isNaN(amount)) return 0;
     
-    // Base points: 1 point per 10K (floor first, like backend)
-    const basePoints = Math.floor(amount / 10000);
-
-    // Get tier multiplier
-    const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5, PLATINUM: 2.0 };
-    const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
-    const tierMult = tierMultipliers[customerTier] || 1.0;
-
-    // Apply tier multiplier only (point rules don't have multipliers in current schema)
-    return Math.floor(basePoints * tierMult) || 0;
+    // Simple: 1 point per 10K Rupiah
+    return Math.floor(amount / 10000) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;

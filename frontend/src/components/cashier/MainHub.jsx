@@ -28,14 +28,8 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   useEffect(() => {
     const amount = Number(transactionAmount) || 0;
 
-    // Base points: 1 point per 10K (floor first, like backend)
-    const basePoints = Math.floor(amount / 10000);
-
-    // New customers are BRONZE tier (1.0x multiplier)
-    const tierMult = 1.0;
-
-    // Calculate points (point rules don't have multipliers in current schema)
-    let totalPoints = Math.floor(basePoints * tierMult);
+    // Simple: 1 point per 10K Rupiah
+    let totalPoints = Math.floor(amount / 10000);
 
     // Add bonus for new registration if applicable (check points_awarded field)
     const regRule = pointRules.find(r =>
