@@ -708,7 +708,7 @@ export default function UserGuide() {
               <div className="mb-6">
                 <div className="flex justify-center">
                   <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
-                    <img src="/img/guide/cashier-rewards-list.png" alt="Rewards List" className="w-full h-auto" />
+                    <img src="/img/guide/cashier-rewards.png" alt="Rewards List" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
