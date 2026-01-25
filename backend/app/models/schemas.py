@@ -828,6 +828,10 @@ class MerchantBillingInfo(BaseModel):
     invoice_status: InvoiceStatus
     payment_proof: Optional[PaymentProof] = None
     invoice_id: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    is_suspended: bool = False
+    suspended_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
 
 
 class AdminDashboardSummary(BaseModel):
