@@ -374,16 +374,16 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
         <div className="section-brutalist-header">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-brand-purple" />
-            <h3 className="text-lg font-black">Riwayat Penukaran Reward</h3>
+            <h3 className="text-lg font-black">Redemption History</h3>
           </div>
-          <p className="text-xs font-semibold text-brand-teal mt-0.5">Semua penukaran reward pelanggan</p>
+          <p className="text-xs font-semibold text-brand-teal mt-0.5">All reward redemptions by customers</p>
         </div>
 
         <div className="overflow-x-auto">
           {loadingRedemptions ? (
             <div className="p-12 text-center">
               <div className="inline-block w-8 h-8 border-2 border-purple-200 border-t-purple-600 rounded-full animate-spin"></div>
-              <p className="text-slate-500 text-sm mt-3">Memuat riwayat penukaran...</p>
+              <p className="text-slate-500 text-sm mt-3">Loading redemption history...</p>
             </div>
           ) : redemptions.length > 0 ? (
             <>
@@ -403,7 +403,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
                       {getStatusBadge(redemption.status)}
                     </div>
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-brand-purple font-bold">-{redemption.points_used?.toLocaleString() || 0} Poin</span>
+                      <span className="text-brand-purple font-bold">-{redemption.points_used?.toLocaleString() || 0} pts</span>
                       <span className="text-slate-400 text-xs">
                         {redemption.created_at
                           ? new Date(redemption.created_at).toLocaleDateString('id-ID', {
@@ -422,10 +422,10 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
               <table className="w-full table-brutalist hidden md:table">
                 <thead>
                   <tr>
-                    <th className="text-left">Tanggal</th>
-                    <th className="text-left">Pelanggan</th>
+                    <th className="text-left">Date</th>
+                    <th className="text-left">Customer</th>
                     <th className="text-left">Reward</th>
-                    <th className="text-left">Poin</th>
+                    <th className="text-left">Points</th>
                     <th className="text-left">Status</th>
                   </tr>
                 </thead>
@@ -494,9 +494,9 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
               <div className="w-16 h-16 bg-gradient-to-br from-purple-50 to-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
                 <Gift className="w-8 h-8 text-purple-300" />
               </div>
-              <p className="text-slate-600 font-bold">Belum ada penukaran reward</p>
+              <p className="text-slate-600 font-bold">No redemptions yet</p>
               <p className="text-sm text-slate-400 mt-2">
-                Penukaran reward pelanggan akan muncul di sini
+                Customer reward redemptions will appear here
               </p>
             </div>
           )}

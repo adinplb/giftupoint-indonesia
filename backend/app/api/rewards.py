@@ -250,7 +250,7 @@ async def get_redemptions(
             if not redemption.get("updated_at"):
                 redemption["updated_at"] = redemption.get("created_at")
             if not redemption.get("customer_name"):
-                redemption["customer_name"] = "Unknown"
+                redemption["customer_name"] = ""  # Empty for deleted customers
             if not redemption.get("reward_name"):
                 redemption["reward_name"] = "Unknown Reward"
             
@@ -266,7 +266,7 @@ async def get_redemptions(
             if not redemption.get("customer_name") and redemption.get("customer_id"):
                 customer = await db.get("customers", redemption["customer_id"])
                 if customer:
-                    redemption["customer_name"] = customer.get("full_name", "Unknown")
+                    redemption["customer_name"] = customer.get("full_name", "")
             # Get reward name if not present
             if not redemption.get("reward_name") and redemption.get("reward_id"):
                 reward = await db.get("rewards", redemption["reward_id"])

@@ -1219,7 +1219,7 @@ class MongoDB:
             transaction_detail = {
                 'id': t.get('transaction_id', t.get('_id')),
                 'transaction_id': t.get('transaction_id', t.get('_id')),
-                'customer_name': customer.get('full_name', 'Unknown') if customer else 'Unknown',
+                'customer_name': customer.get('full_name', '') if customer else '',
                 'customer_phone': customer.get('whatsapp_number', '')[:4] + '...' if customer and customer.get('whatsapp_number') else '',
                 'order_date': t['created_at'],
                 'order_amount': t['transaction_amount'],

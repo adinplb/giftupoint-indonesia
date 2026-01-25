@@ -369,7 +369,7 @@ class RedemptionUpdate(BaseModel):
 class RedemptionResponse(BaseModel):
     id: str
     customer_id: str
-    customer_name: Optional[str] = "Unknown"
+    customer_name: Optional[str] = ""  # Empty for deleted customers
     reward_id: str
     reward_name: Optional[str] = "Unknown Reward"
     points_used: int

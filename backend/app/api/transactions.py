@@ -306,7 +306,7 @@ async def get_transactions(
             customer = await db.get("customers", t["customer_id"])
             if customer:
                 if not t.get("customer_name"):
-                    t["customer_name"] = customer.get("full_name", "Unknown")
+                    t["customer_name"] = customer.get("full_name", "")
                 if not t.get("customer_whatsapp"):
                     t["customer_whatsapp"] = customer.get("whatsapp_number") or customer.get("phone_number")
         enriched_transactions.append(t)
