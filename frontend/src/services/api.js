@@ -129,20 +129,8 @@ export const redemptionsAPI = {
   getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
   createPending: (data) => api.post('/rewards/redemptions/pending', data),
-  // Validate - returns { success, data, error } to avoid console errors
-  validate: (data) => api.post('/rewards/redemptions/validate', data, {
-    validateStatus: (status) => status < 500 // Only treat 5xx as errors
-  }).then(response => {
-    if (response.status === 400) {
-      // Return error response without throwing (avoids console error)
-      return { 
-        success: false, 
-        error: response.data?.detail || 'Kode tidak valid',
-        response 
-      };
-    }
-    return { success: true, data: response.data, response };
-  }),
+  // Validate - backend returns 200 with { success, error, data } to avoid browser console errors
+  validate: (data) => api.post('/rewards/redemptions/validate', data).then(response => response.data),
   getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };

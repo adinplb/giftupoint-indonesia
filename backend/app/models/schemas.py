@@ -392,6 +392,13 @@ class RedemptionValidate(BaseModel):
     store_id: str
 
 
+class RedemptionValidateResponse(BaseModel):
+    """Response for redemption validation - always returns 200 to avoid browser console errors"""
+    success: bool
+    error: Optional[str] = None
+    data: Optional[RedemptionResponse] = None
+
+
 # ============= BROADCAST SCHEMAS =============
 
 class BroadcastCreate(BaseModel):

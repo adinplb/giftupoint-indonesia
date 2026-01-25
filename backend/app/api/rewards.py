@@ -8,6 +8,7 @@ from ..models.schemas import (
     RedemptionUpdate,
     RedemptionResponse,
     RedemptionValidate,
+    RedemptionValidateResponse,
     RedemptionStatus
 )
 from ..core.security import get_current_user, require_role
@@ -709,14 +710,15 @@ async def update_redemption_status(
     return RedemptionResponse(**updated_redemption)
 
 
-@router.post("/redemptions/validate", response_model=RedemptionResponse)
+@router.post("/redemptions/validate", response_model=RedemptionValidateResponse)
 async def validate_and_complete_redemption(
     validation_data: RedemptionValidate,
     current_user: dict = Depends(get_current_user)
 ):
     """
     Validate redemption code and complete redemption (Cashier scans code)
-    This is how cashiers validate customer redemptions
+    This is how cashiers validate customer redemptions.
+    Returns 200 OK with success=false for invalid codes (avoids browser console errors).
     """
     import logging
     logger = logging.getLogger(__name__)
@@ -726,25 +728,16 @@ async def validate_and_complete_redemption(
     # Verify store access
     store = await db.get("stores", validation_data.store_id)
     if not store:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Store not found"
-        )
+        return RedemptionValidateResponse(success=False, error="Toko tidak ditemukan")
 
     # Check access
     if current_user["role"] == "owner":
         if store["owner_id"] != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
+            return RedemptionValidateResponse(success=False, error="Akses ditolak")
     else:
         user = await db.get("users", current_user["user_id"])
         if not user or user.get("store_id") != validation_data.store_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied to this store"
-            )
+            return RedemptionValidateResponse(success=False, error="Akses ditolak untuk toko ini")
 
     # Validate redemption code
     logger.info(f"Calling db.validate_redemption_code with code={validation_data.redemption_code}, store_id={validation_data.store_id}")
@@ -757,10 +750,7 @@ async def validate_and_complete_redemption(
 
     if not redemption:
         logger.warning(f"Redemption not found for code={validation_data.redemption_code}, store_id={validation_data.store_id}")
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kode tidak valid atau sudah digunakan"
-        )
+        return RedemptionValidateResponse(success=False, error="Kode tidak valid atau sudah digunakan")
 
     # Complete the redemption
     redemption_id = redemption.get("redemption_id") or redemption.get("id")
@@ -770,14 +760,18 @@ async def validate_and_complete_redemption(
     completed_redemption = await db.get("redemptions", redemption_id)
 
     if not completed_redemption:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Gagal mengambil data penukaran"
-        )
+        return RedemptionValidateResponse(success=False, error="Gagal mengambil data penukaran")
+
+    # Ensure required fields have fallback values
+    if not completed_redemption.get("updated_at"):
+        completed_redemption["updated_at"] = completed_redemption.get("created_at")
 
     # Add QR code
     completed_redemption["qr_code_data_url"] = generate_qr_code_base64(
         completed_redemption["redemption_code"]
     )
 
-    return RedemptionResponse(**completed_redemption)
+    return RedemptionValidateResponse(
+        success=True,
+        data=RedemptionResponse(**completed_redemption)
+    )
