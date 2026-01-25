@@ -710,12 +710,77 @@ class MongoDB:
         return self._serialize_doc(doc)
     
     async def get_rewards_by_store(self, store_id: str, active_only: bool = False) -> List[Dict]:
-        """Get rewards for a store"""
-        query = {'store_id': store_id}
+        """Get rewards for a store (including owner-level rewards without store_id)"""
+        # First get the store to find owner_id
+        store = await self.db.stores.find_one({'store_id': store_id})
+        owner_id = store.get('owner_id') if store else None
+        
+        # Build query to get rewards:
+        # 1. Rewards with this specific store_id, OR
+        # 2. Rewards with no store_id but matching owner_id (owner-level rewards)
+        if owner_id:
+            query = {
+                '$or': [
+                    {'store_id': store_id},
+                    {'store_id': None, 'owner_id': owner_id},
+                    {'store_id': {'$exists': False}, 'owner_id': owner_id}
+                ]
+            }
+        else:
+            query = {'store_id': store_id}
+        
         if active_only:
             query['is_active'] = True
+        
+        print(f"[DEBUG] get_rewards_by_store query: {query}")
         cursor = self.db.rewards.find(query).sort('points_required', 1)
         rewards = await cursor.to_list(length=100)
+        print(f"[DEBUG] get_rewards_by_store results: {[r.get('name') for r in rewards]}")
+        
+        # Filter by date validity if active_only
+        if active_only:
+            now = datetime.utcnow()
+            filtered_rewards = []
+            for r in rewards:
+                valid_from = r.get("valid_from")
+                valid_until = r.get("valid_until")
+                
+                # Parse valid_from if it's a string
+                if valid_from and isinstance(valid_from, str):
+                    try:
+                        valid_from = valid_from.replace('Z', '').replace('+00:00', '')
+                        if 'T' in valid_from:
+                            valid_from = datetime.fromisoformat(valid_from)
+                        else:
+                            valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
+                    except:
+                        valid_from = None
+                
+                # Parse valid_until if it's a string
+                if valid_until and isinstance(valid_until, str):
+                    try:
+                        valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                        if 'T' in valid_until:
+                            valid_until = datetime.fromisoformat(valid_until)
+                        else:
+                            valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                    except:
+                        valid_until = None
+                
+                # Skip if not yet started
+                if valid_from and isinstance(valid_from, datetime) and now < valid_from:
+                    continue
+                
+                # Skip if expired (compare to end of day)
+                if valid_until and isinstance(valid_until, datetime):
+                    end_of_day = valid_until.replace(hour=23, minute=59, second=59)
+                    if now > end_of_day:
+                        continue
+                
+                filtered_rewards.append(r)
+            
+            rewards = filtered_rewards
+        
         return [self._serialize_doc(r) for r in rewards]
     
     async def update_reward(self, reward_id: str, update_data: Dict) -> bool:
@@ -734,10 +799,17 @@ class MongoDB:
     
     # ==================== REDEMPTIONS ====================
     
+    def _generate_redemption_code(self, length: int = 6) -> str:
+        """Generate a unique alphanumeric redemption code"""
+        characters = string.ascii_uppercase + string.digits
+        return ''.join(random.choices(characters, k=length))
+    
     async def create_redemption(self, redemption_data: Dict) -> Dict:
         """Create a new redemption"""
         redemption_data['redemption_id'] = self._generate_id('rdm_')
+        redemption_data['redemption_code'] = self._generate_redemption_code()
         redemption_data['created_at'] = datetime.utcnow()
+        redemption_data['updated_at'] = datetime.utcnow()
         redemption_data['status'] = redemption_data.get('status', 'pending')
         
         result = await self.db.redemptions.insert_one(redemption_data)

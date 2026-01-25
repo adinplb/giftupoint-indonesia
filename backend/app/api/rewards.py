@@ -336,9 +336,9 @@ async def create_redemption(
         "approved_at": datetime.utcnow()
     }
 
-    redemption_id = await db.create_redemption(redemption_dict)
+    created_redemption = await db.create_redemption(redemption_dict)
 
-    if not redemption_id:
+    if not created_redemption:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to create redemption. Insufficient points."
@@ -347,8 +347,6 @@ async def create_redemption(
     # Update reward stock if applicable
     if reward.get("stock") is not None:
         await db.update("rewards", redemption_data.reward_id, {"stock": reward["stock"] - 1})
-
-    created_redemption = await db.get("redemptions", redemption_id)
 
     # Get updated customer points
     updated_customer = await db.get("customers", redemption_data.customer_id)
