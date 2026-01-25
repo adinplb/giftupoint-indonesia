@@ -34,25 +34,25 @@ const Accordion = ({ title, icon: Icon, children, defaultOpen = false }: {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   
   return (
-    <div className="border-4 border-slate-200 rounded-2xl overflow-hidden mb-4">
+    <div className="border-4 border-slate-200 rounded-xl sm:rounded-2xl overflow-hidden mb-4">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between p-5 bg-slate-50 hover:bg-slate-100 transition-colors"
+        className="w-full flex items-center justify-between p-3 sm:p-5 bg-slate-50 hover:bg-slate-100 transition-colors"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-purple/10 flex items-center justify-center">
-            <Icon className="w-5 h-5 text-brand-purple" />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-brand-purple/10 flex items-center justify-center flex-shrink-0">
+            <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-brand-purple" />
           </div>
-          <span className="font-black text-slate-900 text-left">{title}</span>
+          <span className="font-black text-slate-900 text-left text-sm sm:text-base">{title}</span>
         </div>
         {isOpen ? (
-          <ChevronDown className="w-5 h-5 text-slate-500" />
+          <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 flex-shrink-0" />
         ) : (
-          <ChevronRight className="w-5 h-5 text-slate-500" />
+          <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500 flex-shrink-0" />
         )}
       </button>
       {isOpen && (
-        <div className="p-6 bg-white border-t-4 border-slate-200">
+        <div className="p-4 sm:p-6 bg-white border-t-4 border-slate-200">
           {children}
         </div>
       )}
@@ -67,16 +67,16 @@ const Step = ({ number, title, children, screenshot }: {
   children: React.ReactNode;
   screenshot?: string;
 }) => (
-  <div className="flex gap-4 mb-6">
-    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-purple text-white font-black text-sm flex items-center justify-center">
+  <div className="flex gap-3 sm:gap-4 mb-6">
+    <div className="flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-purple text-white font-black text-xs sm:text-sm flex items-center justify-center">
       {number}
     </div>
-    <div className="flex-1">
-      <h4 className="font-black text-slate-900 mb-2">{title}</h4>
-      <div className="text-slate-600 text-sm leading-relaxed">{children}</div>
+    <div className="flex-1 min-w-0">
+      <h4 className="font-black text-slate-900 mb-2 text-sm sm:text-base">{title}</h4>
+      <div className="text-slate-600 text-xs sm:text-sm leading-relaxed">{children}</div>
       {screenshot && (
         <div className="mt-4 flex justify-center">
-          <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+          <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-[280px] sm:max-w-sm md:max-w-md">
             <img src={screenshot} alt={title} className="w-full h-auto" />
           </div>
         </div>
@@ -125,57 +125,58 @@ export default function UserGuide() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100">
       {/* Header */}
       <header className="bg-white border-b-4 border-slate-200 sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 text-slate-600 hover:text-slate-900 transition-colors">
-            <ArrowLeft className="w-5 h-5" />
-            <span className="font-bold">Kembali ke Beranda</span>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 text-slate-600 hover:text-slate-900 transition-colors">
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="font-bold text-sm sm:text-base">Kembali</span>
           </Link>
-          <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-10" />
+          <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-8 sm:h-10" />
         </div>
       </header>
 
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-brand-purple via-violet-600 to-brand-purple py-16">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-          <h1 className="text-4xl md:text-5xl font-black text-white uppercase tracking-tight mb-4">
+      <div className="bg-gradient-to-r from-brand-purple via-violet-600 to-brand-purple py-10 sm:py-16">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white uppercase tracking-tight mb-3 sm:mb-4">
             Panduan Pengguna
           </h1>
-          <p className="text-purple-100 text-lg font-medium max-w-2xl mx-auto">
+          <p className="text-purple-100 text-sm sm:text-lg font-medium max-w-2xl mx-auto">
             Panduan lengkap menggunakan GiftuPoint untuk pemilik bisnis dan kasir
           </p>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <div className="max-w-5xl mx-auto px-6 -mt-6">
-        <div className="flex gap-4 justify-center">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 -mt-6">
+        <div className="flex gap-2 sm:gap-4 justify-center">
           <button
             onClick={() => setActiveTab('owner')}
-            className={`px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-4 ${
+            className={`px-4 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider transition-all border-4 ${
               activeTab === 'owner'
-                ? 'bg-brand-purple text-white border-slate-900 shadow-[6px_6px_0_#1e1e1e]'
+                ? 'bg-brand-purple text-white border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[6px_6px_0_#1e1e1e]'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
             }`}
           >
-            <User className="w-5 h-5 inline-block mr-2" />
-            Pemilik Bisnis
+            <User className="w-4 h-4 sm:w-5 sm:h-5 inline-block mr-1 sm:mr-2" />
+            <span className="hidden sm:inline">Pemilik Bisnis</span>
+            <span className="sm:hidden">Owner</span>
           </button>
           <button
             onClick={() => setActiveTab('cashier')}
-            className={`px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-4 ${
+            className={`px-4 sm:px-8 py-3 sm:py-4 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider transition-all border-4 ${
               activeTab === 'cashier'
-                ? 'bg-brand-teal text-slate-900 border-slate-900 shadow-[6px_6px_0_#1e1e1e]'
+                ? 'bg-brand-teal text-slate-900 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[6px_6px_0_#1e1e1e]'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
             }`}
           >
-            <Users className="w-5 h-5 inline-block mr-2" />
+            <Users className="w-4 h-4 sm:w-5 sm:h-5 inline-block mr-1 sm:mr-2" />
             Kasir
           </button>
         </div>
       </div>
 
       {/* Content */}
-      <div className="max-w-5xl mx-auto px-6 py-12">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         
         {/* ==================== OWNER GUIDE ==================== */}
         {activeTab === 'owner' && (
@@ -428,15 +429,25 @@ export default function UserGuide() {
                 Menu Reward & Promo untuk membuat dan mengelola hadiah yang bisa ditukarkan pelanggan.
               </p>
               
+              <h4 className="font-black text-slate-900 mb-3">Daftar Reward:</h4>
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/owner-rewards-list.png" alt="Rewards List" className="w-full h-auto" />
+                  </div>
+                </div>
+                <p className="text-sm text-slate-500 text-center mt-2">Tampilan daftar reward yang tersedia</p>
+              </div>
+              
+              <h4 className="font-black text-slate-900 mb-3">Membuat Reward Baru:</h4>
               <div className="mb-6">
                 <div className="flex justify-center">
                   <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
                     <img src="/img/guide/owner-rewards-add.png" alt="Add Reward" className="w-full h-auto" />
                   </div>
                 </div>
+                <p className="text-sm text-slate-500 text-center mt-2">Form menambah reward baru</p>
               </div>
-              
-              <h4 className="font-black text-slate-900 mb-3">Membuat Reward Baru:</h4>
               <ul className="list-disc list-inside space-y-2 text-slate-600 mb-6">
                 <li>Klik tombol <strong>"+ Tambah Reward"</strong> di bagian atas halaman</li>
                 <li>Isi detail reward:
