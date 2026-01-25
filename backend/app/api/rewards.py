@@ -813,13 +813,22 @@ async def validate_and_complete_redemption(
     try:
         customer = await db.get("customers", completed_redemption.get("customer_id"))
         if customer and customer.get("whatsapp_number"):
+            # Get remaining points - check membership first, then fallback to total_points
+            remaining_points = 0
+            memberships = customer.get("memberships", [])
+            membership = next((m for m in memberships if m.get("store_id") == completed_redemption.get("store_id")), None)
+            if membership:
+                remaining_points = membership.get("total_points", 0)
+            else:
+                remaining_points = customer.get("total_points", 0)
+            
             from app.services.whatsapp_service import whatsapp_service
             await whatsapp_service.send_redemption_completed_notification(
                 customer_phone=customer["whatsapp_number"],
                 customer_name=customer.get("full_name", "Pelanggan"),
                 reward_name=completed_redemption.get("reward_name", "Reward"),
                 points_used=completed_redemption.get("points_used", 0),
-                remaining_points=customer.get("total_points", 0),
+                remaining_points=remaining_points,
                 store_name=store.get("store_name", "Toko")
             )
             logger.info(f"Redemption completion notification sent to {customer['whatsapp_number']}")
