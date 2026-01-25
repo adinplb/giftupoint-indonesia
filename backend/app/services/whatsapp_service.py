@@ -4,7 +4,7 @@ Handles sending messages for GiftuPoint multi-tenant loyalty system
 
 Template Used (MARKETING category):
 - giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons
-  - Content SID: HXaae00ddc8581b341de81ee846bc11f61
+  - Content SID: Set via TWILIO_TEMPLATE_NOTIFICATION env var
   - Buttons: [Cek Poin] [Lihat Reward]
   - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
 
@@ -69,11 +69,8 @@ class WhatsAppService:
 
         # Template SID - Only one template used: giftupoint_notification_25012026
         # This is the primary notification template with Quick Reply buttons (Cek Poin, Lihat Reward)
-        # Hardcoded SID since we only use one approved template
-        self.template_notification = os.getenv(
-            "TWILIO_TEMPLATE_NOTIFICATION",
-            "HXaae00ddc8581b341de81ee846bc11f61"  # giftupoint_notification_25012026
-        )
+        # Set via TWILIO_TEMPLATE_NOTIFICATION env var
+        self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
