@@ -165,6 +165,135 @@ async def get_rewards(
     return [RewardResponse(**reward) for reward in rewards]
 
 
+# ============= REDEMPTIONS GET ROUTES =============
+# NOTE: These must be defined BEFORE /{reward_id} to avoid path conflicts
+
+@router.get("/redemptions", response_model=List[RedemptionResponse])
+async def get_redemptions(
+    store_id: Optional[str] = Query(None),
+    status: Optional[RedemptionStatus] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get redemptions with optional filters"""
+    import logging
+    logger = logging.getLogger(__name__)
+
+    filters = []
+
+    if status:
+        filters.append(("status", "==", status))
+
+    if store_id:
+        filters.append(("store_id", "==", store_id))
+    elif current_user["role"] == "cashier":
+        # Cashier can only see their store's redemptions
+        user = await db.get("users", current_user["user_id"])
+        if user and user.get("store_id"):
+            filters.append(("store_id", "==", user["store_id"]))
+    elif current_user["role"] == "owner":
+        # Owner can see all their stores' redemptions
+        owner_stores = await db.query(
+            "stores",
+            filters=[("owner_id", "==", current_user["user_id"])],
+            limit=100
+        )
+        store_ids = [s.get("store_id") or s.get("id") for s in owner_stores]
+        if store_ids:
+            filters.append(("store_id", "in", store_ids))
+        logger.info(f"Owner {current_user['user_id']} fetching redemptions for stores: {store_ids}")
+
+    logger.info(f"Fetching redemptions with filters: {filters}")
+
+    redemptions = await db.query(
+        "redemptions",
+        filters=filters if filters else None,
+        order_by="-created_at",
+        limit=limit
+    )
+    
+    logger.info(f"Found {len(redemptions)} redemptions")
+
+    # Add QR codes and enrich data
+    for redemption in redemptions:
+        redemption["qr_code_data_url"] = generate_qr_code_base64(
+            redemption["redemption_code"]
+        )
+        # Get customer name if not present
+        if not redemption.get("customer_name") and redemption.get("customer_id"):
+            customer = await db.get("customers", redemption["customer_id"])
+            if customer:
+                redemption["customer_name"] = customer.get("full_name", "Unknown")
+        # Get reward name if not present
+        if not redemption.get("reward_name") and redemption.get("reward_id"):
+            reward = await db.get("rewards", redemption["reward_id"])
+            if reward:
+                redemption["reward_name"] = reward.get("name", "Unknown Reward")
+
+    return [RedemptionResponse(**redemption) for redemption in redemptions]
+
+
+@router.get("/redemptions/customer/{customer_id}", response_model=List[RedemptionResponse])
+async def get_customer_redemptions(
+    customer_id: str,
+    limit: int = Query(50, ge=1, le=200),
+    current_user: dict = Depends(get_current_user)
+):
+    """Get all redemptions for a specific customer"""
+    
+    # Verify customer exists
+    customer = await db.get("customers", customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+    
+    redemptions = await db.query(
+        "redemptions",
+        filters=[("customer_id", "==", customer_id)],
+        order_by="-created_at",
+        limit=limit
+    )
+    
+    # Enrich with reward info and QR codes
+    for redemption in redemptions:
+        redemption["qr_code_data_url"] = generate_qr_code_base64(
+            redemption["redemption_code"]
+        )
+        # Get reward name if not present
+        if not redemption.get("reward_name") and redemption.get("reward_id"):
+            reward = await db.get("rewards", redemption["reward_id"])
+            if reward:
+                redemption["reward_name"] = reward.get("name", "Unknown Reward")
+    
+    return [RedemptionResponse(**redemption) for redemption in redemptions]
+
+
+@router.get("/redemptions/{redemption_id}", response_model=RedemptionResponse)
+async def get_redemption(
+    redemption_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    """Get redemption by ID"""
+
+    redemption = await db.get("redemptions", redemption_id)
+    if not redemption:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Redemption not found"
+        )
+
+    # Add QR code
+    redemption["qr_code_data_url"] = generate_qr_code_base64(
+        redemption["redemption_code"]
+    )
+
+    return RedemptionResponse(**redemption)
+
+
+# ============= REWARD CRUD (with path params) =============
+
 @router.get("/{reward_id}", response_model=RewardResponse)
 async def get_reward(
     reward_id: str,
@@ -522,131 +651,6 @@ async def create_pending_redemption(
         print(f"Failed to send redemption notification: {str(e)}")
 
     return RedemptionResponse(**pending_redemption)
-
-
-@router.get("/redemptions", response_model=List[RedemptionResponse])
-async def get_redemptions(
-    store_id: Optional[str] = Query(None),
-    status: Optional[RedemptionStatus] = Query(None),
-    limit: int = Query(50, ge=1, le=200),
-    current_user: dict = Depends(get_current_user)
-):
-    """Get redemptions with optional filters"""
-    import logging
-    logger = logging.getLogger(__name__)
-
-    filters = []
-
-    if status:
-        filters.append(("status", "==", status))
-
-    if store_id:
-        filters.append(("store_id", "==", store_id))
-    elif current_user["role"] == "cashier":
-        # Cashier can only see their store's redemptions
-        user = await db.get("users", current_user["user_id"])
-        if user and user.get("store_id"):
-            filters.append(("store_id", "==", user["store_id"]))
-    elif current_user["role"] == "owner":
-        # Owner can see all their stores' redemptions
-        # Get owner's stores first
-        owner_stores = await db.query(
-            "stores",
-            filters=[("owner_id", "==", current_user["user_id"])],
-            limit=100
-        )
-        store_ids = [s.get("store_id") or s.get("id") for s in owner_stores]
-        if store_ids:
-            filters.append(("store_id", "in", store_ids))
-        logger.info(f"Owner {current_user['user_id']} fetching redemptions for stores: {store_ids}")
-
-    logger.info(f"Fetching redemptions with filters: {filters}")
-
-    redemptions = await db.query(
-        "redemptions",
-        filters=filters if filters else None,
-        order_by="-created_at",
-        limit=limit
-    )
-    
-    logger.info(f"Found {len(redemptions)} redemptions")
-
-    # Add QR codes and enrich data
-    for redemption in redemptions:
-        redemption["qr_code_data_url"] = generate_qr_code_base64(
-            redemption["redemption_code"]
-        )
-        # Get customer name if not present
-        if not redemption.get("customer_name") and redemption.get("customer_id"):
-            customer = await db.get("customers", redemption["customer_id"])
-            if customer:
-                redemption["customer_name"] = customer.get("full_name", "Unknown")
-        # Get reward name if not present
-        if not redemption.get("reward_name") and redemption.get("reward_id"):
-            reward = await db.get("rewards", redemption["reward_id"])
-            if reward:
-                redemption["reward_name"] = reward.get("name", "Unknown Reward")
-
-    return [RedemptionResponse(**redemption) for redemption in redemptions]
-
-
-@router.get("/redemptions/customer/{customer_id}", response_model=List[RedemptionResponse])
-async def get_customer_redemptions(
-    customer_id: str,
-    limit: int = Query(50, ge=1, le=200),
-    current_user: dict = Depends(get_current_user)
-):
-    """Get all redemptions for a specific customer"""
-    
-    # Verify customer exists
-    customer = await db.get("customers", customer_id)
-    if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found"
-        )
-    
-    redemptions = await db.query(
-        "redemptions",
-        filters=[("customer_id", "==", customer_id)],
-        order_by="-created_at",
-        limit=limit
-    )
-    
-    # Enrich with reward info and QR codes
-    for redemption in redemptions:
-        redemption["qr_code_data_url"] = generate_qr_code_base64(
-            redemption["redemption_code"]
-        )
-        # Get reward name if not present
-        if not redemption.get("reward_name") and redemption.get("reward_id"):
-            reward = await db.get("rewards", redemption["reward_id"])
-            if reward:
-                redemption["reward_name"] = reward.get("name", "Unknown Reward")
-    
-    return [RedemptionResponse(**redemption) for redemption in redemptions]
-
-
-@router.get("/redemptions/{redemption_id}", response_model=RedemptionResponse)
-async def get_redemption(
-    redemption_id: str,
-    current_user: dict = Depends(get_current_user)
-):
-    """Get redemption by ID"""
-
-    redemption = await db.get("redemptions", redemption_id)
-    if not redemption:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Redemption not found"
-        )
-
-    # Add QR code
-    redemption["qr_code_data_url"] = generate_qr_code_base64(
-        redemption["redemption_code"]
-    )
-
-    return RedemptionResponse(**redemption)
 
 
 @router.put("/redemptions/{redemption_id}", response_model=RedemptionResponse)

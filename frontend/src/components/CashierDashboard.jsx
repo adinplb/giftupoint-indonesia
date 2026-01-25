@@ -648,7 +648,10 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
       // Success! Complete the flow
       onComplete();
     } catch (err) {
-      console.error('Validation error:', err);
+      // 400 is expected for invalid codes - don't log as error
+      if (err.response?.status !== 400) {
+        console.error('Validation error:', err);
+      }
       setError(err.response?.data?.detail || 'Kode tidak valid atau sudah digunakan');
     } finally {
       setIsValidating(false);

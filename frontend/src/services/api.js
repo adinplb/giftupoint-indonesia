@@ -129,7 +129,18 @@ export const redemptionsAPI = {
   getOne: (id) => api.get(`/rewards/redemptions/${id}`),
   create: (data) => api.post('/rewards/redemptions', data),
   createPending: (data) => api.post('/rewards/redemptions/pending', data),
-  validate: (data) => api.post('/rewards/redemptions/validate', data),
+  // Validate with 400 as expected response (invalid code), not an error
+  validate: (data) => api.post('/rewards/redemptions/validate', data, {
+    validateStatus: (status) => status < 500 // Only treat 5xx as errors
+  }).then(response => {
+    if (response.status === 400) {
+      // Transform 400 into a proper error for the caller
+      const error = new Error(response.data?.detail || 'Kode tidak valid');
+      error.response = response;
+      throw error;
+    }
+    return response;
+  }),
   getByCustomer: (customerId) => api.get(`/rewards/redemptions/customer/${customerId}`),
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
