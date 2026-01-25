@@ -640,19 +640,22 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
     setError('');
 
     try {
-      await redemptionsAPI.validate({
+      const result = await redemptionsAPI.validate({
         redemption_code: redemptionCode.toUpperCase(),
         store_id: user?.store_id,
       });
       
-      // Success! Complete the flow
-      onComplete();
-    } catch (err) {
-      // 400 is expected for invalid codes - don't log as error
-      if (err.response?.status !== 400) {
-        console.error('Validation error:', err);
+      if (result.success) {
+        // Success! Complete the flow
+        onComplete();
+      } else {
+        // Invalid code - show error message (no console error)
+        setError(result.error || 'Kode tidak valid atau sudah digunakan');
       }
-      setError(err.response?.data?.detail || 'Kode tidak valid atau sudah digunakan');
+    } catch (err) {
+      // Only 5xx errors reach here
+      console.error('Validation error:', err);
+      setError('Terjadi kesalahan server. Silakan coba lagi.');
     } finally {
       setIsValidating(false);
     }
