@@ -345,9 +345,6 @@ Selamat! Anda berhasil menukarkan reward di *{store_name}*!
 📌 Tunjukkan kode ini ke kasir
 ⏰ Berlaku 24 jam
 
-💡 Ketik *CEK POIN* untuk cek poin
-💡 Ketik *LIHAT REWARD* untuk lihat reward
-
 _Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
