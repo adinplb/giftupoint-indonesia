@@ -367,9 +367,9 @@ class RedemptionUpdate(BaseModel):
 class RedemptionResponse(BaseModel):
     id: str
     customer_id: str
-    customer_name: str
+    customer_name: Optional[str] = "Unknown"
     reward_id: str
-    reward_name: str
+    reward_name: Optional[str] = "Unknown Reward"
     points_used: int
     store_id: str
     status: RedemptionStatus

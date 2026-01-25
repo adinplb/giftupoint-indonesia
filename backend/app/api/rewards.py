@@ -179,58 +179,67 @@ async def get_redemptions(
     import logging
     logger = logging.getLogger(__name__)
 
-    filters = []
+    try:
+        filters = []
 
-    if status:
-        filters.append(("status", "==", status))
+        if status:
+            filters.append(("status", "==", status))
 
-    if store_id:
-        filters.append(("store_id", "==", store_id))
-    elif current_user["role"] == "cashier":
-        # Cashier can only see their store's redemptions
-        user = await db.get("users", current_user["user_id"])
-        if user and user.get("store_id"):
-            filters.append(("store_id", "==", user["store_id"]))
-    elif current_user["role"] == "owner":
-        # Owner can see all their stores' redemptions
-        owner_stores = await db.query(
-            "stores",
-            filters=[("owner_id", "==", current_user["user_id"])],
-            limit=100
+        if store_id:
+            filters.append(("store_id", "==", store_id))
+        elif current_user["role"] == "cashier":
+            # Cashier can only see their store's redemptions
+            user = await db.get("users", current_user["user_id"])
+            if user and user.get("store_id"):
+                filters.append(("store_id", "==", user["store_id"]))
+        elif current_user["role"] == "owner":
+            # Owner can see all their stores' redemptions
+            owner_stores = await db.query(
+                "stores",
+                filters=[("owner_id", "==", current_user["user_id"])],
+                limit=100
+            )
+            store_ids = [s.get("store_id") or s.get("id") for s in owner_stores if s.get("store_id") or s.get("id")]
+            if store_ids:
+                filters.append(("store_id", "in", store_ids))
+            else:
+                # No stores found for owner, return empty list
+                logger.info(f"Owner {current_user['user_id']} has no stores")
+                return []
+            logger.info(f"Owner {current_user['user_id']} fetching redemptions for stores: {store_ids}")
+
+        logger.info(f"Fetching redemptions with filters: {filters}")
+
+        redemptions = await db.query(
+            "redemptions",
+            filters=filters if filters else None,
+            order_by="-created_at",
+            limit=limit
         )
-        store_ids = [s.get("store_id") or s.get("id") for s in owner_stores]
-        if store_ids:
-            filters.append(("store_id", "in", store_ids))
-        logger.info(f"Owner {current_user['user_id']} fetching redemptions for stores: {store_ids}")
+        
+        logger.info(f"Found {len(redemptions)} redemptions")
 
-    logger.info(f"Fetching redemptions with filters: {filters}")
+        # Add QR codes and enrich data
+        for redemption in redemptions:
+            redemption["qr_code_data_url"] = generate_qr_code_base64(
+                redemption["redemption_code"]
+            )
+            # Get customer name if not present
+            if not redemption.get("customer_name") and redemption.get("customer_id"):
+                customer = await db.get("customers", redemption["customer_id"])
+                if customer:
+                    redemption["customer_name"] = customer.get("full_name", "Unknown")
+            # Get reward name if not present
+            if not redemption.get("reward_name") and redemption.get("reward_id"):
+                reward = await db.get("rewards", redemption["reward_id"])
+                if reward:
+                    redemption["reward_name"] = reward.get("name", "Unknown Reward")
 
-    redemptions = await db.query(
-        "redemptions",
-        filters=filters if filters else None,
-        order_by="-created_at",
-        limit=limit
-    )
+        return [RedemptionResponse(**redemption) for redemption in redemptions]
     
-    logger.info(f"Found {len(redemptions)} redemptions")
-
-    # Add QR codes and enrich data
-    for redemption in redemptions:
-        redemption["qr_code_data_url"] = generate_qr_code_base64(
-            redemption["redemption_code"]
-        )
-        # Get customer name if not present
-        if not redemption.get("customer_name") and redemption.get("customer_id"):
-            customer = await db.get("customers", redemption["customer_id"])
-            if customer:
-                redemption["customer_name"] = customer.get("full_name", "Unknown")
-        # Get reward name if not present
-        if not redemption.get("reward_name") and redemption.get("reward_id"):
-            reward = await db.get("rewards", redemption["reward_id"])
-            if reward:
-                redemption["reward_name"] = reward.get("name", "Unknown Reward")
-
-    return [RedemptionResponse(**redemption) for redemption in redemptions]
+    except Exception as e:
+        logger.error(f"Error fetching redemptions: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error fetching redemptions: {str(e)}")
 
 
 @router.get("/redemptions/customer/{customer_id}", response_model=List[RedemptionResponse])
