@@ -1104,6 +1104,10 @@ class MongoDB:
         redemption_data['id'] = redemption_data['redemption_id']
         
         # NOTE: Points are NOT deducted here - only on completion
+        logger.info(f"Created pending redemption: {redemption_data['redemption_id']} with code {redemption_data['redemption_code']}")
+        
+        return redemption_data
+
     # ==================== POINT RULES ====================
     
     async def create_point_rule(self, rule_data: Dict) -> Dict:
