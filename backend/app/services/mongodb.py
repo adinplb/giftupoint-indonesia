@@ -1589,7 +1589,7 @@ class MongoDB:
                     'type': 'rewards',
                     'rewards': rewards,
                     'created_at': datetime.utcnow(),
-                    'expires_at': datetime.utcnow().replace(hour=datetime.utcnow().hour + 1)  # 1 hour expiry
+                    'expires_at': datetime.utcnow() + timedelta(hours=1)  # 1 hour expiry
                 }
             },
             upsert=True
@@ -1613,6 +1613,71 @@ class MongoDB:
             'type': 'rewards'
         })
         return result.deleted_count > 0
+    
+    # ==================== WHATSAPP MESSAGE LOGS ====================
+    
+    async def log_whatsapp_message(self, log_data: Dict) -> bool:
+        """
+        Log a WhatsApp message for tracking and analytics
+        
+        Args:
+            log_data: Dictionary containing message_sid, to, message_type, status, created_at
+            
+        Returns:
+            bool: True if logged successfully
+        """
+        try:
+            log_data['_id'] = self._generate_id('walog_')
+            await self.db.whatsapp_logs.insert_one(log_data)
+            return True
+        except Exception as e:
+            import logging
+            logging.getLogger(__name__).error(f"Failed to log WhatsApp message: {e}")
+            return False
+    
+    async def get_whatsapp_message_logs(
+        self, 
+        phone_number: Optional[str] = None,
+        message_type: Optional[str] = None,
+        limit: int = 100
+    ) -> List[Dict]:
+        """
+        Get WhatsApp message logs with optional filters
+        
+        Args:
+            phone_number: Filter by recipient phone number
+            message_type: Filter by message type (notification, redemption, promo, etc.)
+            limit: Maximum number of logs to return
+            
+        Returns:
+            List of message log dictionaries
+        """
+        query = {}
+        if phone_number:
+            query['to'] = {'$regex': phone_number}
+        if message_type:
+            query['message_type'] = message_type
+        
+        cursor = self.db.whatsapp_logs.find(query).sort('created_at', -1).limit(limit)
+        logs = await cursor.to_list(length=limit)
+        return [self._serialize_doc(log) for log in logs]
+    
+    async def update_whatsapp_message_status(self, message_sid: str, status: str) -> bool:
+        """
+        Update the status of a WhatsApp message (for webhook status callbacks)
+        
+        Args:
+            message_sid: Twilio message SID
+            status: New status (delivered, read, failed, etc.)
+            
+        Returns:
+            bool: True if updated successfully
+        """
+        result = await self.db.whatsapp_logs.update_one(
+            {'message_sid': message_sid},
+            {'$set': {'status': status, 'updated_at': datetime.utcnow()}}
+        )
+        return result.modified_count > 0
 
 
 # Create singleton instance

@@ -11,6 +11,8 @@ Endpoints (UTILITY messages only):
 
 from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
 import traceback
+import asyncio
+import os
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
@@ -20,6 +22,10 @@ from ..services.whatsapp_service import whatsapp_service
 import logging
 
 logger = logging.getLogger(__name__)
+
+# Rate limiting settings for broadcasts
+BROADCAST_BATCH_SIZE = 10  # Messages per batch
+BROADCAST_BATCH_DELAY = 1.0  # Seconds to wait between batches
 
 router = APIRouter(prefix="/whatsapp", tags=["WhatsApp"])
 
@@ -173,7 +179,7 @@ async def send_reward_to_customer(
         )
     
     # Send WhatsApp message
-    result = whatsapp_service.send_rewards_catalog(
+    result = await whatsapp_service.send_rewards_catalog(
         customer_phone=customer["whatsapp_number"],
         customer_name=customer["full_name"],
         business_name=store["name"],
@@ -250,7 +256,8 @@ Yuk belanja dan kumpulkan poin lebih banyak! 🛍️
 
 _Pesan ini dikirim otomatis oleh GiftuPoint_"""
     
-    for customer in store_customers:
+    # Send with rate limiting to avoid hitting Twilio rate limits
+    for i, customer in enumerate(store_customers):
         phone = customer.get("phone") or customer.get("whatsapp_number")
         if not phone:
             continue
@@ -265,6 +272,10 @@ _Pesan ini dikirim otomatis oleh GiftuPoint_"""
                 success_count += 1
             else:
                 failed_customers.append(customer.get("name", "Unknown"))
+            
+            # Rate limiting: pause after every batch
+            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
+                await asyncio.sleep(BROADCAST_BATCH_DELAY)
                 
         except Exception as e:
             logger.error(f"Failed to send point rule to {customer.get('name', 'Unknown')}: {str(e)}")
@@ -397,16 +408,16 @@ async def broadcast_rewards_catalog(
             "description": r.get("description", "")
         })
 
-    # Send WhatsApp messages
+    # Send WhatsApp messages with rate limiting
     success_count = 0
     failed_customers = []
 
-    for item in store_customers:
+    for i, item in enumerate(store_customers):
         customer = item["customer"]
         membership = item["membership"]
 
         try:
-            result = whatsapp_service.send_rewards_catalog(
+            result = await whatsapp_service.send_rewards_catalog(
                 customer_phone=customer["whatsapp_number"],
                 customer_name=customer["full_name"],
                 business_name=request.business_name,
@@ -418,6 +429,10 @@ async def broadcast_rewards_catalog(
                 success_count += 1
             else:
                 failed_customers.append(customer["full_name"])
+            
+            # Rate limiting: pause after every batch
+            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
+                await asyncio.sleep(BROADCAST_BATCH_DELAY)
 
         except Exception as e:
             logger.error(f"Failed to send rewards to {customer['full_name']}: {str(e)}")
@@ -490,7 +505,7 @@ async def send_multi_merchant_info(
 
     # Send multi-merchant info (WhatsApp Interactive List)
     try:
-        result = whatsapp_service.send_multi_merchant_info(
+        result = await whatsapp_service.send_multi_merchant_info(
             customer_phone=request.customer_phone,
             customer_name=request.customer_name,
             merchant_cards=merchant_cards
@@ -535,7 +550,7 @@ async def send_deactivation_notice(
         )
 
     try:
-        result = whatsapp_service.send_deactivation_notice(
+        result = await whatsapp_service.send_deactivation_notice(
             customer_phone=request.customer_phone,
             customer_name=request.customer_name,
             business_name=request.business_name
@@ -574,12 +589,43 @@ async def handle_twilio_webhook(request: Request):
     - Body: Message body (for text messages)
     - ButtonPayload: Button ID for quick reply buttons
     - ListId: Item ID for list picker selections
+    
+    Security: Validates Twilio signature to prevent webhook spoofing
     """
     try:
         logger.info("--- Incoming WhatsApp webhook ---")
-        logger.info(f"Request headers: {dict(request.headers)}")
+        
         # Parse form data from Twilio
         form_data = await request.form()
+        form_dict = {key: form_data.get(key) for key in form_data}
+        
+        # Validate Twilio signature (security)
+        twilio_signature = request.headers.get("X-Twilio-Signature", "")
+        
+        # Build the full URL for validation
+        # Note: In production behind a proxy, you may need to construct this from X-Forwarded-* headers
+        webhook_url = str(request.url)
+        
+        # Check if signature validation is enabled (can be disabled for development)
+        validate_signature = os.getenv("TWILIO_VALIDATE_WEBHOOK", "true").lower() == "true"
+        
+        if validate_signature and twilio_signature:
+            is_valid = whatsapp_service.validate_webhook_signature(
+                url=webhook_url,
+                params=form_dict,
+                signature=twilio_signature
+            )
+            if not is_valid:
+                logger.warning(f"Invalid Twilio signature from {request.client.host}")
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid webhook signature"
+                )
+        elif validate_signature and not twilio_signature:
+            logger.warning("Missing X-Twilio-Signature header")
+            # In production, you might want to reject requests without signature
+            # For now, we'll log a warning and continue
+        
         logger.info(f"Raw form data: {form_data}")
 
         from_number = form_data.get("From", "")
