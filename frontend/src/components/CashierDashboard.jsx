@@ -265,30 +265,17 @@ export default function CashierDashboard() {
     }
   };
 
-  const handleRedeemReward = async (validatedRedemption) => {
-    // This now receives a validated redemption object from code validation
+  const handleRedeemReward = async () => {
+    // Called when redemption is complete (modal handles all the flow)
     try {
-      // The redemption is already validated and completed by the backend
-      // Just show success and refresh
       setRedeemModalOpen(false);
-      setRewardForSuccess({
-        name: validatedRedemption.reward_name,
-        pointsRequired: validatedRedemption.points_used
-      });
-      setSelectedCustomer({
-        name: validatedRedemption.customer_name,
-        id: validatedRedemption.customer_id
-      });
       setScanResult('success');
-      
-      toast.success(`Reward "${validatedRedemption.reward_name}" berhasil ditukar!`);
+      toast.success('Reward berhasil ditukar!');
       
       // Refresh customers to get latest data from server
       await refreshCustomers();
     } catch (error) {
-      console.error('❌ Failed to complete redemption:', error);
-      const message = error.response?.data?.detail || 'Gagal menukar reward';
-      toast.error(message);
+      console.error('❌ Failed to refresh after redemption:', error);
     }
   };
 
@@ -304,8 +291,8 @@ export default function CashierDashboard() {
               setSelectedCustomer(c);
               setInputModalOpen(true);
             }}
-            onOpenRedeemModal={() => {
-              // Open code validation modal (no customer needed)
+            onOpenRedeemModal={(c) => {
+              setSelectedCustomer(c);
               setRedeemModalOpen(true);
             }}
             onOpenNotificationModal={(c) => {
@@ -400,11 +387,16 @@ export default function CashierDashboard() {
         />
       )}
 
-      {/* Redeem Modal - Code Validation */}
-      {isRedeemModalOpen && (
+      {/* Redeem Modal - Two-step: Select Reward → Input Code */}
+      {isRedeemModalOpen && selectedCustomer && (
         <RedeemPointsModal
-          onRedeem={handleRedeemReward}
-          onClose={() => setRedeemModalOpen(false)}
+          customer={selectedCustomer}
+          rewards={rewards}
+          onComplete={handleRedeemReward}
+          onClose={() => {
+            setRedeemModalOpen(false);
+            setSelectedCustomer(null);
+          }}
         />
       )}
 
@@ -586,14 +578,56 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   );
 }
 
-// Redeem Points Modal Component - Code Validation Version
-function RedeemPointsModal({ customer, onRedeem, onClose }) {
+// Redeem Points Modal Component - Two-Step Flow
+// Step 1: Select reward → Send WhatsApp code
+// Step 2: Input code from customer to validate
+function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
+  const [step, setStep] = useState(1);
+  const [selectedReward, setSelectedReward] = useState(null);
+  const [isSendingCode, setIsSendingCode] = useState(false);
+  const [pendingRedemption, setPendingRedemption] = useState(null);
   const [redemptionCode, setRedemptionCode] = useState('');
   const [isValidating, setIsValidating] = useState(false);
-  const [validatedRedemption, setValidatedRedemption] = useState(null);
   const [error, setError] = useState('');
   const user = useAuthStore((state) => state.user);
 
+  // Get customer's points for this store
+  const membership = customer?.memberships?.find(m => m.store_id === user?.store_id);
+  const customerPoints = membership?.total_points || customer?.total_points || 0;
+
+  // Filter available rewards (has enough points, active, in stock)
+  const availableRewards = rewards?.filter(reward => {
+    const isActive = reward.is_active;
+    const hasPoints = customerPoints >= reward.points_required;
+    const inStock = reward.stock === null || reward.stock === undefined || reward.stock > 0;
+    return isActive && hasPoints && inStock;
+  }) || [];
+
+  // Handle selecting reward and sending code
+  const handleSelectReward = async (reward) => {
+    setSelectedReward(reward);
+    setIsSendingCode(true);
+    setError('');
+
+    try {
+      const response = await redemptionsAPI.createPending({
+        customer_id: customer.id,
+        reward_id: reward.id,
+        store_id: user?.store_id,
+      });
+      
+      setPendingRedemption(response.data);
+      setStep(2); // Move to code input step
+    } catch (err) {
+      console.error('Error creating pending redemption:', err);
+      setError(err.response?.data?.detail || 'Gagal mengirim kode. Silakan coba lagi.');
+      setSelectedReward(null);
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  // Handle validating the code
   const handleValidateCode = async () => {
     if (!redemptionCode.trim()) {
       setError('Masukkan kode penukaran');
@@ -602,113 +636,147 @@ function RedeemPointsModal({ customer, onRedeem, onClose }) {
 
     setIsValidating(true);
     setError('');
-    setValidatedRedemption(null);
 
     try {
-      const response = await redemptionsAPI.validate({
+      await redemptionsAPI.validate({
         redemption_code: redemptionCode.toUpperCase(),
         store_id: user?.store_id,
       });
       
-      setValidatedRedemption(response.data);
+      // Success! Complete the flow
+      onComplete();
     } catch (err) {
       console.error('Validation error:', err);
-      const message = err.response?.data?.detail || 'Kode tidak valid atau sudah digunakan';
-      setError(message);
+      setError(err.response?.data?.detail || 'Kode tidak valid atau sudah digunakan');
     } finally {
       setIsValidating(false);
-    }
-  };
-
-  const handleConfirmRedeem = () => {
-    if (validatedRedemption) {
-      onRedeem(validatedRedemption);
     }
   };
 
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+        {/* Header */}
         <div className="p-8 border-b border-slate-100 text-center bg-gradient-to-r from-emerald-500 to-teal-500">
-          <h2 className="text-xl font-black text-white tracking-tight">Validasi Kode Penukaran</h2>
+          <h2 className="text-xl font-black text-white tracking-tight">
+            {step === 1 ? 'Pilih Reward' : 'Masukkan Kode'}
+          </h2>
           <p className="text-emerald-100 font-medium mt-1 text-sm">
-            Masukkan kode dari customer
+            {step === 1 
+              ? `${customer?.full_name} • ${customerPoints} Poin`
+              : `Kode dikirim ke WhatsApp ${customer?.full_name}`
+            }
           </p>
         </div>
 
-        <div className="p-8 space-y-6">
-          {/* Code Input */}
-          <div>
-            <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
-              Kode Penukaran
-            </label>
-            <input
-              type="text"
-              value={redemptionCode}
-              onChange={(e) => {
-                setRedemptionCode(e.target.value.toUpperCase());
-                setError('');
-                setValidatedRedemption(null);
-              }}
-              placeholder="Contoh: ABC123"
-              maxLength={6}
-              className="w-full px-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-2xl font-black text-center text-slate-800 tracking-[0.5em] focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300 placeholder:tracking-normal placeholder:text-base"
-            />
-          </div>
-
-          {/* Error Message */}
-          {error && (
-            <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
-              <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+        <div className="p-6 max-h-[60vh] overflow-y-auto">
+          {/* Step 1: Select Reward */}
+          {step === 1 && (
+            <div className="space-y-3">
+              {availableRewards.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-slate-400 font-medium">Tidak ada reward yang tersedia</p>
+                  <p className="text-slate-300 text-sm mt-1">Poin: {customerPoints}</p>
+                </div>
+              ) : (
+                availableRewards.map((reward) => (
+                  <button
+                    key={reward.id}
+                    onClick={() => handleSelectReward(reward)}
+                    disabled={isSendingCode}
+                    className="w-full p-4 bg-slate-50 hover:bg-emerald-50 border-2 border-slate-100 hover:border-emerald-200 rounded-2xl text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-bold text-slate-800">{reward.name}</p>
+                        <p className="text-sm text-slate-500">{reward.description}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-black text-emerald-600">{reward.points_required}</p>
+                        <p className="text-xs text-slate-400 uppercase">Poin</p>
+                      </div>
+                    </div>
+                    {isSendingCode && selectedReward?.id === reward.id && (
+                      <div className="mt-2 text-center text-emerald-600 text-sm font-medium">
+                        Mengirim kode ke WhatsApp...
+                      </div>
+                    )}
+                  </button>
+                ))
+              )}
             </div>
           )}
 
-          {/* Validated Redemption Info */}
-          {validatedRedemption && (
-            <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-5 space-y-3">
-              <div className="text-center">
-                <p className="text-emerald-600 font-black text-xs uppercase tracking-widest">✅ Kode Valid</p>
+          {/* Step 2: Input Code */}
+          {step === 2 && (
+            <div className="space-y-6">
+              {/* Pending Redemption Info */}
+              <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center">
+                <p className="text-amber-600 font-bold text-sm">📱 Kode Telah Dikirim!</p>
+                <p className="text-amber-500 text-xs mt-1">
+                  Minta customer menunjukkan kode dari WhatsApp
+                </p>
               </div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 text-sm">Customer</span>
-                  <span className="font-bold text-slate-800">{validatedRedemption.customer_name}</span>
-                </div>
+
+              {/* Reward Info */}
+              <div className="bg-slate-50 rounded-2xl p-4 space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 text-sm">Reward</span>
-                  <span className="font-bold text-slate-800">{validatedRedemption.reward_name}</span>
+                  <span className="font-bold text-slate-800">{selectedReward?.name}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 text-sm">Poin Terpakai</span>
-                  <span className="font-bold text-emerald-600">{validatedRedemption.points_used} poin</span>
+                  <span className="font-bold text-emerald-600">{selectedReward?.points_required} poin</span>
                 </div>
               </div>
+
+              {/* Code Input */}
+              <div>
+                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                  Kode Penukaran
+                </label>
+                <input
+                  type="text"
+                  value={redemptionCode}
+                  onChange={(e) => {
+                    setRedemptionCode(e.target.value.toUpperCase());
+                    setError('');
+                  }}
+                  placeholder="Contoh: ABC123"
+                  maxLength={6}
+                  className="w-full px-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-2xl font-black text-center text-slate-800 tracking-[0.5em] focus:bg-white focus:border-emerald-500 outline-none transition-all placeholder:text-slate-300 placeholder:tracking-normal placeholder:text-base"
+                  autoFocus
+                />
+              </div>
+
+              {/* Error Message */}
+              {error && (
+                <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
+                  <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+                </div>
+              )}
+
+              {/* Validate Button */}
+              <button
+                onClick={handleValidateCode}
+                disabled={isValidating || !redemptionCode.trim()}
+                className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all disabled:bg-slate-300 shadow-lg shadow-emerald-200"
+              >
+                {isValidating ? 'Memvalidasi...' : '✓ Validasi & Selesaikan'}
+              </button>
             </div>
           )}
 
-          {/* Validate Button */}
-          {!validatedRedemption && (
-            <button
-              onClick={handleValidateCode}
-              disabled={isValidating || !redemptionCode.trim()}
-              className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 active:scale-95 transition-all disabled:bg-slate-300"
-            >
-              {isValidating ? 'Memvalidasi...' : 'Validasi Kode'}
-            </button>
-          )}
-
-          {/* Confirm Button */}
-          {validatedRedemption && (
-            <button
-              onClick={handleConfirmRedeem}
-              className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-lg shadow-emerald-200"
-            >
-              ✓ Konfirmasi & Selesaikan
-            </button>
+          {/* Error for Step 1 */}
+          {step === 1 && error && (
+            <div className="mt-4 bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
+              <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+            </div>
           )}
         </div>
 
-        <div className="p-8 pt-0">
+        {/* Footer */}
+        <div className="p-6 pt-0">
           <button
             onClick={onClose}
             className="w-full py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"

@@ -502,30 +502,14 @@ async def handle_twilio_webhook(request: Request):
             message_body = message_body.strip()
             logger.info(f"Received text message from {clean_phone}: {message_body}")
             
-            # Check if it's a number reply for reward redemption
+            # Check if it's a number reply (user might try to redeem via WhatsApp)
+            # Inform them that redemption is now via cashier only
             if message_body.isdigit():
-                reward_number = int(message_body)
-                # Check if customer has a pending rewards session
-                rewards_session = await db.get_temp_rewards_session(clean_phone)
-                if rewards_session:
-                    # Find the reward by number
-                    selected_reward = next((r for r in rewards_session if r.get("number") == reward_number), None)
-                    if selected_reward:
-                        logger.info(f"Processing reward selection #{reward_number} for {clean_phone}")
-                        await handle_redeem_reward(
-                            clean_phone, 
-                            selected_reward["reward_id"], 
-                            selected_reward["store_id"]
-                        )
-                        # Clear the session after use
-                        await db.clear_temp_rewards_session(clean_phone)
-                        return {"status": "processed", "action": "redeem_from_number"}
-                    else:
-                        await whatsapp_service.send_text_message(
-                            to=clean_phone,
-                            message=f"Nomor {reward_number} tidak valid. Silakan pilih nomor reward yang tersedia."
-                        )
-                        return {"status": "processed", "action": "invalid_reward_number"}
+                await whatsapp_service.send_text_message(
+                    to=clean_phone,
+                    message="Untuk menukarkan reward, silakan datang ke toko dan minta kasir untuk membantu penukaran Anda. 🏪"
+                )
+                return {"status": "processed", "action": "redeem_info_sent"}
 
         logger.info("No actionable payload found in webhook request.")
         return {"status": "received", "message": "No action required"}
@@ -566,7 +550,12 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             return
         
         # Build points summary for all merchants
-        lines = [f"*Ringkasan Poin Anda*\n\nHalo {customer_name},\n\nBerikut poin loyalitas Anda di semua merchant:\n"]
+        lines = []
+        lines.append("💳 *CEK POIN MEMBER*")
+        lines.append("━━━━━━━━━━━━━━━━━━")
+        lines.append(f"\nHalo *{customer_name}* 👋")
+        lines.append("\nBerikut ringkasan poin Anda:")
+        lines.append("")
         
         total_all_points = 0
         for idx, m in enumerate(memberships, 1):
@@ -576,19 +565,33 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             points = m.get("total_points", 0)
             tier = db.calculate_tier(points)
             
-            # Tier emoji
-            tier_icon = {
-                'BRONZE': '[Bronze]',
-                'SILVER': '[Silver]',
-                'GOLD': '[Gold]',
-                'PLATINUM': '[Platinum]'
-            }.get(tier, '[Bronze]')
+            # Tier emoji and medal
+            tier_info = {
+                'BRONZE': ('🥉', 'Bronze'),
+                'SILVER': ('🥈', 'Silver'),
+                'GOLD': ('🥇', 'Gold'),
+                'PLATINUM': ('💎', 'Platinum')
+            }.get(tier, ('🥉', 'Bronze'))
             
-            lines.append(f"{idx}. *{store_name}*\n   {tier_icon} {points} poin\n")
+            tier_emoji, tier_name = tier_info
+            
+            lines.append(f"┌─────────────────┐")
+            lines.append(f"│ 🏪 *{store_name}*")
+            lines.append(f"│")
+            lines.append(f"│ 💰 *{points:,}* poin")
+            lines.append(f"│ {tier_emoji} Level: {tier_name}")
+            lines.append(f"└─────────────────┘")
+            lines.append("")
             total_all_points += points
         
-        lines.append(f"\n---\n*Total Keseluruhan: {total_all_points} poin*")
-        lines.append("\n_Powered by GiftuPoint_")
+        lines.append("━━━━━━━━━━━━━━━━━━")
+        lines.append(f"🎯 *TOTAL: {total_all_points:,} POIN*")
+        lines.append("━━━━━━━━━━━━━━━━━━")
+        lines.append("")
+        lines.append("💡 _Tukarkan poin Anda dengan_")
+        lines.append("_reward menarik di toko!_")
+        lines.append("")
+        lines.append("_Powered by GiftuPoint_ ✨")
         
         message = "\n".join(lines)
         
@@ -681,9 +684,8 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         else:
             lines.append(f"\n━━━━━━━━━━━━━━━━")
             lines.append(f"✅ {total_rewards} reward bisa ditukar")
-            lines.append(f"\n📱 *Cara Tukar via WhatsApp:*")
-            lines.append(f"Balas dengan nomor reward (contoh: *1*)")
-            lines.append(f"untuk mendapat kode penukaran.")
+            lines.append(f"\n� *Cara Tukar:*")
+            lines.append(f"Datang ke toko dan minta kasir untuk menukarkan reward Anda.")
             
             # Store redeemable rewards in a session-like manner
             # We'll use the message body to detect number replies

@@ -393,6 +393,137 @@ async def create_redemption(
     return RedemptionResponse(**created_redemption)
 
 
+@router.post("/redemptions/pending", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
+async def create_pending_redemption(
+    redemption_data: RedemptionCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Create a pending redemption and send WhatsApp notification with code.
+    Used when cashier selects a reward for customer - customer receives code via WhatsApp
+    and must show it to cashier for validation.
+    """
+
+    # Verify customer exists and is active
+    customer = await db.get("customers", redemption_data.customer_id)
+    if not customer:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Customer not found"
+        )
+
+    if not customer.get("is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Customer account is deactivated. Cannot redeem rewards."
+        )
+
+    # Verify reward exists and is active
+    reward = await db.get("rewards", redemption_data.reward_id)
+    if not reward:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Reward not found"
+        )
+
+    if not reward.get("is_active", False):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reward is not active"
+        )
+
+    # Check stock
+    if reward.get("stock") is not None and reward["stock"] <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reward is out of stock"
+        )
+
+    # Verify store access
+    store = await db.get("stores", redemption_data.store_id)
+    if not store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store not found"
+        )
+
+    # Check access
+    if current_user["role"] == "owner":
+        if store["owner_id"] != current_user["user_id"]:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+    else:
+        user = await db.get("users", current_user["user_id"])
+        if not user or user.get("store_id") != redemption_data.store_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied"
+            )
+
+    # Check if customer has enough points
+    points_required = reward["points_required"]
+    
+    memberships = customer.get("memberships", [])
+    membership = next((m for m in memberships if m.get("store_id") == redemption_data.store_id), None)
+    
+    if membership:
+        available_points = membership.get("total_points", 0)
+    else:
+        available_points = customer.get("total_points", 0)
+    
+    if available_points < points_required:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Poin tidak cukup. Dibutuhkan: {points_required}, Tersedia: {available_points}"
+        )
+
+    # Create pending redemption
+    pending_redemption = await db.create_pending_redemption(
+        customer_id=redemption_data.customer_id,
+        reward_id=redemption_data.reward_id,
+        store_id=redemption_data.store_id
+    )
+
+    if not pending_redemption:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Gagal membuat penukaran"
+        )
+
+    # Get remaining points after deduction
+    updated_customer = await db.get("customers", redemption_data.customer_id)
+    updated_memberships = updated_customer.get("memberships", [])
+    updated_membership = next((m for m in updated_memberships if m.get("store_id") == redemption_data.store_id), None)
+    
+    if updated_membership:
+        remaining_points = updated_membership.get("total_points", 0)
+    else:
+        remaining_points = updated_customer.get("total_points", 0)
+
+    # Generate QR code
+    pending_redemption["qr_code_data_url"] = generate_qr_code_base64(
+        pending_redemption["redemption_code"]
+    )
+
+    # Send WhatsApp notification with redemption code
+    try:
+        await whatsapp_service.send_redemption_notification(
+            customer_whatsapp=customer["whatsapp_number"],
+            customer_name=customer["full_name"],
+            store_name=store["name"],
+            reward_name=reward["name"],
+            points_used=points_required,
+            remaining_points=remaining_points,
+            redemption_code=pending_redemption["redemption_code"]
+        )
+    except Exception as e:
+        print(f"Failed to send redemption notification: {str(e)}")
+
+    return RedemptionResponse(**pending_redemption)
+
+
 @router.get("/redemptions", response_model=List[RedemptionResponse])
 async def get_redemptions(
     store_id: Optional[str] = Query(None),

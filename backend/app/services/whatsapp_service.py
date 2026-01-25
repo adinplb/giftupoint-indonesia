@@ -323,20 +323,28 @@ class WhatsAppService:
             to_number = self._format_whatsapp_number(customer_phone)
             formatted_amount = self._format_currency(transaction_amount)
             
-            message_body = f"""*Terima Kasih!*
+            message_body = f"""🎉 *TRANSAKSI BERHASIL!*
+━━━━━━━━━━━━━━━━━━
 
-Halo {customer_name},
+Halo *{customer_name}* 👋
 
-Terima kasih telah bertransaksi di *{store_name}*!
+Terima kasih sudah berbelanja di *{store_name}*!
 
-Kartu member Anda sudah aktif
-Total Belanja: Rp {formatted_amount}
-Poin Tambahan: +{points_earned} poin
-Total Poin Kamu: {total_points} poin
+┌─────────────────┐
+│ 🧾 *DETAIL TRANSAKSI*
+│
+│ 💵 Belanja: Rp {formatted_amount}
+│ ⭐ Poin Dapat: *+{points_earned}*
+└─────────────────┘
 
-Kumpulkan poin dan tukarkan dengan hadiah menarik!
+━━━━━━━━━━━━━━━━━━
+💰 *TOTAL POIN: {total_points}*
+━━━━━━━━━━━━━━━━━━
 
-_Powered by GiftuPoint_"""
+🎁 _Tukarkan poin dengan reward_
+_menarik di toko kami!_
+
+_Powered by GiftuPoint_ ✨"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
