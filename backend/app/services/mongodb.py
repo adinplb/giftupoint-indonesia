@@ -670,21 +670,25 @@ class MongoDB:
         
         if not rules:
             # Default: 1 point per 10,000 Rupiah, then apply tier multiplier
-            base_points = int(transaction_amount / 10000)
+            # Floor the division first, THEN apply tier multiplier
+            base_points = int(transaction_amount // 10000)
             points = int(base_points * tier_mult)
             return (points, None)
         
         # Use the highest priority rule
         rule = rules[0]
         multiplier = rule.get('multiplier', 1)
-        base_points = rule.get('base_points', 0)
+        bonus_points = rule.get('base_points', 0)
         points_per_amount = rule.get('points_per_amount', 10000)  # Default: 1 point per 10k
         
-        # Calculate points: ((amount / points_per_amount) * tier_mult) * rule_multiplier + base_points
+        # Calculate points: floor(amount / points_per_amount) first, then apply multipliers
+        # This ensures 12000 / 10000 = 1 (not 1.2)
         if points_per_amount > 0:
-            points = int((transaction_amount / points_per_amount) * tier_mult * multiplier) + base_points
+            base_points = int(transaction_amount // points_per_amount)
+            points = int(base_points * tier_mult * multiplier) + bonus_points
         else:
-            points = int(transaction_amount * tier_mult * multiplier / 10000) + base_points
+            base_points = int(transaction_amount // 10000)
+            points = int(base_points * tier_mult * multiplier) + bonus_points
         
         return (max(0, points), rule.get('rule_id'))
     
