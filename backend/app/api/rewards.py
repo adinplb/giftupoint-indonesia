@@ -221,9 +221,14 @@ async def get_redemptions(
 
         # Add QR codes and enrich data
         for redemption in redemptions:
-            redemption["qr_code_data_url"] = generate_qr_code_base64(
-                redemption["redemption_code"]
-            )
+            # Only generate QR code if redemption_code exists
+            if redemption.get("redemption_code"):
+                redemption["qr_code_data_url"] = generate_qr_code_base64(
+                    redemption["redemption_code"]
+                )
+            else:
+                redemption["qr_code_data_url"] = None
+            
             # Get customer name if not present
             if not redemption.get("customer_name") and redemption.get("customer_id"):
                 customer = await db.get("customers", redemption["customer_id"])

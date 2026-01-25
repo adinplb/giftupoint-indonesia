@@ -373,7 +373,7 @@ class RedemptionResponse(BaseModel):
     points_used: int
     store_id: str
     status: RedemptionStatus
-    redemption_code: str  # Unique code for redemption (6-digit alphanumeric)
+    redemption_code: Optional[str] = None  # Unique code for redemption (6-digit alphanumeric)
     qr_code_data_url: Optional[str] = None  # Base64 encoded QR code image for easy display
     notes: Optional[str] = None
     created_at: datetime
