@@ -222,6 +222,14 @@ async def get_redemptions(
 
         # Add QR codes and enrich data
         for redemption in redemptions:
+            # Ensure required fields have fallback values
+            if not redemption.get("updated_at"):
+                redemption["updated_at"] = redemption.get("created_at")
+            if not redemption.get("customer_name"):
+                redemption["customer_name"] = "Unknown"
+            if not redemption.get("reward_name"):
+                redemption["reward_name"] = "Unknown Reward"
+            
             # Only generate QR code if redemption_code exists
             if redemption.get("redemption_code"):
                 redemption["qr_code_data_url"] = generate_qr_code_base64(

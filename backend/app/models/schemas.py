@@ -377,7 +377,7 @@ class RedemptionResponse(BaseModel):
     qr_code_data_url: Optional[str] = None  # Base64 encoded QR code image for easy display
     notes: Optional[str] = None
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None  # Made optional for backward compatibility
     approved_by: Optional[str] = None
     approved_at: Optional[datetime] = None
     redeemed_by: Optional[str] = None  # Cashier who scanned/validated the code
