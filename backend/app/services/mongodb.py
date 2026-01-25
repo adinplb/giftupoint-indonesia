@@ -5,7 +5,7 @@ Handles all database operations using Motor (async MongoDB driver)
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import MongoClient
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 import random
 import string
@@ -852,10 +852,82 @@ class MongoDB:
         return redemption_data
     
     async def get_redemptions_by_store(self, store_id: str, skip: int = 0, limit: int = 20) -> List[Dict]:
-        """Get redemptions for a store"""
+        """Get redemptions for a store, auto-expiring old pending ones"""
+        # First, expire any old pending redemptions for this store
+        await self.expire_pending_redemptions(store_id)
+        
         cursor = self.db.redemptions.find({'store_id': store_id}).skip(skip).limit(limit).sort('created_at', -1)
         redemptions = await cursor.to_list(length=limit)
         return [self._serialize_doc(r) for r in redemptions]
+    
+    async def expire_pending_redemptions(self, store_id: str = None) -> int:
+        """
+        Expire pending redemptions that are past their expires_at time.
+        Refunds points back to the customer.
+        
+        Args:
+            store_id: Optional - if provided, only expire for this store
+        
+        Returns:
+            Number of redemptions expired
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        now = datetime.utcnow()
+        
+        # Build query for expired pending redemptions
+        query = {
+            'status': 'pending',
+            'expires_at': {'$lt': now}
+        }
+        if store_id:
+            query['store_id'] = store_id
+        
+        # Find all expired pending redemptions
+        cursor = self.db.redemptions.find(query)
+        expired_redemptions = await cursor.to_list(length=None)
+        
+        expired_count = 0
+        for redemption in expired_redemptions:
+            redemption_id = redemption.get('redemption_id')
+            customer_id = redemption.get('customer_id')
+            rdm_store_id = redemption.get('store_id')
+            points_used = redemption.get('points_used', 0)
+            
+            try:
+                # Refund points to customer
+                customer = await self.get('customers', customer_id)
+                if customer:
+                    memberships = customer.get('memberships', [])
+                    membership = next((m for m in memberships if m.get('store_id') == rdm_store_id), None)
+                    
+                    if membership:
+                        await self.update_membership_points(customer_id, rdm_store_id, points_used)
+                    else:
+                        await self.update_customer_points(customer_id, points_used)
+                    
+                    logger.info(f"Refunded {points_used} points to customer {customer_id} for expired redemption {redemption_id}")
+                
+                # Mark as expired
+                await self.db.redemptions.update_one(
+                    {'redemption_id': redemption_id},
+                    {'$set': {
+                        'status': 'expired',
+                        'expired_at': now,
+                        'points_refunded': True,
+                        'updated_at': now
+                    }}
+                )
+                expired_count += 1
+                
+            except Exception as e:
+                logger.error(f"Error expiring redemption {redemption_id}: {str(e)}")
+        
+        if expired_count > 0:
+            logger.info(f"Expired {expired_count} pending redemptions")
+        
+        return expired_count
     
     async def update_redemption_status(self, redemption_id: str, status: str) -> bool:
         """Update redemption status"""
@@ -868,21 +940,30 @@ class MongoDB:
     async def validate_redemption_code(self, redemption_code: str, store_id: str) -> Optional[Dict]:
         """
         Validate a redemption code for a specific store.
-        Returns the redemption if valid and pending/approved, None otherwise.
+        Returns the redemption if valid and pending/approved and not expired, None otherwise.
         """
         import logging
         logger = logging.getLogger(__name__)
+        
+        # First, expire any old pending redemptions
+        await self.expire_pending_redemptions(store_id)
         
         # Normalize redemption code to uppercase for case-insensitive matching
         normalized_code = redemption_code.upper().strip()
         
         logger.info(f"Looking for redemption: code={normalized_code}, store_id={store_id}")
         
-        # Find redemption with matching code and store, with valid status
+        now = datetime.utcnow()
+        
+        # Find redemption with matching code and store, with valid status and not expired
         doc = await self.db.redemptions.find_one({
             'redemption_code': normalized_code,
             'store_id': store_id,
-            'status': {'$in': ['pending', 'approved']}  # Not completed or rejected
+            'status': {'$in': ['pending', 'approved']},  # Not completed, rejected, or expired
+            '$or': [
+                {'expires_at': {'$gte': now}},  # Not expired
+                {'expires_at': {'$exists': False}}  # Legacy redemptions without expires_at
+            ]
         })
         
         if doc:
@@ -944,7 +1025,10 @@ class MongoDB:
         if available_points < points_required:
             return None  # Insufficient points
         
-        # Create pending redemption
+        # Create pending redemption with 24-hour expiration
+        now = datetime.utcnow()
+        expires_at = now + timedelta(hours=24)
+        
         redemption_data = {
             'redemption_id': self._generate_id('rdm_'),
             'redemption_code': self._generate_redemption_code(),
@@ -955,8 +1039,9 @@ class MongoDB:
             'points_used': points_required,
             'store_id': store_id,
             'status': 'pending',
-            'created_at': datetime.utcnow(),
-            'updated_at': datetime.utcnow()
+            'expires_at': expires_at,
+            'created_at': now,
+            'updated_at': now
         }
         
         result = await self.db.redemptions.insert_one(redemption_data)
