@@ -1263,14 +1263,26 @@ class MongoDB:
         })
         
         if existing_invoice:
-            # Calculate can_pay dynamically based on current date
+            # Calculate billing period dates for legacy invoices
+            _, last_day = monthrange(year, month)
+            billing_period_start = existing_invoice.get('billing_period_start') or datetime(year, month, 1)
+            billing_period_end = existing_invoice.get('billing_period_end') or datetime(year, month, last_day, 23, 59, 59)
+            
+            # Calculate payment_available_date for legacy invoices
             payment_available_date = existing_invoice.get('payment_available_date')
             if not payment_available_date:
-                # For legacy invoices, calculate payment_available_date
                 if month == 12:
                     payment_available_date = datetime(year + 1, 1, 1)
                 else:
                     payment_available_date = datetime(year, month + 1, 1)
+            
+            # Calculate due_date for legacy invoices
+            due_date = existing_invoice.get('due_date')
+            if not due_date:
+                if month == 12:
+                    due_date = datetime(year + 1, 1, 10)
+                else:
+                    due_date = datetime(year, month + 1, 10)
             
             can_pay = datetime.utcnow() >= payment_available_date
             
@@ -1282,25 +1294,28 @@ class MongoDB:
             # Recalculate total with unique code based on latest fee amount
             total_with_unique_code = total_fee_amount + unique_code
             
-            # Update with latest data
+            # Update with latest data including legacy field fixes
+            update_data = {
+                'total_transactions': total_transactions,
+                'total_transaction_amount': total_transaction_amount,
+                'total_fee_amount': total_fee_amount,
+                'unique_code': unique_code,
+                'total_with_unique_code': total_with_unique_code,
+                'billing_period_start': billing_period_start,
+                'billing_period_end': billing_period_end,
+                'payment_available_date': payment_available_date,
+                'due_date': due_date,
+                'can_pay': can_pay,
+                'updated_at': datetime.utcnow()
+            }
+            
             await self.db.invoices.update_one(
                 {'invoice_id': existing_invoice['invoice_id']},
-                {'$set': {
-                    'total_transactions': total_transactions,
-                    'total_transaction_amount': total_transaction_amount,
-                    'total_fee_amount': total_fee_amount,
-                    'unique_code': unique_code,
-                    'total_with_unique_code': total_with_unique_code,
-                    'can_pay': can_pay,
-                    'updated_at': datetime.utcnow()
-                }}
+                {'$set': update_data}
             )
-            existing_invoice['total_transactions'] = total_transactions
-            existing_invoice['total_transaction_amount'] = total_transaction_amount
-            existing_invoice['total_fee_amount'] = total_fee_amount
-            existing_invoice['unique_code'] = unique_code
-            existing_invoice['total_with_unique_code'] = total_with_unique_code
-            existing_invoice['can_pay'] = can_pay
+            
+            # Update the existing_invoice dict with all the values
+            existing_invoice.update(update_data)
             return self._serialize_doc(existing_invoice, 'invoices')
         
         # Create new invoice
