@@ -34,7 +34,6 @@ export default function NotificationModal({ customer, onClose }) {
         const response = await rewardsAPI.getAll({ store_id: user?.store_id });
         setRewards(response.data || []);
       } catch (error) {
-        console.error('Failed to fetch rewards:', error);
         setRewards([]);
       } finally {
         setLoadingRewards(false);
@@ -62,7 +61,6 @@ export default function NotificationModal({ customer, onClose }) {
       toast.success(`Promo berhasil dikirim ke ${customer.name} via WhatsApp!`);
       onClose();
     } catch (error) {
-      console.error('Failed to send promo:', error);
       toast.error(error.response?.data?.detail || 'Gagal mengirim promo. Coba lagi nanti.');
     } finally {
       setSending(false);

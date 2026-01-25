@@ -81,7 +81,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
         const response = await rewardsAPI.getAll();
         setRewardsList(response.data || []);
       } catch (error) {
-        console.error('Error fetching rewards:', error);
         setRewardsList([]);
       } finally {
         setIsLoadingRewards(false);
@@ -217,7 +216,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
       ));
       toast.success(isActive ? 'Reward diaktifkan' : 'Reward dinonaktifkan');
     } catch (error) {
-      console.error('Failed to toggle reward:', error);
       toast.error(error.response?.data?.detail || 'Gagal mengubah status reward');
     }
   };

@@ -49,7 +49,7 @@ export default function BillingView() {
       setBillingData(invoiceRes.data);
       setTransactions(transactionsRes.data);
     } catch (error) {
-      console.error('Error fetching billing data:', error);
+      // Silent fail
     } finally {
       setLoading(false);
     }
@@ -88,13 +88,12 @@ export default function BillingView() {
           fetchBillingData();
           alert('Payment proof uploaded successfully!');
         } catch (error) {
-          console.error('Error uploading payment proof:', error);
           alert('Failed to upload payment proof');
         }
       };
       reader.readAsDataURL(paymentProof);
     } catch (error) {
-      console.error('Error:', error);
+      // Silent fail
     } finally {
       setUploadingProof(false);
     }

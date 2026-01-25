@@ -14,9 +14,7 @@ export default function ScannerView({ onScanResult, onBack }) {
             videoRef.current.srcObject = stream;
           }
         } catch (err) {
-          console.error("Error accessing camera: ", err);
-          // Note: Toast not available here, alert is acceptable for critical camera errors
-          console.warn("Tidak bisa mengakses kamera. Pastikan Anda telah memberikan izin.");
+          // Camera access denied
           onBack();
         }
       }

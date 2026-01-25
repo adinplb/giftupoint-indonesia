@@ -73,7 +73,6 @@ export default function CashierDashboard() {
           setPointRules(transformedRules);
         }
       } catch (error) {
-        console.error('Error loading point rules:', error);
         setPointRules([]);
       }
     };
@@ -89,7 +88,7 @@ export default function CashierDashboard() {
           setStoreData(response.data);
         }
       } catch (error) {
-        console.error('Error loading store data:', error);
+        // Silent fail for store data
       }
     };
     fetchStoreData();
@@ -127,7 +126,7 @@ export default function CashierDashboard() {
           setCustomers(transformedCustomers);
         }
       } catch (error) {
-        console.error('Error fetching customers:', error);
+        // Silent fail for customers fetch
       }
     };
     fetchCustomers();
@@ -152,8 +151,6 @@ export default function CashierDashboard() {
           setRewards(transformedRewards);
         }
       } catch (error) {
-        console.error('Error fetching rewards:', error);
-        // Fallback to empty array
         setRewards([]);
       }
     };
@@ -184,7 +181,7 @@ export default function CashierDashboard() {
         setCustomers(transformedCustomers);
       }
     } catch (error) {
-      console.error('Error refreshing customers:', error);
+      // Silent fail for refresh
     }
   };
 
@@ -209,7 +206,6 @@ export default function CashierDashboard() {
       await refreshCustomers();
       setView('registered');
     } catch (error) {
-      console.error('Error adding customer:', error);
       const message = error.response?.data?.detail || 'Gagal menambahkan pelanggan';
       toast.error(message);
     }
@@ -261,7 +257,6 @@ export default function CashierDashboard() {
       // Refresh customers to get latest data from server
       await refreshCustomers();
     } catch (error) {
-      console.error('❌ Failed to create transaction:', error);
       const message = error.response?.data?.detail || 'Gagal menyimpan transaksi';
       toast.error(message);
     }
@@ -277,7 +272,7 @@ export default function CashierDashboard() {
       // Refresh customers to get latest data from server
       await refreshCustomers();
     } catch (error) {
-      console.error('❌ Failed to refresh after redemption:', error);
+      // Silent fail for refresh
     }
   };
 
@@ -417,7 +412,6 @@ export default function CashierDashboard() {
               setCustomerToDeactivate(null);
               toast.success(`Keanggotaan ${customerToDeactivate?.name} berhasil dinonaktifkan`);
             } catch (error) {
-              console.error('Failed to deactivate customer:', error);
               toast.error(error.response?.data?.detail || 'Gagal menonaktifkan keanggotaan');
             }
           }}
@@ -456,7 +450,6 @@ export default function CashierDashboard() {
               setCustomerToEdit(null);
               toast.success('Data customer berhasil diupdate!');
             } catch (error) {
-              console.error('Failed to update customer:', error);
               toast.error(error.response?.data?.detail || 'Gagal update data customer');
             }
           }}
@@ -601,7 +594,6 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
       setPendingRedemption(response.data);
       setStep(2); // Move to code input step
     } catch (err) {
-      console.error('Error creating pending redemption:', err);
       setError(err.response?.data?.detail || 'Gagal mengirim kode. Silakan coba lagi.');
       setSelectedReward(null);
     } finally {
@@ -634,7 +626,6 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
       }
     } catch (err) {
       // Only 5xx errors reach here
-      console.error('Validation error:', err);
       setError('Terjadi kesalahan server. Silakan coba lagi.');
     } finally {
       setIsValidating(false);

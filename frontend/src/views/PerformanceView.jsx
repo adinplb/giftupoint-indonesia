@@ -28,10 +28,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
         setLoadingRedemptions(true);
         // Don't pass store_id - let backend filter by owner's stores automatically
         const response = await redemptionsAPI.getAll({ limit: 100 });
-        console.log('Redemptions response:', response.data);
         setRedemptions(response.data || []);
       } catch (error) {
-        console.error('Error fetching redemptions:', error);
         setRedemptions([]);
       } finally {
         setLoadingRedemptions(false);

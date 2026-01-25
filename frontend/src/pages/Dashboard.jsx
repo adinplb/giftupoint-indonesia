@@ -147,7 +147,6 @@ export default function Dashboard() {
       toast.success('Kode akses baru berhasil dibuat!');
       setShowConfirmModal(false);
     } catch (error) {
-      console.error('Refresh access code error:', error);
       toast.error('Gagal membuat kode baru. Silakan coba lagi.');
     } finally {
       setIsRegenerating(false);
