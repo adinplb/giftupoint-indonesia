@@ -279,8 +279,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-teal-400/20 blur-2xl"></div>
         <div className="relative flex justify-between items-center">
           <div>
-            <h2 className="text-2xl font-black tracking-tight">Reward & Loyalty</h2>
-            <p className="text-emerald-100 mt-1">Kelola katalog hadiah dan program loyalitas</p>
+            <h2 className="text-2xl font-black tracking-tight">Reward & Promo</h2>
+            <p className="text-emerald-100 mt-1">Kelola promo dan reward untuk pelanggan setia</p>
           </div>
           <Gift className="w-12 h-12 text-white/30" />
         </div>
@@ -293,7 +293,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">Reward Aktif</p>
+              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">Aktif</p>
               <p className="text-4xl font-black mt-1">{activeRewardsCount}</p>
               <p className="text-emerald-100 text-xs mt-2 font-medium">Dapat ditukar pelanggan</p>
             </div>
@@ -308,7 +308,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">Reward Expired</p>
+              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">Berakhir</p>
               <p className="text-4xl font-black mt-1">{expiredRewardsCount}</p>
               <p className="text-slate-300 text-xs mt-2 font-medium">Sudah tidak berlaku</p>
             </div>
@@ -327,10 +327,10 @@ export default function RewardsView({ ownerId, stores = [] }) {
               {editingRewardId ? <Pencil className="w-5 h-5" /> : <Gift className="w-5 h-5" />}
               <div>
                 <h3 className="font-bold">
-                  {editingRewardId ? 'Edit Reward' : 'Tambah Reward Baru'}
+                  {editingRewardId ? 'Edit' : 'Tambah Baru'}
                 </h3>
                 <p className="text-xs opacity-80">
-                  {editingRewardId ? 'Perbarui detail reward' : 'Buat hadiah untuk pelanggan setia'}
+                  {editingRewardId ? 'Perbarui detail reward' : 'Buat reward untuk pelanggan setia'}
                 </p>
               </div>
             </div>
@@ -351,7 +351,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
             {/* Reward Name */}
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
-                Nama Reward <span className="text-red-500">*</span>
+                Nama <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -451,7 +451,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
             >
               {createMutation.isPending || updateMutation.isPending 
                 ? 'Menyimpan...' 
-                : editingRewardId ? 'Simpan Perubahan' : 'Tambah Reward'}
+                : editingRewardId ? 'Simpan' : 'Tambahkan'}
             </button>
           </div>
         </form>
@@ -463,8 +463,8 @@ export default function RewardsView({ ownerId, stores = [] }) {
           <div className="flex items-center gap-3">
             <TrendingUp className="w-5 h-5" />
             <div>
-              <h3 className="font-bold">Reward Performance</h3>
-              <p className="text-xs text-slate-400">Daftar semua reward dan statistik penukaran</p>
+              <h3 className="font-bold">Daftar</h3>
+              <p className="text-xs text-slate-400">Semua reward & promo dan statistik penukaran</p>
             </div>
           </div>
         </div>
@@ -483,7 +483,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
                 <thead>
                   <tr>
                     <th className="text-left">
-                      Nama Reward
+                      Nama
                     </th>
                     <th className="text-center">
                       Poin Diperlukan
