@@ -377,9 +377,10 @@ class RedemptionResponse(BaseModel):
     redemption_code: Optional[str] = None  # Unique code for redemption (6-digit alphanumeric)
     qr_code_data_url: Optional[str] = None  # Base64 encoded QR code image for easy display
     notes: Optional[str] = None
+    points_deducted: Optional[bool] = False  # Whether points have been deducted (only on completion)
     expires_at: Optional[datetime] = None  # When redemption expires if not claimed
     expired_at: Optional[datetime] = None  # When redemption was marked as expired
-    points_refunded: Optional[bool] = None  # Whether points were refunded on expiration
+    points_refunded: Optional[bool] = None  # Whether points were refunded on expiration (legacy)
     created_at: datetime
     updated_at: Optional[datetime] = None  # Made optional for backward compatibility
     approved_by: Optional[str] = None

@@ -863,7 +863,7 @@ class MongoDB:
     async def expire_pending_redemptions(self, store_id: str = None) -> int:
         """
         Expire pending redemptions that are past their expires_at time.
-        Refunds points back to the customer.
+        No refund needed since points are only deducted on completion.
         
         Args:
             store_id: Optional - if provided, only expire for this store
@@ -884,51 +884,23 @@ class MongoDB:
         if store_id:
             query['store_id'] = store_id
         
-        # Find all expired pending redemptions
-        cursor = self.db.redemptions.find(query)
-        expired_redemptions = await cursor.to_list(length=None)
+        # Mark all expired pending redemptions as expired
+        # No refund needed since points weren't deducted yet
+        result = await self.db.redemptions.update_many(
+            query,
+            {'$set': {
+                'status': 'expired',
+                'expired_at': now,
+                'updated_at': now
+            }}
+        )
         
-        expired_count = 0
-        for redemption in expired_redemptions:
-            redemption_id = redemption.get('redemption_id')
-            customer_id = redemption.get('customer_id')
-            rdm_store_id = redemption.get('store_id')
-            points_used = redemption.get('points_used', 0)
-            
-            try:
-                # Refund points to customer
-                customer = await self.get('customers', customer_id)
-                if customer:
-                    memberships = customer.get('memberships', [])
-                    membership = next((m for m in memberships if m.get('store_id') == rdm_store_id), None)
-                    
-                    if membership:
-                        await self.update_membership_points(customer_id, rdm_store_id, points_used)
-                    else:
-                        await self.update_customer_points(customer_id, points_used)
-                    
-                    logger.info(f"Refunded {points_used} points to customer {customer_id} for expired redemption {redemption_id}")
-                
-                # Mark as expired
-                await self.db.redemptions.update_one(
-                    {'redemption_id': redemption_id},
-                    {'$set': {
-                        'status': 'expired',
-                        'expired_at': now,
-                        'points_refunded': True,
-                        'updated_at': now
-                    }}
-                )
-                expired_count += 1
-                
-            except Exception as e:
-                logger.error(f"Error expiring redemption {redemption_id}: {str(e)}")
-        
+        expired_count = result.modified_count
         if expired_count > 0:
-            logger.info(f"Expired {expired_count} pending redemptions")
+            logger.info(f"Expired {expired_count} pending redemptions (no refund needed - points not deducted)")
         
         return expired_count
-    
+
     async def update_redemption_status(self, redemption_id: str, status: str) -> bool:
         """Update redemption status"""
         result = await self.db.redemptions.update_one(
@@ -982,12 +954,61 @@ class MongoDB:
         return None
     
     async def complete_redemption(self, redemption_id: str, cashier_id: str) -> bool:
-        """Mark a redemption as completed by cashier"""
+        """
+        Mark a redemption as completed by cashier and deduct points.
+        Points are only deducted here, not when redemption is created.
+        """
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        # Get the redemption first
+        redemption = await self.db.redemptions.find_one({'redemption_id': redemption_id})
+        if not redemption:
+            logger.error(f"Redemption not found: {redemption_id}")
+            return False
+        
+        # Check if already completed
+        if redemption.get('status') == 'completed':
+            logger.warning(f"Redemption already completed: {redemption_id}")
+            return True  # Already done
+        
+        customer_id = redemption.get('customer_id')
+        store_id = redemption.get('store_id')
+        points_used = redemption.get('points_used', 0)
+        points_already_deducted = redemption.get('points_deducted', False)
+        
+        # Deduct points if not already deducted
+        if not points_already_deducted and points_used > 0:
+            customer = await self.get('customers', customer_id)
+            if customer:
+                memberships = customer.get('memberships', [])
+                membership = next((m for m in memberships if m.get('store_id') == store_id), None)
+                
+                # Check if customer still has enough points
+                if membership:
+                    available_points = membership.get('total_points', 0)
+                else:
+                    available_points = customer.get('total_points', 0)
+                
+                if available_points < points_used:
+                    logger.error(f"Insufficient points for customer {customer_id}: has {available_points}, needs {points_used}")
+                    return False
+                
+                # Deduct points
+                if membership:
+                    await self.update_membership_points(customer_id, store_id, -points_used)
+                else:
+                    await self.update_customer_points(customer_id, -points_used)
+                
+                logger.info(f"Deducted {points_used} points from customer {customer_id} for redemption {redemption_id}")
+        
+        # Mark as completed
         result = await self.db.redemptions.update_one(
             {'redemption_id': redemption_id},
             {
                 '$set': {
                     'status': 'completed',
+                    'points_deducted': True,
                     'redeemed_by': cashier_id,
                     'redeemed_at': datetime.utcnow(),
                     'updated_at': datetime.utcnow()
@@ -995,11 +1016,12 @@ class MongoDB:
             }
         )
         return result.modified_count > 0
-    
+
     async def create_pending_redemption(self, customer_id: str, reward_id: str, store_id: str) -> Optional[Dict]:
         """
         Create a pending redemption (customer-initiated via WhatsApp).
-        Points are deducted immediately but redemption must be validated by cashier.
+        Points are NOT deducted yet - only deducted when cashier validates/completes the redemption.
+        If redemption expires (24 hours), no points are affected.
         """
         # Get customer and check points
         customer = await self.get("customers", customer_id)
@@ -1026,6 +1048,7 @@ class MongoDB:
             return None  # Insufficient points
         
         # Create pending redemption with 24-hour expiration
+        # Points will be deducted when cashier completes the redemption
         now = datetime.utcnow()
         expires_at = now + timedelta(hours=24)
         
@@ -1039,6 +1062,7 @@ class MongoDB:
             'points_used': points_required,
             'store_id': store_id,
             'status': 'pending',
+            'points_deducted': False,  # Points not yet deducted
             'expires_at': expires_at,
             'created_at': now,
             'updated_at': now
@@ -1048,14 +1072,7 @@ class MongoDB:
         redemption_data['_id'] = str(result.inserted_id)
         redemption_data['id'] = redemption_data['redemption_id']
         
-        # Deduct points immediately
-        if membership:
-            await self.update_membership_points(customer_id, store_id, -points_required)
-        else:
-            await self.update_customer_points(customer_id, -points_required)
-        
-        return redemption_data
-    
+        # NOTE: Points are NOT deducted here - only on completion
     # ==================== POINT RULES ====================
     
     async def create_point_rule(self, rule_data: Dict) -> Dict:
