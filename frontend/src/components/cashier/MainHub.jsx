@@ -28,18 +28,22 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   useEffect(() => {
     const amount = Number(transactionAmount) || 0;
 
-    // Base points: 1 point per 10K
-    let basePoints = Math.floor(amount / 10000);
+    // Base points: 1 point per 10K (floor first, like backend)
+    const basePoints = Math.floor(amount / 10000);
 
-    // Apply point rules multiplier automatically from owner's settings
-    let totalMultiplier = 1.0;
+    // New customers are BRONZE tier (1.0x multiplier)
+    const tierMult = 1.0;
+
+    // Get rule multiplier (highest active rule)
+    let ruleMult = 1.0;
     pointRules.forEach(rule => {
       if (rule.multiplier) {
-        totalMultiplier = Math.max(totalMultiplier, Number(rule.multiplier));
+        ruleMult = Math.max(ruleMult, Number(rule.multiplier));
       }
     });
 
-    let totalPoints = Math.floor(basePoints * totalMultiplier);
+    // Apply all multipliers together, then floor once (matches backend)
+    let totalPoints = Math.floor(basePoints * tierMult * ruleMult);
 
     // Add bonus for new registration if applicable
     const regRule = pointRules.find(r =>

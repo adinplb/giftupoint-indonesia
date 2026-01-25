@@ -478,28 +478,27 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const calculatePreviewPoints = (amount) => {
     if (!amount || isNaN(amount)) return 0;
     
-    // Base points: 1 point per 10K
-    let points = Math.floor(amount / 10000);
+    // Base points: 1 point per 10K (floor first, like backend)
+    const basePoints = Math.floor(amount / 10000);
 
-    // Apply tier multiplier (handle both uppercase and lowercase tier values)
-    // Tier thresholds: Bronze (0-119), Silver (120-719), Gold (720-999), Platinum (1000+)
+    // Get tier multiplier
     const tierMultipliers = { BRONZE: 1.0, SILVER: 1.2, GOLD: 1.5, PLATINUM: 2.0 };
     const customerTier = (customer?.tier || 'BRONZE').toUpperCase();
     const tierMult = tierMultipliers[customerTier] || 1.0;
-    points = Math.floor(points * tierMult);
 
-    // Apply point rules multiplier automatically (with safe checks)
-    let totalMultiplier = 1.0;
+    // Get rule multiplier (highest active rule)
+    let ruleMult = 1.0;
     if (Array.isArray(rules) && rules.length > 0) {
       rules.forEach(rule => {
         const mult = Number(rule?.multiplier);
-        if (!isNaN(mult) && mult > totalMultiplier) {
-          totalMultiplier = mult;
+        if (!isNaN(mult) && mult > ruleMult) {
+          ruleMult = mult;
         }
       });
     }
 
-    return Math.floor(points * totalMultiplier) || 0;
+    // Apply all multipliers together, then floor once (matches backend)
+    return Math.floor(basePoints * tierMult * ruleMult) || 0;
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
