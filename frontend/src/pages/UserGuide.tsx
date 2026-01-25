@@ -215,10 +215,12 @@ export default function UserGuide() {
               <Step number={4} title="Verifikasi Email (Wajib)" screenshot="/img/guide/register-4.png">
                 Cek inbox email Anda dan klik link verifikasi untuk mengaktifkan akun sepenuhnya. 
                 <strong className="text-red-600">Email harus diverifikasi sebelum dapat login.</strong>
-              </Step>
-              
-              <Step number={5} title="Login ke Dashboard" screenshot="/img/guide/register-5.png">
-                Setelah verifikasi email berhasil, Anda dapat login menggunakan email dan password yang telah didaftarkan.
+                <div className="mt-4 flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/register-5.png" alt="Email Verified" className="w-full h-auto" />
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-slate-600">Setelah verifikasi berhasil, Anda dapat login menggunakan email dan password yang telah didaftarkan.</p>
               </Step>
               
               <InfoBox type="success">
@@ -227,24 +229,25 @@ export default function UserGuide() {
             </Accordion>
 
             <Accordion title="Cara Login" icon={LogIn}>
-              <Step number={1} title="Buka Halaman Login" screenshot="/img/guide/login-owner.png">
-                Klik tombol <strong>"Masuk"</strong> di halaman utama atau akses <strong>/login</strong>
-              </Step>
+              <p className="text-slate-600 mb-6">
+                Login sebagai pemilik bisnis untuk mengakses dashboard.
+              </p>
               
-              <Step number={2} title="Pilih Kategori Pemilik Bisnis">
-                Pastikan tab <strong>"Pemilik Bisnis"</strong> aktif (bukan Kasir).
-              </Step>
+              <div className="mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
+                    <img src="/img/guide/login-owner.png" alt="Owner Login" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
-              <Step number={3} title="Masukkan Kredensial">
-                <ul className="list-disc list-inside mt-2 space-y-1">
-                  <li><strong>Email</strong> - Email yang didaftarkan</li>
-                  <li><strong>Password</strong> - Password akun Anda</li>
-                </ul>
-              </Step>
-              
-              <Step number={4} title="Klik Masuk">
-                Tekan tombol <strong>"Masuk"</strong> dan Anda akan diarahkan ke dashboard.
-              </Step>
+              <h4 className="font-black text-slate-900 mb-3">Langkah-langkah:</h4>
+              <ul className="list-disc list-inside space-y-2 text-slate-600">
+                <li>Akses halaman login di <strong>/login</strong> atau klik tombol <strong>"Masuk"</strong></li>
+                <li>Pastikan tab <strong>"Pemilik Bisnis"</strong> aktif (bukan Kasir)</li>
+                <li>Masukkan <strong>Email</strong> dan <strong>Password</strong> yang terdaftar</li>
+                <li>Klik tombol <strong>"Masuk"</strong> untuk ke dashboard</li>
+              </ul>
               
               <InfoBox type="info">
                 <strong>Login Kasir:</strong> Kasir menggunakan tab "Kasir" dengan <strong>Kode Akses</strong> dari pemilik bisnis, bukan email.
@@ -252,23 +255,23 @@ export default function UserGuide() {
             </Accordion>
 
             <Accordion title="Lupa Password" icon={Key}>
-              <Step number={1} title="Klik Lupa Password">
+              <Step number={1} title="Klik Lupa Password" screenshot="/img/guide/owner-reset-password-1.png">
                 Di halaman login, klik link <strong>"Lupa Password?"</strong>
               </Step>
               
-              <Step number={2} title="Masukkan Email">
+              <Step number={2} title="Masukkan Email" screenshot="/img/guide/owner-reset-password-2.png">
                 Masukkan email yang terdaftar di akun Anda.
               </Step>
               
-              <Step number={3} title="Cek Email">
+              <Step number={3} title="Cek Email" screenshot="/img/guide/owner-reset-password-3.png">
                 Buka inbox email Anda dan cari email dari GiftuPoint dengan subjek <strong>"Reset Password"</strong>.
               </Step>
               
-              <Step number={4} title="Klik Link Reset">
+              <Step number={4} title="Klik Link Reset" screenshot="/img/guide/owner-reset-password-4.png">
                 Klik link di dalam email untuk membuat password baru.
               </Step>
               
-              <Step number={5} title="Buat Password Baru">
+              <Step number={5} title="Buat Password Baru" screenshot="/img/guide/owner-reset-password-5.png">
                 Masukkan password baru (minimal 6 karakter) dan konfirmasi.
               </Step>
               
@@ -284,6 +287,19 @@ export default function UserGuide() {
               <p className="text-slate-600 mb-6">
                 Menu Performance menampilkan ringkasan performa bisnis Anda secara keseluruhan.
               </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg">
+                    <img src="/img/guide/owner-performance-1.png" alt="Performance Overview" className="w-full h-auto" />
+                  </div>
+                </div>
+                <div className="flex justify-center">
+                  <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg">
+                    <img src="/img/guide/owner-performance-2.png" alt="Performance Details" className="w-full h-auto" />
+                  </div>
+                </div>
+              </div>
               
               <h4 className="font-black text-slate-900 mb-3">Statistik yang Ditampilkan:</h4>
               <ul className="space-y-3 mb-6">
