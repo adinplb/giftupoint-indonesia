@@ -373,6 +373,134 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
           )}
         </div>
       </div>
+
+      {/* Redemption History */}
+      <div className="table-brutalist-wrapper">
+        <div className="section-brutalist-header">
+          <div className="flex items-center gap-2">
+            <History className="w-5 h-5 text-brand-purple" />
+            <h3 className="text-lg font-black">Riwayat Penukaran Reward</h3>
+          </div>
+          <p className="text-xs font-semibold text-brand-teal mt-0.5">Semua penukaran reward pelanggan</p>
+        </div>
+
+        <div className="overflow-x-auto">
+          {loadingRedemptions ? (
+            <div className="p-12 text-center">
+              <div className="inline-block w-8 h-8 border-2 border-purple-200 border-t-purple-600 rounded-full animate-spin"></div>
+              <p className="text-slate-500 text-sm mt-3">Memuat riwayat penukaran...</p>
+            </div>
+          ) : redemptions.length > 0 ? (
+            <>
+              {/* Mobile View */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {paginatedRedemptions.map((redemption) => (
+                  <div key={redemption.id} className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        <p className="font-bold text-slate-800">{redemption.customer_name || 'Pelanggan'}</p>
+                        <p className="text-sm text-slate-500">{redemption.reward_name || 'Reward'}</p>
+                      </div>
+                      {getStatusBadge(redemption.status)}
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-brand-purple font-bold">-{redemption.points_used?.toLocaleString() || 0} Poin</span>
+                      <span className="text-slate-400 text-xs">
+                        {redemption.created_at
+                          ? new Date(redemption.created_at).toLocaleDateString('id-ID', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '-'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <table className="w-full table-brutalist hidden md:table">
+                <thead>
+                  <tr>
+                    <th className="text-left">Tanggal</th>
+                    <th className="text-left">Pelanggan</th>
+                    <th className="text-left">Reward</th>
+                    <th className="text-left">Poin</th>
+                    <th className="text-left">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedRedemptions.map((redemption) => (
+                    <tr key={redemption.id}>
+                      <td className="text-slate-500 font-semibold text-sm">
+                        {redemption.created_at
+                          ? new Date(redemption.created_at).toLocaleDateString('id-ID', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })
+                          : '-'}
+                      </td>
+                      <td>
+                        <p className="font-bold text-slate-800 text-sm">
+                          {redemption.customer_name || 'Pelanggan'}
+                        </p>
+                      </td>
+                      <td>
+                        <p className="font-medium text-slate-600 text-sm">
+                          {redemption.reward_name || 'Reward'}
+                        </p>
+                      </td>
+                      <td>
+                        <span className="badge-modern bg-purple-100 text-purple-700">
+                          -{redemption.points_used?.toLocaleString() || 0} pts
+                        </span>
+                      </td>
+                      <td>
+                        {getStatusBadge(redemption.status)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* Pagination */}
+              {redemptionTotalPages > 1 && (
+                <div className="p-4 border-t border-slate-100 flex justify-between items-center bg-slate-50/50">
+                  <button
+                    onClick={() => setRedemptionPage(p => Math.max(1, p - 1))}
+                    disabled={redemptionPage === 1}
+                    className="p-2.5 rounded-xl hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs font-bold text-slate-500">
+                    Page {redemptionPage} of {redemptionTotalPages}
+                  </span>
+                  <button
+                    onClick={() => setRedemptionPage(p => Math.min(redemptionTotalPages, p + 1))}
+                    disabled={redemptionPage === redemptionTotalPages}
+                    className="p-2.5 rounded-xl hover:bg-white hover:shadow-sm disabled:opacity-50 transition-all"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="p-12 text-center">
+              <div className="w-16 h-16 bg-gradient-to-br from-purple-50 to-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-inner">
+                <Gift className="w-8 h-8 text-purple-300" />
+              </div>
+              <p className="text-slate-600 font-bold">Belum ada penukaran reward</p>
+              <p className="text-sm text-slate-400 mt-2">
+                Penukaran reward pelanggan akan muncul di sini
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
