@@ -394,7 +394,7 @@ async def suspend_merchant(
         "suspended_by": current_user["user_id"]
     })
     
-    # Suspend all stores
+    # Suspend all stores and their cashiers
     for store in stores:
         store_id = store.get("id") or store.get("store_id")
         if store_id:
@@ -403,13 +403,19 @@ async def suspend_merchant(
                 "suspended_at": datetime.utcnow()
             })
             
-            # Suspend all cashiers for this store
-            cashiers = await db.query("users", {"store_id": store_id, "role": "cashier"})
+            # Suspend all cashiers for this store using direct MongoDB query
+            cashiers = await db.query("users", {
+                "store_id": store_id, 
+                "role": "cashier",
+                "is_active": True
+            })
             for cashier in cashiers:
-                await db.update("users", cashier["id"], {
-                    "is_suspended": True,
-                    "suspended_at": datetime.utcnow()
-                })
+                cashier_id = cashier.get("user_id") or cashier.get("id")
+                if cashier_id:
+                    await db.update("users", cashier_id, {
+                        "is_suspended": True,
+                        "suspended_at": datetime.utcnow()
+                    })
     
     logger.info(f"Admin {current_user['user_id']} suspended merchant {owner_id}")
     
@@ -453,7 +459,7 @@ async def unsuspend_merchant(
         "suspended_by": None
     })
     
-    # Unsuspend all stores
+    # Unsuspend all stores and their cashiers
     for store in stores:
         store_id = store.get("id") or store.get("store_id")
         if store_id:
@@ -463,12 +469,17 @@ async def unsuspend_merchant(
             })
             
             # Unsuspend all cashiers for this store
-            cashiers = await db.query("users", {"store_id": store_id, "role": "cashier"})
+            cashiers = await db.query("users", {
+                "store_id": store_id, 
+                "role": "cashier"
+            })
             for cashier in cashiers:
-                await db.update("users", cashier["id"], {
-                    "is_suspended": False,
-                    "suspended_at": None
-                })
+                cashier_id = cashier.get("user_id") or cashier.get("id")
+                if cashier_id:
+                    await db.update("users", cashier_id, {
+                        "is_suspended": False,
+                        "suspended_at": None
+                    })
     
     logger.info(f"Admin {current_user['user_id']} unsuspended merchant {owner_id}")
     
@@ -529,32 +540,42 @@ async def delete_merchant(
         # Delete all cashiers for this store
         cashiers = await db.query("users", {"store_id": store_id, "role": "cashier"})
         for cashier in cashiers:
-            await db.delete("users", cashier["id"])
-            deleted_counts["cashiers"] += 1
+            cashier_id = cashier.get("user_id") or cashier.get("id")
+            if cashier_id:
+                await db.delete("users", cashier_id)
+                deleted_counts["cashiers"] += 1
         
         # Delete all transactions for this store
         transactions = await db.query("transactions", {"store_id": store_id})
         for tx in transactions:
-            await db.delete("transactions", tx["id"])
-            deleted_counts["transactions"] += 1
+            tx_id = tx.get("transaction_id") or tx.get("id")
+            if tx_id:
+                await db.delete("transactions", tx_id)
+                deleted_counts["transactions"] += 1
         
         # Delete all rewards for this store
         rewards = await db.query("rewards", {"store_id": store_id})
         for reward in rewards:
-            await db.delete("rewards", reward["id"])
-            deleted_counts["rewards"] += 1
+            reward_id = reward.get("reward_id") or reward.get("id")
+            if reward_id:
+                await db.delete("rewards", reward_id)
+                deleted_counts["rewards"] += 1
         
         # Also delete rewards linked to owner_id
         owner_rewards = await db.query("rewards", {"owner_id": owner_id})
         for reward in owner_rewards:
-            await db.delete("rewards", reward["id"])
-            deleted_counts["rewards"] += 1
+            reward_id = reward.get("reward_id") or reward.get("id")
+            if reward_id:
+                await db.delete("rewards", reward_id)
+                deleted_counts["rewards"] += 1
         
         # Delete all redemptions for this store
         redemptions = await db.query("redemptions", {"store_id": store_id})
         for redemption in redemptions:
-            await db.delete("redemptions", redemption["id"])
-            deleted_counts["redemptions"] += 1
+            redemption_id = redemption.get("redemption_id") or redemption.get("id")
+            if redemption_id:
+                await db.delete("redemptions", redemption_id)
+                deleted_counts["redemptions"] += 1
         
         # Remove memberships from customers (don't delete customer if they have other memberships)
         customers = await db.get_customers_by_store(store_id)
@@ -563,12 +584,16 @@ async def delete_merchant(
             # Filter out this store's membership
             new_memberships = [m for m in memberships if m.get("store_id") != store_id]
             
+            customer_id = customer.get("customer_id") or customer.get("id")
+            if not customer_id:
+                continue
+                
             if new_memberships:
                 # Customer has other memberships, just update
-                await db.update("customers", customer["id"], {"memberships": new_memberships})
+                await db.update("customers", customer_id, {"memberships": new_memberships})
             else:
                 # No more memberships, delete customer
-                await db.delete("customers", customer["id"])
+                await db.delete("customers", customer_id)
                 deleted_counts["customers"] += 1
         
         # Delete the store
@@ -578,13 +603,17 @@ async def delete_merchant(
     # Delete all invoices for this owner
     invoices = await db.query("invoices", {"owner_id": owner_id})
     for invoice in invoices:
-        await db.delete("invoices", invoice["id"])
-        deleted_counts["invoices"] += 1
+        invoice_id = invoice.get("invoice_id") or invoice.get("id")
+        if invoice_id:
+            await db.delete("invoices", invoice_id)
+            deleted_counts["invoices"] += 1
     
     # Delete point rules for this owner
     point_rules = await db.query("point_rules", {"owner_id": owner_id})
     for rule in point_rules:
-        await db.delete("point_rules", rule["id"])
+        rule_id = rule.get("rule_id") or rule.get("id")
+        if rule_id:
+            await db.delete("point_rules", rule_id)
     
     # Delete the owner account
     await db.delete("users", owner_id)

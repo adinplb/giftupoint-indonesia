@@ -223,29 +223,34 @@ class MongoDB:
         result = await self.db[collection].delete_one({id_field: doc_id})
         return result.deleted_count > 0
     
-    async def query(self, collection: str, filters: List = None, order_by: str = None, limit: int = 100) -> List[Dict]:
-        """Generic query with filters"""
+    async def query(self, collection: str, filters = None, order_by: str = None, limit: int = 100) -> List[Dict]:
+        """Generic query with filters. Accepts dict or list of tuples."""
         query = {}
         
-        # Convert Firestore-style filters to MongoDB
+        # Handle filters - can be dict or list of tuples
         if filters:
-            for f in filters:
-                if isinstance(f, tuple) and len(f) == 3:
-                    field, op, value = f
-                    if op == "==":
-                        query[field] = value
-                    elif op == "!=":
-                        query[field] = {"$ne": value}
-                    elif op == ">":
-                        query[field] = {"$gt": value}
-                    elif op == ">=":
-                        query[field] = {"$gte": value}
-                    elif op == "<":
-                        query[field] = {"$lt": value}
-                    elif op == "<=":
-                        query[field] = {"$lte": value}
-                    elif op == "in":
-                        query[field] = {"$in": value}
+            # If filters is a dict, use it directly as MongoDB query
+            if isinstance(filters, dict):
+                query = filters
+            # If filters is a list, convert Firestore-style filters to MongoDB
+            elif isinstance(filters, list):
+                for f in filters:
+                    if isinstance(f, tuple) and len(f) == 3:
+                        field, op, value = f
+                        if op == "==":
+                            query[field] = value
+                        elif op == "!=":
+                            query[field] = {"$ne": value}
+                        elif op == ">":
+                            query[field] = {"$gt": value}
+                        elif op == ">=":
+                            query[field] = {"$gte": value}
+                        elif op == "<":
+                            query[field] = {"$lt": value}
+                        elif op == "<=":
+                            query[field] = {"$lte": value}
+                        elif op == "in":
+                            query[field] = {"$in": value}
         
         cursor = self.db[collection].find(query)
         
