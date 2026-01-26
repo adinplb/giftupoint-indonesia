@@ -720,10 +720,10 @@ async def handle_twilio_webhook(request: Request):
                     return {"status": "processed", "action": "redeem_reward"}
             
             elif list_id.startswith("POINTS:"):
-                # User selected a store from points list-picker - show rewards for that store
+                # User selected a store from points list-picker - show points at that store
                 store_id = list_id.replace("POINTS:", "")
                 logger.info(f"Processing POINTS selection for store_id: {store_id}")
-                await handle_check_rewards(clean_phone, store_id)
+                await handle_show_store_points(clean_phone, store_id)
                 return {"status": "processed", "action": "points_store_selection"}
             
             elif list_id.startswith("REWARDS:"):
@@ -896,6 +896,90 @@ async def _send_cek_poin_text_fallback(
     )
     
     logger.info(f"Sent text fallback points summary to {phone_number}")
+
+
+async def handle_show_store_points(phone_number: str, store_id: str):
+    """
+    Handle POINTS:{store_id} callback - Show points at specific store
+    
+    When user selects a store from the Cek Poin list-picker,
+    this function sends a simple points summary for that specific store.
+    """
+    try:
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        if not customer:
+            logger.warning(f"Customer not found for phone: {phone_number}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+            )
+            return
+        
+        customer_name = customer.get("full_name", "Pelanggan")
+        
+        # Get store info
+        store = await db.get("stores", store_id)
+        if not store:
+            logger.warning(f"Store not found: {store_id}")
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
+            )
+            return
+        
+        store_name = store.get("name", "Unknown Store")
+        
+        # Get customer's points at this store from memberships
+        customer_points = 0
+        tier = "BRONZE"
+        memberships = customer.get("memberships", [])
+        for m in memberships:
+            if m.get("store_id") == store_id:
+                customer_points = m.get("total_points", 0)
+                tier = db.calculate_tier(customer_points)
+                break
+        
+        # Tier emoji
+        tier_info = {
+            'BRONZE': ('🥉', 'Bronze'),
+            'SILVER': ('🥈', 'Silver'),
+            'GOLD': ('🥇', 'Gold'),
+            'PLATINUM': ('💎', 'Platinum')
+        }.get(tier, ('🥉', 'Bronze'))
+        
+        tier_emoji, tier_name = tier_info
+        
+        # Send points summary
+        message = f"""💳 *CEK POIN MEMBER*
+
+Halo *{customer_name}* 👋
+
+🏪 *{store_name}*
+
+━━━━━━━━━━━━━━━━━━
+💰 *POIN: {customer_points:,}*
+{tier_emoji} Level: {tier_name}
+━━━━━━━━━━━━━━━━━━
+
+💡 _Tukarkan poin Anda dengan_
+_reward menarik di toko!_
+
+_Powered by GiftuPoint_ ✨"""
+        
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message=message
+        )
+        
+        logger.info(f"Sent store points to {phone_number} for store {store_id}: {customer_points} points")
+        
+    except Exception as e:
+        logger.error(f"Error handling show_store_points: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+        )
 
 
 async def handle_lihat_reward_all_merchants(phone_number: str):

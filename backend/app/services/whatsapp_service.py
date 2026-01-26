@@ -872,20 +872,13 @@ _Powered by GiftuPoint_ ✨"""
             items = []
             for m in memberships_data[:10]:
                 store_name = m.get("store_name", "Unknown Store")
-                points = m.get("points", 0)
-                tier = m.get("tier", "Bronze")
-                tier_emoji = m.get("tier_emoji", "🥉")
                 store_id = m.get("store_id", "")
                 
-                # Item display text (max 24 chars)
+                # Item display text (max 24 chars) - merchant name only
                 item_text = store_name[:24] if len(store_name) > 24 else store_name
-                
-                # Description (max 72 chars)
-                description = f"{tier_emoji} {tier} • {points:,} poin"
                 
                 items.append({
                     "item": item_text,
-                    "description": description,
                     "id": f"POINTS:{store_id}"  # ID for callback handling
                 })
             
@@ -897,7 +890,7 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"💳 *CEK POIN MEMBER*\n\nHalo *{customer_name}* 👋\n\n🎯 Total: *{total_points:,}* poin\n\nPilih toko untuk lihat reward:",
+                        "body": f"💳 *CEK POIN MEMBER*\n\nHalo *{customer_name}* 👋\n\n🎯 Total: *{total_points:,}* poin\n\nPilih toko:",
                         "button": "Pilih Toko",
                         "items": items
                     },
@@ -1000,25 +993,13 @@ _Powered by GiftuPoint_ ✨"""
             items = []
             for m in memberships_data[:10]:
                 store_name = m.get("store_name", "Unknown Store")
-                points = m.get("points", 0)
-                tier = m.get("tier", "Bronze")
-                tier_emoji = m.get("tier_emoji", "🥉")
                 store_id = m.get("store_id", "")
-                has_rewards = m.get("has_rewards", False)
-                reward_count = m.get("reward_count", 0)
                 
-                # Item display text (max 24 chars)
+                # Item display text (max 24 chars) - merchant name only
                 item_text = store_name[:24] if len(store_name) > 24 else store_name
-                
-                # Description (max 72 chars)
-                if has_rewards:
-                    description = f"{tier_emoji} {points:,} poin • {reward_count} reward"
-                else:
-                    description = f"{tier_emoji} {points:,} poin • Belum ada reward"
                 
                 items.append({
                     "item": item_text,
-                    "description": description,
                     "id": f"REWARDS:{store_id}"  # ID for callback handling
                 })
             
@@ -1030,7 +1011,7 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"🎁 *LIHAT REWARD*\n\nHalo *{customer_name}* 👋\n\n{stores_with_rewards} toko punya reward untukmu!\n\nPilih toko untuk lihat reward:",
+                        "body": f"🎁 *LIHAT REWARD*\n\nHalo *{customer_name}* 👋\n\n{stores_with_rewards} toko punya reward untukmu!\n\nPilih toko:",
                         "button": "Pilih Toko",
                         "items": items
                     },
