@@ -139,6 +139,12 @@ export default function Customers() {
       return;
     }
 
+    // Validate phone number length for new customers
+    if (!selectedCustomer && phoneNumber.length < 9) {
+      toast.warning(`Nomor WhatsApp terlalu pendek (minimal 9 digit, sekarang ${phoneNumber.length} digit)`);
+      return;
+    }
+
     // For owners without store_id, require store selection
     if (!user?.store_id && !selectedStoreId) {
       toast.warning('Mohon pilih toko terlebih dahulu');
@@ -265,7 +271,7 @@ export default function Customers() {
                   </div>
                 )}
 
-                <div>
+                  <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Nomor WhatsApp *
                   </label>
@@ -283,13 +289,20 @@ export default function Customers() {
                         setPhoneNumber(value);
                       }}
                       placeholder="81234567890"
+                      minLength={9}
                       maxLength={12}
-                      className="flex-1 px-3 py-2.5 border border-gray-300 rounded-r-xl focus:ring-2 focus:ring-primary-500 text-base"
+                      className={`flex-1 px-3 py-2.5 border rounded-r-xl focus:ring-2 focus:ring-primary-500 text-base ${
+                        phoneNumber && phoneNumber.length < 9 ? 'border-red-300' : 'border-gray-300'
+                      }`}
                       required
                       disabled={!!selectedCustomer}
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Masukkan 9-12 digit setelah +62 (contoh: 81234567890)</p>
+                  <p className={`text-xs mt-1 ${phoneNumber && phoneNumber.length < 9 ? 'text-red-500' : 'text-gray-500'}`}>
+                    {phoneNumber && phoneNumber.length < 9 
+                      ? `Nomor terlalu pendek (minimal 9 digit, sekarang ${phoneNumber.length} digit)` 
+                      : 'Masukkan 9-12 digit setelah +62 (contoh: 81234567890)'}
+                  </p>
                 </div>
 
                 <div>

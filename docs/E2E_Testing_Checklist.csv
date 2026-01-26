@@ -1,0 +1,234 @@
+Module,Feature,Test Case,Steps,Expected Result,Status,Notes
+Authentication,Owner Registration,Register new owner account,"1. Go to /get-started
+2. Fill business name, owner name, WhatsApp, email, password
+3. Click Submit",Account created successfully with access code displayed,Not Tested,
+Authentication,Owner Registration,Validation - empty fields,"1. Go to /get-started
+2. Leave required fields empty
+3. Click Submit",Error message shown for required fields,Not Tested,
+Authentication,Owner Registration,Validation - invalid email format,"1. Go to /get-started
+2. Enter invalid email format
+3. Click Submit",Error message for invalid email,Not Tested,
+Authentication,Owner Registration,Validation - password minimum length,"1. Go to /get-started
+2. Enter password less than 6 characters
+3. Click Submit",Error message for password length,Not Tested,
+Authentication,Owner Registration,Validation - duplicate email,"1. Go to /get-started
+2. Enter already registered email
+3. Click Submit",Error message for duplicate email,Not Tested,
+Authentication,Email Verification,Verify email link,"1. Register new account
+2. Check email inbox
+3. Click verification link",Email verified successfully and can login,Not Tested,
+Authentication,Email Verification,Cannot login without verification,"1. Register new account
+2. Try to login without verifying email",Error message - email not verified,Not Tested,
+Authentication,Owner Login,Login with valid credentials,"1. Go to /login
+2. Select Owner tab
+3. Enter valid email and password
+4. Click Login",Redirected to owner dashboard,Not Tested,
+Authentication,Owner Login,Login with invalid credentials,"1. Go to /login
+2. Select Owner tab
+3. Enter wrong email or password
+4. Click Login",Error message - invalid credentials,Not Tested,
+Authentication,Cashier Login,Login with valid credentials,"1. Go to /login
+2. Select Cashier tab
+3. Enter email, password, and access code
+4. Click Login",Redirected to cashier dashboard,Not Tested,
+Authentication,Cashier Login,Login with invalid access code,"1. Go to /login
+2. Select Cashier tab
+3. Enter valid email/password but wrong access code
+4. Click Login",Error message - invalid access code,Not Tested,
+Authentication,Password Reset,Request password reset,"1. Go to /login
+2. Click Forgot Password
+3. Enter registered email
+4. Click Submit",Email sent with reset link,Not Tested,
+Authentication,Password Reset,Reset password via link,"1. Click reset link from email
+2. Enter new password
+3. Confirm password
+4. Click Submit",Password updated successfully,Not Tested,
+Authentication,Logout,Owner logout,"1. Login as owner
+2. Click logout button",Redirected to login page and session cleared,Not Tested,
+Authentication,Logout,Cashier logout,"1. Login as cashier
+2. Click logout button",Redirected to login page and session cleared,Not Tested,
+Owner Dashboard,Performance,View statistics,"1. Login as owner
+2. Go to Performance menu",Display Total Revenue, Total Customers, Transactions Today, Active Rewards,Not Tested,
+Owner Dashboard,Performance,View transaction chart,"1. Login as owner
+2. Go to Performance menu
+3. Select period (7/14/30 days)",Chart displays transaction data for selected period,Not Tested,
+Owner Dashboard,Performance,View recent transactions,"1. Login as owner
+2. Go to Performance menu
+3. Scroll to Recent Transactions",List of recent transactions with customer name, amount, points, date,Not Tested,
+Owner Dashboard,Performance,View redemption history,"1. Login as owner
+2. Go to Performance menu
+3. Scroll to Redemption History",List of redemptions with status (Completed/Pending/Rejected/Expired),Not Tested,
+Owner Dashboard,Customers,View customer list,"1. Login as owner
+2. Go to Customers menu",Display list of all registered customers with name, WhatsApp, points, tier,Not Tested,
+Owner Dashboard,Customers,Search customer,"1. Login as owner
+2. Go to Customers menu
+3. Type name or phone in search box",Filter customers matching search query,Not Tested,
+Owner Dashboard,Customers,Add new customer,"1. Login as owner
+2. Go to Customers menu
+3. Click Add Customer
+4. Fill customer details
+5. Click Save",New customer added to list,Not Tested,
+Owner Dashboard,Customers,Send promo to customer,"1. Login as owner
+2. Go to Customers menu
+3. Click Send Promo on a customer",WhatsApp message sent to customer,Not Tested,
+Owner Dashboard,Customers,View customer tiers,"1. Login as owner
+2. Go to Customers menu",Customers display correct tier (Bronze/Silver/Gold/Platinum) based on points,Not Tested,
+Owner Dashboard,Rewards,View rewards list,"1. Login as owner
+2. Go to Reward & Promo menu",Display list of all rewards with status,Not Tested,
+Owner Dashboard,Rewards,Add new reward,"1. Login as owner
+2. Go to Reward & Promo menu
+3. Click Add Reward
+4. Fill name, points required, dates
+5. Click Save",New reward created and appears in list,Not Tested,
+Owner Dashboard,Rewards,Edit reward,"1. Login as owner
+2. Go to Reward & Promo menu
+3. Click Edit on a reward
+4. Modify details
+5. Click Save",Reward updated successfully,Not Tested,
+Owner Dashboard,Rewards,Delete reward,"1. Login as owner
+2. Go to Reward & Promo menu
+3. Click Delete on a reward
+4. Confirm deletion",Reward removed from list,Not Tested,
+Owner Dashboard,Rewards,Toggle reward active/inactive,"1. Login as owner
+2. Go to Reward & Promo menu
+3. Click toggle on a reward",Reward status changes between Active and Inactive,Not Tested,
+Owner Dashboard,Rewards,Reward status display,"1. Login as owner
+2. Go to Reward & Promo menu",Rewards show correct status: Active, Scheduled, Expired, Inactive,Not Tested,
+Owner Dashboard,Billing,View billing summary,"1. Login as owner
+2. Go to Billing & Invoice menu",Display total transactions and service fee for selected month,Not Tested,
+Owner Dashboard,Billing,Change billing period,"1. Login as owner
+2. Go to Billing & Invoice menu
+3. Select different month/year",Billing data updates for selected period,Not Tested,
+Owner Dashboard,Billing,View transaction list,"1. Login as owner
+2. Go to Billing & Invoice menu",Display list of transactions with service fee details,Not Tested,
+Owner Dashboard,Billing,Upload payment proof,"1. Login as owner
+2. Go to Billing & Invoice menu
+3. Click Upload Proof
+4. Select file
+5. Submit",Payment proof uploaded and status updated,Not Tested,
+Owner Dashboard,Account,View profile,"1. Login as owner
+2. Go to Account menu",Display owner profile information,Not Tested,
+Owner Dashboard,Account,Update phone number,"1. Login as owner
+2. Go to Account menu
+3. Click Edit on phone number
+4. Enter new number
+5. Save",Phone number updated successfully,Not Tested,
+Owner Dashboard,Account,View access code,"1. Login as owner
+2. Go to Account menu",Display store access code (masked by default),Not Tested,
+Owner Dashboard,Account,Show/hide access code,"1. Login as owner
+2. Go to Account menu
+3. Click show/hide on access code",Access code visibility toggles,Not Tested,
+Owner Dashboard,Account,Copy access code,"1. Login as owner
+2. Go to Account menu
+3. Click copy on access code",Access code copied to clipboard,Not Tested,
+Owner Dashboard,Account,Regenerate access code,"1. Login as owner
+2. Go to Account menu
+3. Click Regenerate
+4. Confirm",New access code generated and displayed,Not Tested,
+Owner Dashboard,Account,Update store address,"1. Login as owner
+2. Go to Account menu
+3. Click Edit address
+4. Enter new address
+5. Save",Store address updated successfully,Not Tested,
+Cashier Dashboard,New Member,Register new customer,"1. Login as cashier
+2. Go to New Member menu
+3. Fill name, WhatsApp, transaction amount
+4. Click Submit",Customer registered with initial points calculated,Not Tested,
+Cashier Dashboard,New Member,Points calculation,"1. Login as cashier
+2. Go to New Member menu
+3. Enter transaction amount",Points preview shows correct calculation (Rp 10.000 = 1 point),Not Tested,
+Cashier Dashboard,New Member,Validation - duplicate WhatsApp,"1. Login as cashier
+2. Go to New Member menu
+3. Enter already registered WhatsApp
+4. Submit",Error message - customer already registered,Not Tested,
+Cashier Dashboard,Member List,View member list,"1. Login as cashier
+2. Go to Member List menu",Display all customers with name, WhatsApp, points, tier, last visit,Not Tested,
+Cashier Dashboard,Member List,Search member,"1. Login as cashier
+2. Go to Member List menu
+3. Type name or phone in search",Filter members matching search query,Not Tested,
+Cashier Dashboard,Member List,Add transaction to member,"1. Login as cashier
+2. Go to Member List menu
+3. Click on a member
+4. Enter transaction amount
+5. Submit",Transaction recorded and points added to member,Not Tested,
+Cashier Dashboard,Member List,Send promo to member,"1. Login as cashier
+2. Go to Member List menu
+3. Click Send Promo on a member",WhatsApp promo message sent to member,Not Tested,
+Cashier Dashboard,Rewards,View active rewards,"1. Login as cashier
+2. Go to Reward & Promo menu",Display list of active rewards with points required,Not Tested,
+Cashier Dashboard,Rewards,Process reward redemption,"1. Login as cashier
+2. Go to Reward & Promo menu
+3. Select customer
+4. Select reward
+5. Confirm redemption",Redemption processed and points deducted from customer,Not Tested,
+Cashier Dashboard,Rules,View point rules,"1. Login as cashier
+2. Go to Rules menu",Display base point rule and active promotions,Not Tested,
+Cashier Dashboard,Account,View cashier profile,"1. Login as cashier
+2. Go to Account menu",Display cashier profile information,Not Tested,
+Admin Dashboard,Dashboard,View admin summary,"1. Login as admin
+2. Go to Dashboard",Display total merchants, active merchants, total revenue, pending payments,Not Tested,
+Admin Dashboard,Merchants,View merchants list,"1. Login as admin
+2. Go to Merchants menu",Display all merchants with status and billing info,Not Tested,
+Admin Dashboard,Merchants,View merchant details,"1. Login as admin
+2. Go to Merchants menu
+3. Click on a merchant",Display merchant details including transactions and invoices,Not Tested,
+Admin Dashboard,Merchants,Verify payment,"1. Login as admin
+2. Go to Merchants menu
+3. Find merchant with pending payment
+4. Click Verify Payment
+5. Confirm",Payment marked as verified,Not Tested,
+Admin Dashboard,Merchants,Reject payment,"1. Login as admin
+2. Go to Merchants menu
+3. Find merchant with pending payment
+4. Click Reject Payment
+5. Enter reason
+6. Confirm",Payment rejected with reason,Not Tested,
+Admin Dashboard,Merchants,Download payment proof,"1. Login as admin
+2. Go to Merchants menu
+3. Find merchant with payment proof
+4. Click Download Proof",Payment proof file opens/downloads,Not Tested,
+Admin Dashboard,Merchants,Suspend merchant,"1. Login as admin
+2. Go to Merchants menu
+3. Click Suspend on a merchant
+4. Confirm",Merchant suspended and cannot access dashboard,Not Tested,
+Admin Dashboard,Merchants,Unsuspend merchant,"1. Login as admin
+2. Go to Merchants menu
+3. Find suspended merchant
+4. Click Unsuspend
+5. Confirm",Merchant unsuspended and can access dashboard,Not Tested,
+Admin Dashboard,Merchants,Delete merchant,"1. Login as admin
+2. Go to Merchants menu
+3. Click Delete on a merchant
+4. Type confirmation text
+5. Confirm",Merchant and all data permanently deleted,Not Tested,
+WhatsApp Integration,Welcome Notification,Send welcome message on registration,"1. Register new customer via cashier
+2. Check customer WhatsApp",Customer receives welcome message with initial points,Not Tested,
+WhatsApp Integration,Transaction Notification,Send transaction notification,"1. Add transaction to existing customer
+2. Check customer WhatsApp",Customer receives notification with points earned,Not Tested,
+WhatsApp Integration,Redemption Notification,Send redemption code,"1. Process reward redemption for customer
+2. Check customer WhatsApp",Customer receives redemption code,Not Tested,
+UI/UX,Responsive Design,Owner dashboard mobile view,"1. Login as owner on mobile device
+2. Navigate through all menus",All menus accessible via bottom navigation and display correctly,Not Tested,
+UI/UX,Responsive Design,Cashier dashboard mobile view,"1. Login as cashier on mobile device
+2. Navigate through all menus",All menus accessible via bottom navigation and display correctly,Not Tested,
+UI/UX,Responsive Design,Admin dashboard mobile view,"1. Login as admin on mobile device
+2. Navigate through all menus",All menus accessible via bottom navigation and display correctly,Not Tested,
+UI/UX,Responsive Design,Landing page mobile view,"1. Open landing page on mobile device",All sections display correctly and buttons work,Not Tested,
+UI/UX,Responsive Design,User guide mobile view,"1. Open /user-guide on mobile device
+2. Switch between Owner and Cashier tabs",All sections readable and images display correctly,Not Tested,
+Landing Pages,Landing Page,View landing page,"1. Go to /",Display hero section, features, pricing, CTA buttons,Not Tested,
+Landing Pages,Landing Page,Click Get Started,"1. Go to /
+2. Click Get Started button",Redirected to /get-started,Not Tested,
+Landing Pages,Landing Page,Click Login,"1. Go to /
+2. Click Login button",Redirected to /login,Not Tested,
+Landing Pages,User Guide,View owner guide,"1. Go to /user-guide
+2. Click Owner tab",Display owner guide content with screenshots,Not Tested,
+Landing Pages,User Guide,View cashier guide,"1. Go to /user-guide
+2. Click Cashier tab",Display cashier guide content with screenshots,Not Tested,
+Landing Pages,About Page,View about page,"1. Go to /about",Display about page content,Not Tested,
+Error Handling,API Errors,Handle network error,"1. Disconnect internet
+2. Try any action",Display appropriate error message,Not Tested,
+Error Handling,API Errors,Handle server error,"1. Simulate 500 error",Display appropriate error message,Not Tested,
+Error Handling,Session,Handle expired session,"1. Login
+2. Wait for session to expire
+3. Try any action",Redirected to login page with message,Not Tested,
