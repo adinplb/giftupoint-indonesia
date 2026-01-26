@@ -209,7 +209,20 @@ export default function CashierDashboard() {
       await refreshCustomers();
       setView('registered');
     } catch (error) {
-      const message = error.response?.data?.detail || 'Gagal menambahkan pelanggan';
+      // Handle Pydantic validation errors (array of objects) or simple string errors
+      let message = 'Gagal menambahkan pelanggan';
+      const detail = error.response?.data?.detail;
+      if (typeof detail === 'string') {
+        message = detail;
+      } else if (Array.isArray(detail) && detail.length > 0) {
+        // Pydantic validation error - extract message from first error
+        const firstError = detail[0];
+        if (firstError.msg) {
+          // Format: "field: message"
+          const field = firstError.loc?.slice(-1)[0] || 'Data';
+          message = `${field}: ${firstError.msg}`;
+        }
+      }
       toast.error(message);
     }
   };

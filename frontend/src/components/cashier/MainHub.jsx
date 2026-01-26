@@ -91,11 +91,18 @@ export default function MainHub({ onAddCustomer, pointRules }) {
                 setWhatsapp(val);
               }}
               required
+              minLength={9}
               maxLength={12}
-              className="w-full pl-14 px-4 py-3 border-4 border-slate-200 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium"
+              className={`w-full pl-14 px-4 py-3 border-4 rounded-2xl focus:border-slate-900 outline-none transition-all font-medium ${
+                whatsapp && whatsapp.length < 9 ? 'border-red-300' : 'border-slate-200'
+              }`}
             />
           </div>
-          <p className="text-xs text-slate-500 mt-1.5 font-bold">Contoh: 812xxxxxxxx (tanpa 0 di depan)</p>
+          <p className={`text-xs mt-1.5 font-bold ${whatsapp && whatsapp.length < 9 ? 'text-red-500' : 'text-slate-500'}`}>
+            {whatsapp && whatsapp.length < 9 
+              ? `Nomor terlalu pendek (minimal 9 digit, sekarang ${whatsapp.length} digit)` 
+              : 'Contoh: 812xxxxxxxx (tanpa 0 di depan, minimal 9 digit)'}
+          </p>
         </div>
 
         {/* Transaction Amount */}
@@ -125,7 +132,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={!name || !whatsapp || calculatedPoints === 0}
+          disabled={!name || !whatsapp || whatsapp.length < 9 || calculatedPoints === 0}
           className="w-full bg-slate-900 text-white font-black py-5 rounded-2xl text-lg flex items-center justify-center gap-3 border-4 border-slate-900 shadow-[6px_6px_0_#5EEAD4] hover:shadow-[4px_4px_0_#5EEAD4] hover:translate-x-[2px] hover:translate-y-[2px] transition-all uppercase tracking-wider disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none disabled:border-slate-200"
         >
           <FileText className="w-5 h-5" />

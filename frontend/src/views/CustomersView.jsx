@@ -76,12 +76,34 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
 
       onClose();
     },
+    onError: (error) => {
+      // Handle Pydantic validation errors (array of objects) or simple string errors
+      let message = 'Gagal menambahkan pelanggan';
+      const detail = error.response?.data?.detail;
+      if (typeof detail === 'string') {
+        message = detail;
+      } else if (Array.isArray(detail) && detail.length > 0) {
+        // Pydantic validation error - extract message from first error
+        const firstError = detail[0];
+        if (firstError.msg) {
+          const field = firstError.loc?.slice(-1)[0] || 'Data';
+          message = `${field}: ${firstError.msg}`;
+        }
+      }
+      toast.error(message);
+    },
   });
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.whatsapp.trim()) {
       toast.warning('Nama dan Nomor WhatsApp harus diisi.');
+      return;
+    }
+    
+    // Validate phone number length (9-12 digits)
+    if (formData.whatsapp.length < 9) {
+      toast.warning(`Nomor WhatsApp terlalu pendek (minimal 9 digit, sekarang ${formData.whatsapp.length} digit)`);
       return;
     }
     
@@ -154,12 +176,19 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
                   const value = e.target.value.replace(/\D/g, '').substring(0, 12);
                   setFormData({ ...formData, whatsapp: value });
                 }}
+                minLength={9}
                 maxLength={12}
                 required
-                className="flex-1 px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-r-2xl text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none"
+                className={`flex-1 px-4 py-3 bg-slate-50 border-2 rounded-r-2xl text-sm focus:ring-2 focus:ring-brand-purple focus:border-brand-purple outline-none ${
+                  formData.whatsapp && formData.whatsapp.length < 9 ? 'border-red-300' : 'border-slate-200'
+                }`}
               />
             </div>
-            <p className="text-xs text-slate-400 mt-1">Masukkan 9-12 digit setelah +62</p>
+            <p className={`text-xs mt-1 ${formData.whatsapp && formData.whatsapp.length < 9 ? 'text-red-500' : 'text-slate-400'}`}>
+              {formData.whatsapp && formData.whatsapp.length < 9 
+                ? `Nomor terlalu pendek (minimal 9 digit, sekarang ${formData.whatsapp.length} digit)` 
+                : 'Masukkan 9-12 digit setelah +62'}
+            </p>
           </div>
 
           <div>
