@@ -1078,6 +1078,138 @@ _Powered by GiftuPoint_ ✨"""
             logger.error(f"Unexpected error sending points list-picker: {str(e)}")
             return False
 
+    async def send_rewards_merchant_list_picker(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        memberships_data: List[Dict]
+    ) -> bool:
+        """
+        Send an interactive list-picker for selecting a merchant to view rewards.
+        
+        This creates a dynamic list-picker content template via the Content API
+        and sends it to the customer. Each merchant appears as a selectable item.
+        When selected, the callback ID (REWARDS:{store_id}) triggers reward display.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            memberships_data: List of dicts with store_id, store_name, points, tier info, has_rewards
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            import requests
+            from datetime import datetime
+            import uuid
+            
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Count stores with rewards
+            stores_with_rewards = sum(1 for m in memberships_data if m.get("has_rewards", False))
+            
+            # Build list items (max 10 items for list-picker)
+            items = []
+            for m in memberships_data[:10]:
+                store_name = m.get("store_name", "Unknown Store")
+                points = m.get("points", 0)
+                tier = m.get("tier", "Bronze")
+                tier_emoji = m.get("tier_emoji", "🥉")
+                store_id = m.get("store_id", "")
+                has_rewards = m.get("has_rewards", False)
+                reward_count = m.get("reward_count", 0)
+                
+                # Item display text (max 24 chars)
+                item_text = store_name[:24] if len(store_name) > 24 else store_name
+                
+                # Description (max 72 chars)
+                if has_rewards:
+                    description = f"{tier_emoji} {points:,} poin • {reward_count} reward"
+                else:
+                    description = f"{tier_emoji} {points:,} poin • Belum ada reward"
+                
+                items.append({
+                    "item": item_text,
+                    "description": description,
+                    "id": f"REWARDS:{store_id}"  # ID for callback handling
+                })
+            
+            # Create dynamic content template via Content API
+            unique_name = f"rewards_list_{uuid.uuid4().hex[:8]}"
+            
+            content_payload = {
+                "friendly_name": unique_name,
+                "language": "id",
+                "types": {
+                    "twilio/list-picker": {
+                        "body": f"🎁 *LIHAT REWARD*\n\nHalo *{customer_name}* 👋\n\n{stores_with_rewards} toko punya reward untukmu!\n\nPilih toko untuk lihat reward:",
+                        "button": "Pilih Toko",
+                        "items": items
+                    },
+                    "twilio/text": {
+                        "body": f"🎁 LIHAT REWARD\n\nHalo {customer_name} 👋\n\n{stores_with_rewards} toko punya reward untukmu!"
+                    }
+                }
+            }
+            
+            # Create the content template
+            content_url = "https://content.twilio.com/v1/Content"
+            auth = (self.account_sid, self.auth_token)
+            
+            create_response = requests.post(
+                content_url,
+                json=content_payload,
+                auth=auth
+            )
+            
+            if create_response.status_code not in [200, 201]:
+                logger.error(f"Failed to create content template: {create_response.status_code} - {create_response.text}")
+                return False
+            
+            content_data = create_response.json()
+            content_sid = content_data.get("sid")
+            
+            if not content_sid:
+                logger.error("No content SID returned from Content API")
+                return False
+            
+            logger.info(f"Created dynamic rewards list-picker template: {content_sid}")
+            
+            # Send the message using the content template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=content_sid
+            )
+            
+            logger.info(f"Rewards merchant list-picker sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "rewards_merchant_list_picker")
+            
+            # Clean up: Delete the temporary template after sending
+            try:
+                delete_url = f"{content_url}/{content_sid}"
+                requests.delete(delete_url, auth=auth)
+                logger.info(f"Cleaned up temporary template: {content_sid}")
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
+            
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send rewards merchant list-picker: {e.msg}")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending rewards merchant list-picker: {str(e)}")
+            return False
+
     # =========================================================================
     # BROADCAST MESSAGES (for marketing campaigns)
     # =========================================================================

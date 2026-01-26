@@ -719,6 +719,13 @@ async def handle_twilio_webhook(request: Request):
                 logger.info(f"Processing POINTS selection for store_id: {store_id}")
                 await handle_check_rewards(clean_phone, store_id)
                 return {"status": "processed", "action": "points_store_selection"}
+            
+            elif list_id.startswith("REWARDS:"):
+                # User selected a store from rewards merchant list-picker
+                store_id = list_id.replace("REWARDS:", "")
+                logger.info(f"Processing REWARDS selection for store_id: {store_id}")
+                await handle_check_rewards(clean_phone, store_id)
+                return {"status": "processed", "action": "rewards_store_selection"}
 
         # Handle text messages
         if message_body:
@@ -887,10 +894,14 @@ async def _send_cek_poin_text_fallback(
 
 async def handle_lihat_reward_all_merchants(phone_number: str):
     """
-    Handle LIHAT_REWARD button - Show rewards from ALL merchants
+    Handle LIHAT_REWARD button - Show merchant list-picker to select store first
     
-    Retrieves customer's memberships and sends a summary of available rewards
-    across all registered merchants.
+    Flow:
+    1. Show interactive list-picker with all merchants customer is registered with
+    2. User selects a merchant
+    3. REWARDS:{store_id} callback triggers handle_check_rewards to show rewards
+    
+    Falls back to text summary if list-picker fails.
     """
     try:
         # Get customer by phone number
@@ -899,7 +910,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, data pelanggan tidak ditemukan. Silakan daftar di merchant terlebih dahulu."
+                message="😔 Maaf, data pelanggan tidak ditemukan.\n\nSilakan daftar di merchant terlebih dahulu."
             )
             return
         
@@ -909,83 +920,111 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         if not memberships:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Anda belum terdaftar di merchant manapun."
+                message="📭 Anda belum terdaftar di merchant manapun.\n\n✨ Kunjungi toko partner kami untuk mulai mengumpulkan poin!"
             )
             return
         
-        # Build rewards summary for all merchants with redeemable rewards
-        lines = [f"🎁 *Reward Tersedia*\n\nHalo {customer_name},\n"]
-        
-        total_rewards = 0
-        redeemable_rewards = []  # Track rewards that can be redeemed
-        
+        # Build memberships data with reward info
+        memberships_data = []
         for m in memberships:
             store_id = m.get("store_id")
             store = await db.get("stores", store_id)
-            store_name = store.get("name", "Unknown Store") if store else "Unknown Store"
+            
+            if not store:
+                continue
+            
+            store_name = store.get("name", "Unknown Store")
             customer_points = m.get("total_points", 0)
+            tier = m.get("tier", "Bronze")
             
-            # Get active rewards for this store
+            # Get tier emoji
+            tier_emojis = {"Bronze": "🥉", "Silver": "🥈", "Gold": "🥇", "Platinum": "💎"}
+            tier_emoji = tier_emojis.get(tier, "🥉")
+            
+            # Get active rewards count for this store
             rewards = await db.get_rewards_by_store(store_id, active_only=True)
+            reward_count = len(rewards) if rewards else 0
+            has_rewards = reward_count > 0
             
-            if rewards:
-                lines.append(f"\n📍 *{store_name}*")
-                lines.append(f"💰 Poin Anda: {customer_points}")
-                lines.append("-" * 20)
-                
-                for r in rewards[:5]:  # Max 5 rewards per merchant
-                    reward_id = r.get("reward_id") or r.get("id")
-                    reward_name = r.get("name", "Reward")
-                    points_required = r.get("points_required", 0)
-                    
-                    # Check if customer can afford
-                    if customer_points >= points_required:
-                        total_rewards += 1
-                        redeemable_rewards.append({
-                            "number": total_rewards,
-                            "reward_id": reward_id,
-                            "store_id": store_id,
-                            "name": reward_name,
-                            "points": points_required
-                        })
-                        lines.append(f"{total_rewards}. ✅ {reward_name} - {points_required} poin")
-                    else:
-                        needed = points_required - customer_points
-                        lines.append(f"   ❌ {reward_name} - {points_required} poin (butuh {needed} lagi)")
+            memberships_data.append({
+                "store_id": store_id,
+                "store_name": store_name,
+                "points": customer_points,
+                "tier": tier,
+                "tier_emoji": tier_emoji,
+                "has_rewards": has_rewards,
+                "reward_count": reward_count
+            })
         
-        if total_rewards == 0:
-            lines.append("\n⚠️ Belum ada reward yang bisa Anda tukarkan saat ini.")
-            lines.append("Kumpulkan lebih banyak poin untuk mendapat reward!")
-        else:
-            lines.append(f"\n━━━━━━━━━━━━━━━━")
-            lines.append(f"✅ {total_rewards} reward bisa ditukar")
-            lines.append(f"\n� *Cara Tukar:*")
-            lines.append(f"Datang ke toko dan minta kasir untuk menukarkan reward Anda.")
-            
-            # Store redeemable rewards in a session-like manner
-            # We'll use the message body to detect number replies
+        if not memberships_data:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="📭 Tidak ada toko aktif ditemukan.\n\n✨ Silakan hubungi merchant untuk informasi lebih lanjut."
+            )
+            return
         
-        lines.append("\n_Powered by GiftuPoint_")
-        
-        message = "\n".join(lines)
-        
-        await whatsapp_service.send_text_message(
-            to=phone_number,
-            message=message
+        # Try sending list-picker first
+        list_picker_success = await whatsapp_service.send_rewards_merchant_list_picker(
+            customer_phone=phone_number,
+            customer_name=customer_name,
+            memberships_data=memberships_data
         )
         
-        # Store redeemable rewards temporarily for this customer
-        if redeemable_rewards:
-            await db.store_temp_rewards_session(phone_number, redeemable_rewards)
+        if list_picker_success:
+            logger.info(f"Sent rewards merchant list-picker to {phone_number} with {len(memberships_data)} stores")
+            return
         
-        logger.info(f"Sent all-merchant rewards summary to {phone_number}: {total_rewards} rewards")
+        # Fallback to text summary if list-picker fails
+        logger.warning(f"List-picker failed for {phone_number}, falling back to text")
+        await _send_lihat_reward_text_fallback(phone_number, customer_name, memberships_data)
         
     except Exception as e:
         logger.error(f"Error handling lihat_reward: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 Maaf, terjadi kesalahan. Silakan coba lagi nanti."
         )
+
+
+async def _send_lihat_reward_text_fallback(phone_number: str, customer_name: str, memberships_data: list):
+    """
+    Fallback: Send rewards summary as plain text when list-picker fails.
+    """
+    stores_with_rewards = sum(1 for m in memberships_data if m.get("has_rewards", False))
+    
+    lines = [f"🎁 *LIHAT REWARD*\n"]
+    lines.append(f"Halo *{customer_name}* 👋\n")
+    
+    if stores_with_rewards > 0:
+        lines.append(f"✅ {stores_with_rewards} toko punya reward untukmu!\n")
+    else:
+        lines.append("📭 Belum ada reward tersedia saat ini.\n")
+    
+    for m in memberships_data:
+        store_name = m.get("store_name", "Unknown Store")
+        points = m.get("points", 0)
+        tier_emoji = m.get("tier_emoji", "🥉")
+        has_rewards = m.get("has_rewards", False)
+        reward_count = m.get("reward_count", 0)
+        
+        if has_rewards:
+            lines.append(f"📍 *{store_name}*")
+            lines.append(f"   {tier_emoji} {points:,} poin • {reward_count} reward tersedia\n")
+        else:
+            lines.append(f"📍 *{store_name}*")
+            lines.append(f"   {tier_emoji} {points:,} poin • Belum ada reward\n")
+    
+    lines.append("\n_Untuk lihat detail reward, kunjungi toko langsung._")
+    lines.append("\n_Powered by GiftuPoint_ ✨")
+    
+    message = "\n".join(lines)
+    
+    await whatsapp_service.send_text_message(
+        to=phone_number,
+        message=message
+    )
+    
+    logger.info(f"Sent lihat_reward text fallback to {phone_number}")
 
 
 async def handle_check_rewards(phone_number: str, store_id: str):
@@ -1032,7 +1071,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
         if not rewards:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message=f"Poin kamu di {store_name}: {customer_points} poin\n\nBelum ada reward tersedia saat ini. Nantikan promo menarik!"
+                message=f"💰 Poin kamu di *{store_name}*: *{customer_points:,}* poin\n\n📭 Belum ada reward tersedia saat ini.\n\n✨ Nantikan promo menarik!"
             )
             return
         
