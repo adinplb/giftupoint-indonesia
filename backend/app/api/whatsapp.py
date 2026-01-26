@@ -1263,17 +1263,38 @@ async def handle_reward_selection(phone_number: str, reward_id: str):
         store = await db.get("stores", store_id) if store_id else None
         store_name = store.get("name", "Unknown Store") if store else "Toko"
         
+        # Get customer points to check if redeemable
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        customer_points = 0
+        if customer:
+            memberships = customer.get("memberships", [])
+            for m in memberships:
+                if m.get("store_id") == store_id:
+                    customer_points = m.get("total_points", 0)
+                    break
+        
+        # Check if reward is redeemable
+        if customer_points >= points_required:
+            status_line = f"✅ *Bisa ditukar!* (Poin kamu: {customer_points:,})"
+        else:
+            needed = points_required - customer_points
+            status_line = f"⬜ Kurang *{needed:,}* poin (Poin kamu: {customer_points:,})"
+        
+        # Build description section
+        desc_section = f"\n{description}\n" if description else ""
+        
         message = f"""🎁 *{reward_name}*
 
 💰 Poin Dibutuhkan: *{points_required:,}* poin
-📍 {store_name}
+🏠 {store_name}
+{status_line}
+{desc_section}
+━━━━━━━━━━━━━━━━━━
 
-{description}
-
-Untuk menukarkan reward ini:
+📌 *Cara Menukar Reward:*
 1. Datang ke {store_name}
 2. Tunjukkan pesan ini ke kasir
-3. Kasir akan memproses penukaran poin kamu
+3. Kasir akan memproses penukaran
 
 _Powered by GiftuPoint_ ✨"""
 

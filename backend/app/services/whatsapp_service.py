@@ -1115,21 +1115,12 @@ _Powered by GiftuPoint_ ✨"""
             for r in rewards[:10]:
                 reward_id = r.get("id") or r.get("reward_id") or r.get("_id", "")
                 reward_name = r.get("name", "Reward")
-                points_required = r.get("points_required", 0)
                 
-                # Item display text (max 24 chars)
+                # Item display text (max 24 chars) - reward name only
                 item_text = reward_name[:24] if len(reward_name) > 24 else reward_name
-                
-                # Description (max 72 chars) - show if redeemable
-                if customer_points >= points_required:
-                    description = f"✅ {points_required:,} poin • Bisa ditukar!"
-                else:
-                    needed = points_required - customer_points
-                    description = f"⬜ {points_required:,} poin • Kurang {needed:,}"
                 
                 items.append({
                     "item": item_text,
-                    "description": description,
                     "id": f"REWARD:{reward_id}"  # ID for callback handling
                 })
             
@@ -1141,7 +1132,7 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"🎁 *REWARD {store_name.upper()}*\n\n💰 Poin kamu: *{customer_points:,}*\n✅ *{redeemable_count}* reward bisa ditukar!\n\nPilih reward untuk info lebih lanjut:",
+                        "body": f"🎁 *REWARD {store_name.upper()}*\n\n💰 Poin kamu: *{customer_points:,}*\n✅ *{redeemable_count}* reward bisa ditukar!\n\nPilih reward:",
                         "button": "Pilih Reward",
                         "items": items
                     },
