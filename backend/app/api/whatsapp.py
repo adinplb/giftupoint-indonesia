@@ -1268,9 +1268,15 @@ async def handle_reward_selection(phone_number: str, reward_id: str):
         customer_points = 0
         if customer:
             memberships = customer.get("memberships", [])
+            # Debug log
+            logger.info(f"Looking for store_id: {store_id} (type: {type(store_id)})")
             for m in memberships:
-                if m.get("store_id") == store_id:
+                m_store_id = m.get("store_id")
+                logger.info(f"Checking membership store_id: {m_store_id} (type: {type(m_store_id)})")
+                # Compare as strings to handle ObjectId vs string mismatch
+                if str(m_store_id) == str(store_id):
                     customer_points = m.get("total_points", 0)
+                    logger.info(f"Found matching membership with {customer_points} points")
                     break
         
         # Check if reward is redeemable
