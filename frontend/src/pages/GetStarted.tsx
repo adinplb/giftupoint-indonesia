@@ -54,6 +54,13 @@ const GetStarted: React.FC = () => {
     setIsLoading(true);
     setError(null);
 
+    // Validate WhatsApp number length (9-12 digits)
+    if (formData.whatsappNumber.length < 9) {
+      setError(`Nomor WhatsApp terlalu pendek (minimal 9 digit, sekarang ${formData.whatsappNumber.length} digit)`);
+      setIsLoading(false);
+      return;
+    }
+
     // Validate password
     if (formData.password.length < 6) {
       setError('Password minimal 6 karakter');
@@ -188,13 +195,20 @@ const GetStarted: React.FC = () => {
                     setFormData({ ...formData, whatsappNumber: val });
                   }}
                   required
+                  minLength={9}
                   maxLength={12}
                   disabled={isLoading}
-                  className="w-full pl-14 pr-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                  className={`w-full pl-14 pr-5 py-4 bg-slate-50 border-4 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100 ${
+                    formData.whatsappNumber && formData.whatsappNumber.length < 9 ? 'border-red-300' : 'border-slate-200'
+                  }`}
                   placeholder="812xxxxxxxx"
                 />
               </div>
-              <p className="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tanpa 0 di depan</p>
+              <p className={`mt-2 text-[10px] font-bold uppercase tracking-widest ${formData.whatsappNumber && formData.whatsappNumber.length < 9 ? 'text-red-500' : 'text-slate-400'}`}>
+                {formData.whatsappNumber && formData.whatsappNumber.length < 9 
+                  ? `Nomor terlalu pendek (minimal 9 digit, sekarang ${formData.whatsappNumber.length} digit)` 
+                  : 'Tanpa 0 di depan, minimal 9 digit'}
+              </p>
             </div>
             <div>
               <RequiredLabel>Email (untuk login)</RequiredLabel>
