@@ -694,6 +694,12 @@ async def handle_twilio_webhook(request: Request):
                 logger.info("Processing LIHAT_REWARD quick reply button")
                 await handle_lihat_reward_all_merchants(clean_phone)
                 return {"status": "processed", "action": "lihat_reward"}
+            
+            elif button_payload.upper() == "HOW_TO_EARN":
+                # From welcome carousel - explain how to earn points
+                logger.info("Processing HOW_TO_EARN quick reply button")
+                await handle_how_to_earn(clean_phone)
+                return {"status": "processed", "action": "how_to_earn"}
 
         # Handle list picker selections
         if list_id:
@@ -1300,3 +1306,92 @@ _Powered by GiftuPoint_"""
             to=phone_number,
             message="Maaf, terjadi kesalahan saat memproses penukaran. Silakan coba lagi nanti."
         )
+
+
+async def handle_how_to_earn(phone_number: str):
+    """
+    Handle HOW_TO_EARN button from welcome carousel.
+    
+    Explains how customers can earn points at partner stores.
+    """
+    try:
+        message = """🎯 *CARA KUMPULKAN POIN*
+
+Ikuti langkah mudah ini untuk mulai mengumpulkan poin:
+
+1️⃣ *Belanja di Toko Partner*
+   Kunjungi toko yang sudah terdaftar di GiftuPoint
+
+2️⃣ *Tunjukkan Nomor HP*
+   Beritahu kasir nomor WhatsApp kamu
+
+3️⃣ *Dapatkan Poin Otomatis*
+   Poin akan langsung masuk ke akun kamu!
+
+💡 *Tips:*
+• Semakin besar transaksi, semakin banyak poin
+• Poin bisa ditukar dengan reward menarik
+• Cek saldo poin kapan saja via WhatsApp
+
+📍 Ketik *"Cek Poin"* untuk lihat saldo
+🎁 Ketik *"Lihat Reward"* untuk tukar poin
+
+_Powered by GiftuPoint_ ✨"""
+
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message=message
+        )
+        
+        logger.info(f"Sent how_to_earn info to {phone_number}")
+        
+    except Exception as e:
+        logger.error(f"Error handling HOW_TO_EARN: {str(e)}")
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+        )
+
+
+# =========================================================================
+# ADMIN API - Carousel Template Management
+# =========================================================================
+
+@router.post("/admin/send-test-carousel", dependencies=[Depends(get_current_user)])
+async def send_test_carousel(
+    phone_number: str, 
+    customer_name: str = "Test User",
+    store_name: str = "Test Store",
+    initial_points: int = 10,
+    total_points: int = 10
+):
+    """
+    Send a test welcome carousel to a phone number.
+    
+    Requires TWILIO_TEMPLATE_WELCOME_CAROUSEL to be set with an approved template.
+    
+    Args:
+        phone_number: WhatsApp number to send to
+        customer_name: Variable {{1}} - Customer name
+        store_name: Variable {{2}} - Store name
+        initial_points: Variable {{3}} - Initial bonus points
+        total_points: Variable {{4}} - Total points
+    """
+    success = await whatsapp_service.send_welcome_carousel(
+        customer_phone=phone_number,
+        customer_name=customer_name,
+        store_name=store_name,
+        initial_points=initial_points,
+        total_points=total_points
+    )
+    
+    if not success:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to send carousel. Check logs for details."
+        )
+    
+    return {
+        "status": "success",
+        "message": f"Welcome carousel sent to {phone_number}"
+    }

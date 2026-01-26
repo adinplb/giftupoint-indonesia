@@ -80,6 +80,11 @@ class WhatsAppService:
         # Quick Reply buttons: [Cek Poin] [Lihat Reward]
         # Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
         self.template_welcome = os.getenv("TWILIO_TEMPLATE_WELCOME")
+        
+        # Welcome Carousel template SID - giftupoint_welcome_carousel
+        # 3-card onboarding carousel with Quick Reply buttons
+        # Requires WhatsApp approval before use
+        self.template_welcome_carousel = os.getenv("TWILIO_TEMPLATE_WELCOME_CAROUSEL")
 
         if not self.account_sid or not self.auth_token:
             logger.warning("Twilio credentials not configured. WhatsApp service disabled.")
@@ -1208,6 +1213,169 @@ _Powered by GiftuPoint_ ✨"""
             return False
         except Exception as e:
             logger.error(f"Unexpected error sending rewards merchant list-picker: {str(e)}")
+            return False
+
+    # =========================================================================
+    # WELCOME CAROUSEL (for customer onboarding)
+    # =========================================================================
+    #
+    # Template: giftupoint_welcoming_27012026
+    # Content SID: HX11b51d7655327260998c7298f5dd6bd2
+    # Language: id (Indonesian)
+    # Category: UTILITY
+    # Status: Under Review (WhatsApp approval)
+    #
+    # Variables:
+    #   {{1}} = Customer name
+    #   {{2}} = Store name
+    #   {{3}} = Initial points (bonus pendaftaran)
+    #   {{4}} = Total points
+    #
+    # Body:
+    # 🎉 SELAMAT DATANG!
+    # Halo {{1}} 👋
+    # Selamat bergabung sebagai member {{2}}!
+    # 🎁 BONUS PENDAFTARAN
+    # ⭐ Poin Awal: +{{3}}
+    # 💰 TOTAL POIN: {{4}}
+    #
+    # Cards:
+    # ┌─────────────────────────────────────────────────────────────────────────┐
+    # │ Card 1: 🎯 Kumpulkan Poin                                               │
+    # │   Body:   "Belanja di toko partner & dapatkan poin setiap transaksi!" │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card1.png │
+    # │   Button: QUICK_REPLY, title="Cara Dapat Poin", id="HOW_TO_EARN"       │
+    # ├─────────────────────────────────────────────────────────────────────────┤
+    # │ Card 2: 💳 Cek Poin                                                     │
+    # │   Body:   "Pantau saldo poin kamu kapan saja lewat WhatsApp!"         │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card2.png │
+    # │   Button: QUICK_REPLY, title="Cek Poin", id="CEK_POIN"                 │
+    # ├─────────────────────────────────────────────────────────────────────────┤
+    # │ Card 3: 🎁 Tukar Reward                                                 │
+    # │   Body:   "Tukarkan poin dengan reward menarik dari toko favorit!"    │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card3.png │
+    # │   Button: QUICK_REPLY, title="Lihat Reward", id="LIHAT_REWARD"         │
+    # └─────────────────────────────────────────────────────────────────────────┘
+    #
+    # Set in .env: TWILIO_TEMPLATE_WELCOME_CAROUSEL=HX11b51d7655327260998c7298f5dd6bd2
+    #
+    # =========================================================================
+
+    async def send_welcome_carousel(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        store_name: str,
+        initial_points: int,
+        total_points: int
+    ) -> bool:
+        """
+        Send the welcome carousel to a new customer.
+        
+        REQUIRES: TWILIO_TEMPLATE_WELCOME_CAROUSEL must be set with an approved template SID.
+        
+        Template: giftupoint_welcoming_27012026
+        Variables:
+            {{1}} = customer_name
+            {{2}} = store_name  
+            {{3}} = initial_points (bonus pendaftaran)
+            {{4}} = total_points
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name for personalization
+            store_name: Name of the store customer registered at
+            initial_points: Bonus points given at registration
+            total_points: Customer's total points
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+        
+        if not self.template_welcome_carousel:
+            logger.warning("Welcome carousel template not configured. Falling back to text message.")
+            # Fallback to text welcome message (same as carousel body, without cards)
+            fallback_message = f"""🎉 SELAMAT DATANG!
+
+Halo {customer_name} 👋
+
+Selamat bergabung sebagai member {store_name}!
+
+🎁 BONUS PENDAFTARAN
+⭐ Poin Awal: +{initial_points}
+
+━━━━━━━━━━━━━━━━━━
+💰 TOTAL POIN: {total_points}
+━━━━━━━━━━━━━━━━━━
+
+🛍️ Setiap transaksi Rp 10.000 = 1 poin
+🎁 Tukarkan poin dengan reward menarik!
+
+Ketik *Cek Poin* atau *Lihat Reward* untuk mulai!
+
+_Powered by GiftuPoint_ ✨"""
+            await self.send_text_message(
+                to=customer_phone,
+                message=fallback_message
+            )
+            return True
+
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Send carousel using approved template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=self.template_welcome_carousel,
+                content_variables=json.dumps({
+                    "1": customer_name,
+                    "2": store_name,
+                    "3": str(initial_points),
+                    "4": str(total_points)
+                })
+            )
+            
+            logger.info(f"Welcome carousel sent to {customer_phone}: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "welcome_carousel")
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send welcome carousel: {e.msg}")
+            # Fallback to text if carousel fails (same as carousel body, without cards)
+            logger.info("Falling back to text welcome message")
+            fallback_message = f"""🎉 SELAMAT DATANG!
+
+Halo {customer_name} 👋
+
+Selamat bergabung sebagai member {store_name}!
+
+🎁 BONUS PENDAFTARAN
+⭐ Poin Awal: +{initial_points}
+
+━━━━━━━━━━━━━━━━━━
+💰 TOTAL POIN: {total_points}
+━━━━━━━━━━━━━━━━━━
+
+🛍️ Setiap transaksi Rp 10.000 = 1 poin
+🎁 Tukarkan poin dengan reward menarik!
+
+Ketik *Cek Poin* atau *Lihat Reward* untuk mulai!
+
+_Powered by GiftuPoint_ ✨"""
+            await self.send_text_message(
+                to=customer_phone,
+                message=fallback_message
+            )
+            return True
+        except Exception as e:
+            logger.error(f"Unexpected error sending welcome carousel: {str(e)}")
             return False
 
     # =========================================================================
