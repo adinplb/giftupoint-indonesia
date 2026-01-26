@@ -787,7 +787,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, data pelanggan tidak ditemukan. Silakan daftar di merchant terlebih dahulu."
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 *Cara Daftar:*\nKunjungi toko partner GiftuPoint dan minta kasir untuk mendaftarkan Anda!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -797,7 +797,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         if not memberships:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Anda belum terdaftar di merchant manapun."
+                message="📭 *Belum Ada Membership*\n\nAnda belum terdaftar di toko manapun.\n\n💡 *Cara Mendaftar:*\nKunjungi toko partner GiftuPoint dan minta kasir untuk mendaftarkan Anda!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -850,7 +850,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         logger.error(f"Error handling cek_poin: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 
@@ -916,7 +916,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 Maaf, data pelanggan tidak ditemukan.\n\nSilakan daftar di merchant terlebih dahulu."
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -988,7 +988,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         logger.error(f"Error handling lihat_reward: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 
@@ -1047,7 +1047,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, data pelanggan tidak ditemukan. Silakan hubungi merchant."
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1057,7 +1057,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             logger.warning(f"Store not found: {store_id}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, toko tidak ditemukan."
+                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1095,7 +1095,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
         logger.error(f"Error handling CHECK_REWARDS: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 
@@ -1113,7 +1113,7 @@ async def handle_view_history(phone_number: str, store_id: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, data pelanggan tidak ditemukan. Silakan hubungi merchant."
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1125,7 +1125,7 @@ async def handle_view_history(phone_number: str, store_id: str):
             logger.warning(f"Store not found: {store_id}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, toko tidak ditemukan."
+                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1147,7 +1147,7 @@ async def handle_view_history(phone_number: str, store_id: str):
         logger.error(f"Error handling VIEW_HISTORY: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 
@@ -1166,7 +1166,7 @@ async def handle_reward_selection(phone_number: str, reward_id: str):
         if not reward:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, reward tidak ditemukan."
+                message="😔 *Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1181,7 +1181,7 @@ async def handle_reward_selection(phone_number: str, reward_id: str):
         
         message = f"""🎁 *{reward_name}*
 
-💰 Poin Dibutuhkan: {points_required} poin
+💰 Poin Dibutuhkan: *{points_required:,}* poin
 📍 {store_name}
 
 {description}
@@ -1191,7 +1191,7 @@ Untuk menukarkan reward ini:
 2. Tunjukkan pesan ini ke kasir
 3. Kasir akan memproses penukaran poin kamu
 
-_Powered by GiftuPoint_"""
+_Powered by GiftuPoint_ ✨"""
 
         await whatsapp_service.send_text_message(
             to=phone_number,
@@ -1204,7 +1204,7 @@ _Powered by GiftuPoint_"""
         logger.error(f"Error handling REWARD selection: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str):
@@ -1218,7 +1218,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not customer:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, data pelanggan tidak ditemukan. Silakan daftar di merchant terlebih dahulu."
+                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1230,7 +1230,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not reward:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, reward tidak ditemukan."
+                message="😔 *Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1241,7 +1241,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not reward.get("is_active", False):
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="Maaf, reward ini sudah tidak tersedia."
+                message="😔 *Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1255,7 +1255,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not redemption:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message=f"Maaf, poin Anda tidak mencukupi untuk menukar {reward_name}. Dibutuhkan {points_required} poin."
+                message=f"😔 *Poin Tidak Mencukupi*\n\nMaaf, poin Anda tidak cukup untuk menukar {reward_name}.\n\n🎯 Dibutuhkan: *{points_required:,}* poin\n\n💡 Terus belanja untuk kumpulkan lebih banyak poin!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
         
@@ -1275,7 +1275,7 @@ Halo {customer_name},
 Penukaran reward berhasil dibuat!
 
 🎁 Reward: {reward_name}
-💰 Poin Terpakai: {points_required}
+💰 Poin Terpakai: *-{points_required:,}*
 📍 Toko: {store_name}
 
 ━━━━━━━━━━━━━━━━
@@ -1288,10 +1288,10 @@ Penukaran reward berhasil dibuat!
 3. Kasir akan memvalidasi kode Anda
 4. Terima reward Anda! 🎁
 
-⚠️ Kode berlaku 24 jam
-💳 Sisa Poin: {remaining_points}
+⏰ Kode berlaku 24 jam
+💳 Sisa Poin: *{remaining_points:,}*
 
-_Powered by GiftuPoint_"""
+_Powered by GiftuPoint_ ✨"""
 
         await whatsapp_service.send_text_message(
             to=phone_number,
@@ -1304,7 +1304,7 @@ _Powered by GiftuPoint_"""
         logger.error(f"Error handling REDEEM: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan saat memproses penukaran. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, penukaran gagal diproses.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 
@@ -1349,7 +1349,7 @@ _Powered by GiftuPoint_ ✨"""
         logger.error(f"Error handling HOW_TO_EARN: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
         )
 
 

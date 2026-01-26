@@ -378,10 +378,10 @@ Terima kasih sudah berbelanja di *{store_name}*!
 🧾 *DETAIL TRANSAKSI*
 
 💵 Belanja: Rp {formatted_amount}
-⭐ Poin Dapat: *+{points_earned}*
+⭐ Poin Dapat: *+{points_earned:,}*
 
 ━━━━━━━━━━━━━━━━━━
-💰 *TOTAL POIN: {total_points}*
+💰 *TOTAL POIN: {total_points:,}*
 ━━━━━━━━━━━━━━━━━━
 
 🎁 _Tukarkan poin dengan reward_
@@ -425,7 +425,7 @@ Anda akan menukarkan reward di *{store_name}*!
 🎁 *DETAIL PENUKARAN*
 
 🏷️ Reward: *{reward_name}*
-💰 Poin Diperlukan: *{points_used}*
+💰 Poin Diperlukan: *{points_used:,}*
 
 ━━━━━━━━━━━━━━━━━━
 🔑 *KODE: {redemption_code}*
@@ -475,10 +475,10 @@ Selamat! Reward Anda berhasil ditukarkan di *{store_name}*!
 🎁 *DETAIL PENUKARAN*
 
 🏷️ Reward: *{reward_name}*
-💰 Poin Terpakai: *-{points_used}*
+💰 Poin Terpakai: *-{points_used:,}*
 
 ━━━━━━━━━━━━━━━━━━
-📊 *SISA POIN: {remaining_points}*
+📊 *SISA POIN: {remaining_points:,}*
 ━━━━━━━━━━━━━━━━━━
 
 🛍️ _Terus kumpulkan poin untuk_
@@ -1091,6 +1091,196 @@ _Powered by GiftuPoint_ ✨"""
             return False
         except Exception as e:
             logger.error(f"Unexpected error sending rewards merchant list-picker: {str(e)}")
+            return False
+
+    async def send_reward_list_picker(
+        self,
+        customer_phone: str,
+        store_name: str,
+        customer_points: int,
+        rewards: List[Dict]
+    ) -> bool:
+        """
+        Send an interactive list-picker showing rewards from a specific store.
+        
+        This creates a dynamic list-picker content template via the Content API
+        and sends it to the customer. Each reward appears as a selectable item.
+        When selected, the callback ID (REWARD:{reward_id}) triggers reward detail display.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            store_name: Store name
+            customer_points: Customer's current points at this store
+            rewards: List of reward dictionaries with id, name, points_required, description
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            import requests
+            import uuid
+            
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Count redeemable rewards
+            redeemable_count = sum(1 for r in rewards if customer_points >= r.get("points_required", 0))
+            
+            # Build list items (max 10 items for list-picker)
+            items = []
+            for r in rewards[:10]:
+                reward_id = r.get("id") or r.get("reward_id") or r.get("_id", "")
+                reward_name = r.get("name", "Reward")
+                points_required = r.get("points_required", 0)
+                
+                # Item display text (max 24 chars)
+                item_text = reward_name[:24] if len(reward_name) > 24 else reward_name
+                
+                # Description (max 72 chars) - show if redeemable
+                if customer_points >= points_required:
+                    description = f"✅ {points_required:,} poin • Bisa ditukar!"
+                else:
+                    needed = points_required - customer_points
+                    description = f"⬜ {points_required:,} poin • Kurang {needed:,}"
+                
+                items.append({
+                    "item": item_text,
+                    "description": description,
+                    "id": f"REWARD:{reward_id}"  # ID for callback handling
+                })
+            
+            # Create dynamic content template via Content API
+            unique_name = f"reward_list_{uuid.uuid4().hex[:8]}"
+            
+            content_payload = {
+                "friendly_name": unique_name,
+                "language": "id",
+                "types": {
+                    "twilio/list-picker": {
+                        "body": f"🎁 *REWARD {store_name.upper()}*\n\n💰 Poin kamu: *{customer_points:,}*\n✅ *{redeemable_count}* reward bisa ditukar!\n\nPilih reward untuk info lebih lanjut:",
+                        "button": "Pilih Reward",
+                        "items": items
+                    },
+                    "twilio/text": {
+                        "body": f"🎁 REWARD {store_name}\n\n💰 Poin kamu: {customer_points:,}\n✅ {redeemable_count} reward bisa ditukar!"
+                    }
+                }
+            }
+            
+            # Create the content template
+            content_url = "https://content.twilio.com/v1/Content"
+            auth = (self.account_sid, self.auth_token)
+            
+            create_response = requests.post(
+                content_url,
+                json=content_payload,
+                auth=auth
+            )
+            
+            if create_response.status_code not in [200, 201]:
+                logger.error(f"Failed to create reward list template: {create_response.status_code} - {create_response.text}")
+                # Fallback to text message
+                return await self._send_reward_list_fallback(
+                    customer_phone, store_name, customer_points, rewards
+                )
+            
+            content_data = create_response.json()
+            content_sid = content_data.get("sid")
+            
+            if not content_sid:
+                logger.error("No content SID returned from Content API")
+                return await self._send_reward_list_fallback(
+                    customer_phone, store_name, customer_points, rewards
+                )
+            
+            logger.info(f"Created dynamic reward list-picker template: {content_sid}")
+            
+            # Send the message using the content template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=content_sid
+            )
+            
+            logger.info(f"Reward list-picker sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "reward_list_picker")
+            
+            # Clean up: Delete the temporary template after sending
+            try:
+                delete_url = f"{content_url}/{content_sid}"
+                requests.delete(delete_url, auth=auth)
+                logger.info(f"Cleaned up temporary template: {content_sid}")
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
+            
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send reward list-picker: {e.msg}")
+            return await self._send_reward_list_fallback(
+                customer_phone, store_name, customer_points, rewards
+            )
+        except Exception as e:
+            logger.error(f"Unexpected error sending reward list-picker: {str(e)}")
+            return await self._send_reward_list_fallback(
+                customer_phone, store_name, customer_points, rewards
+            )
+
+    async def _send_reward_list_fallback(
+        self,
+        customer_phone: str,
+        store_name: str,
+        customer_points: int,
+        rewards: List[Dict]
+    ) -> bool:
+        """Fallback text message for reward list when list-picker fails"""
+        try:
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Build rewards list text
+            rewards_text = ""
+            redeemable_count = 0
+            for r in rewards[:10]:
+                name = r.get("name", "Reward")
+                points = r.get("points_required", 0)
+                if customer_points >= points:
+                    rewards_text += f"\n✅ *{name}*\n    └ {points:,} poin (Bisa ditukar!)\n"
+                    redeemable_count += 1
+                else:
+                    needed = points - customer_points
+                    rewards_text += f"\n⬜ {name}\n    └ {points:,} poin (kurang {needed:,})\n"
+            
+            message_body = f"""🎁 *REWARD {store_name.upper()}*
+
+💰 *POIN KAMU: {customer_points:,}* ⭐
+
+🎯 *REWARD TERSEDIA:*
+{rewards_text}
+━━━━━━━━━━━━━━━━━━
+✨ *{redeemable_count} reward bisa ditukar!*
+
+📍 Datang ke *{store_name}* untuk
+menukarkan reward Anda sekarang!
+
+_Powered by GiftuPoint_ ✨"""
+
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                body=message_body
+            )
+
+            logger.info(f"Reward list fallback sent: SID {message.sid}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to send reward list fallback: {str(e)}")
             return False
 
     # =========================================================================
