@@ -712,6 +712,13 @@ async def handle_twilio_webhook(request: Request):
                     logger.info(f"Processing REDEEM for reward_id: {reward_id}, store_id: {store_id}")
                     await handle_redeem_reward(clean_phone, reward_id, store_id)
                     return {"status": "processed", "action": "redeem_reward"}
+            
+            elif list_id.startswith("POINTS:"):
+                # User selected a store from points list-picker - show rewards for that store
+                store_id = list_id.replace("POINTS:", "")
+                logger.info(f"Processing POINTS selection for store_id: {store_id}")
+                await handle_check_rewards(clean_phone, store_id)
+                return {"status": "processed", "action": "points_store_selection"}
 
         # Handle text messages
         if message_body:
@@ -754,6 +761,9 @@ async def handle_cek_poin_all_merchants(phone_number: str):
     """
     Handle CEK_POIN button - Show points from ALL merchants
     
+    Primary: Interactive list-picker showing each merchant as a selectable card
+    Fallback: Plain text summary if list-picker fails
+    
     Retrieves customer's memberships and sends a summary of all points
     across all registered merchants.
     """
@@ -778,14 +788,11 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             )
             return
         
-        # Build points summary for all merchants
-        lines = []
-        lines.append("💳 *CEK POIN MEMBER*")
-        lines.append(f"\nHalo *{customer_name}* 👋")
-        lines.append("\nBerikut ringkasan poin Anda:\n")
-        
+        # Build memberships data for list-picker
+        memberships_data = []
         total_all_points = 0
-        for idx, m in enumerate(memberships, 1):
+        
+        for m in memberships:
             store_id = m.get("store_id")
             store = await db.get("stores", store_id)
             store_name = store.get("name", "Unknown Store") if store else "Unknown Store"
@@ -802,29 +809,29 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             
             tier_emoji, tier_name = tier_info
             
-            lines.append(f"🏪 *{store_name}*")
-            lines.append(f"     💰 *{points:,}* poin")
-            lines.append(f"     {tier_emoji} Level: {tier_name}")
-            lines.append("")
+            memberships_data.append({
+                "store_id": store_id,
+                "store_name": store_name,
+                "points": points,
+                "tier": tier_name,
+                "tier_emoji": tier_emoji
+            })
             total_all_points += points
         
-        lines.append("━━━━━━━━━━━━━━━━━━")
-        lines.append(f"🎯 *TOTAL: {total_all_points:,} POIN*")
-        lines.append("━━━━━━━━━━━━━━━━━━")
-        lines.append("")
-        lines.append("💡 _Tukarkan poin Anda dengan_")
-        lines.append("_reward menarik di toko!_")
-        lines.append("")
-        lines.append("_Powered by GiftuPoint_ ✨")
-        
-        message = "\n".join(lines)
-        
-        await whatsapp_service.send_text_message(
-            to=phone_number,
-            message=message
+        # Primary: Try to send list-picker
+        list_picker_success = await whatsapp_service.send_points_list_picker(
+            customer_phone=phone_number,
+            customer_name=customer_name,
+            memberships_data=memberships_data
         )
         
-        logger.info(f"Sent all-merchant points summary to {phone_number}: {len(memberships)} merchants")
+        if list_picker_success:
+            logger.info(f"Sent points list-picker to {phone_number}: {len(memberships)} merchants")
+            return
+        
+        # Fallback: Send plain text message
+        logger.info("List-picker failed, falling back to text message")
+        await _send_cek_poin_text_fallback(phone_number, customer_name, memberships_data, total_all_points)
         
     except Exception as e:
         logger.error(f"Error handling cek_poin: {str(e)}")
@@ -832,6 +839,50 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             to=phone_number,
             message="Maaf, terjadi kesalahan. Silakan coba lagi nanti."
         )
+
+
+async def _send_cek_poin_text_fallback(
+    phone_number: str,
+    customer_name: str,
+    memberships_data: list,
+    total_all_points: int
+):
+    """
+    Send plain text fallback for cek poin when list-picker fails.
+    """
+    lines = []
+    lines.append("💳 *CEK POIN MEMBER*")
+    lines.append(f"\nHalo *{customer_name}* 👋")
+    lines.append("\nBerikut ringkasan poin Anda:\n")
+    
+    for m in memberships_data:
+        store_name = m.get("store_name", "Unknown Store")
+        points = m.get("points", 0)
+        tier_emoji = m.get("tier_emoji", "🥉")
+        tier_name = m.get("tier", "Bronze")
+        
+        lines.append(f"🏪 *{store_name}*")
+        lines.append(f"     💰 *{points:,}* poin")
+        lines.append(f"     {tier_emoji} Level: {tier_name}")
+        lines.append("")
+    
+    lines.append("━━━━━━━━━━━━━━━━━━")
+    lines.append(f"🎯 *TOTAL: {total_all_points:,} POIN*")
+    lines.append("━━━━━━━━━━━━━━━━━━")
+    lines.append("")
+    lines.append("💡 _Tukarkan poin Anda dengan_")
+    lines.append("_reward menarik di toko!_")
+    lines.append("")
+    lines.append("_Powered by GiftuPoint_ ✨")
+    
+    message = "\n".join(lines)
+    
+    await whatsapp_service.send_text_message(
+        to=phone_number,
+        message=message
+    )
+    
+    logger.info(f"Sent text fallback points summary to {phone_number}")
 
 
 async def handle_lihat_reward_all_merchants(phone_number: str):

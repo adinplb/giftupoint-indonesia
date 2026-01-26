@@ -951,6 +951,133 @@ _Powered by GiftuPoint_ ✨"""
             logger.error(f"Unexpected error sending text message: {str(e)}")
             return False
 
+    async def send_points_list_picker(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        memberships_data: List[Dict]
+    ) -> bool:
+        """
+        Send an interactive list-picker showing points across all merchants.
+        
+        This creates a dynamic list-picker content template via the Content API
+        and sends it to the customer. Each merchant appears as a selectable item.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            memberships_data: List of dicts with store_id, store_name, points, tier info
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            import requests
+            from datetime import datetime
+            import uuid
+            
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Calculate total points
+            total_points = sum(m.get("points", 0) for m in memberships_data)
+            
+            # Build list items (max 10 items for list-picker)
+            items = []
+            for m in memberships_data[:10]:
+                store_name = m.get("store_name", "Unknown Store")
+                points = m.get("points", 0)
+                tier = m.get("tier", "Bronze")
+                tier_emoji = m.get("tier_emoji", "🥉")
+                store_id = m.get("store_id", "")
+                
+                # Item display text (max 24 chars)
+                item_text = store_name[:24] if len(store_name) > 24 else store_name
+                
+                # Description (max 72 chars)
+                description = f"{tier_emoji} {tier} • {points:,} poin"
+                
+                items.append({
+                    "item": item_text,
+                    "description": description,
+                    "id": f"POINTS:{store_id}"  # ID for callback handling
+                })
+            
+            # Create dynamic content template via Content API
+            unique_name = f"points_list_{uuid.uuid4().hex[:8]}"
+            
+            content_payload = {
+                "friendly_name": unique_name,
+                "language": "id",
+                "types": {
+                    "twilio/list-picker": {
+                        "body": f"💳 *CEK POIN MEMBER*\n\nHalo *{customer_name}* 👋\n\n🎯 Total: *{total_points:,}* poin\n\nPilih toko untuk lihat reward:",
+                        "button": "Pilih Toko",
+                        "items": items
+                    },
+                    "twilio/text": {
+                        "body": f"💳 CEK POIN MEMBER\n\nHalo {customer_name} 👋\n\nTotal: {total_points:,} poin"
+                    }
+                }
+            }
+            
+            # Create the content template
+            content_url = "https://content.twilio.com/v1/Content"
+            auth = (self.account_sid, self.auth_token)
+            
+            create_response = requests.post(
+                content_url,
+                json=content_payload,
+                auth=auth
+            )
+            
+            if create_response.status_code not in [200, 201]:
+                logger.error(f"Failed to create content template: {create_response.status_code} - {create_response.text}")
+                return False
+            
+            content_data = create_response.json()
+            content_sid = content_data.get("sid")
+            
+            if not content_sid:
+                logger.error("No content SID returned from Content API")
+                return False
+            
+            logger.info(f"Created dynamic list-picker template: {content_sid}")
+            
+            # Send the message using the content template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=content_sid
+            )
+            
+            logger.info(f"Points list-picker sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "points_list_picker")
+            
+            # Clean up: Delete the temporary template after sending
+            # (We do this asynchronously to not block the response)
+            try:
+                delete_url = f"{content_url}/{content_sid}"
+                requests.delete(delete_url, auth=auth)
+                logger.info(f"Cleaned up temporary template: {content_sid}")
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
+            
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send points list-picker: {e.msg}")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending points list-picker: {str(e)}")
+            return False
+
     # =========================================================================
     # BROADCAST MESSAGES (for marketing campaigns)
     # =========================================================================
