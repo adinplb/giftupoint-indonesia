@@ -166,11 +166,12 @@ async def create_customer(
 
     # Send WhatsApp welcome notification for new member
     try:
-        await whatsapp_service.send_welcome_notification(
+        await whatsapp_service.send_welcome_carousel(
             customer_phone=created_customer["whatsapp_number"],
             customer_name=created_customer["full_name"],
             store_name=store["name"],
-            initial_points=initial_points
+            initial_points=initial_points,
+            total_points=initial_points  # For new members, total = initial
         )
     except Exception as e:
         # Log error but don't fail customer creation

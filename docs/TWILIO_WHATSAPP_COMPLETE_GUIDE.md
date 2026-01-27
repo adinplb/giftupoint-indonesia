@@ -12,7 +12,7 @@
 2. [Why Twilio vs Meta](#why-twilio-vs-meta)
 3. [Step-by-Step Setup](#step-by-step-setup)
 4. [Template Configuration](#template-configuration)
-5. [Multi-Card Carousel Feature](#multi-card-carousel-feature)
+5. [Interactive List-Picker Feature](#interactive-list-picker-feature)
 6. [Implementation Details](#implementation-details)
 7. [Testing Guide](#testing-guide)
 8. [Cost Analysis](#cost-analysis)
@@ -26,7 +26,8 @@ GiftuPoint menggunakan **Twilio WhatsApp Business API** untuk mengirim notifikas
 
 ### Features:
 - ✅ **Welcome Message** - Greeting otomatis saat customer registrasi
-- ✅ **Multi-Card Carousel** - Digital loyalty wallet (NEW!)
+- ✅ **Transaction Notification** - Quick Reply buttons (Cek Poin, Lihat Reward)
+- ✅ **Interactive List-Picker** - Cek Poin dengan pilihan toko (NEW!)
 - ✅ **Rewards Broadcast** - Notifikasi katalog reward ke semua customer
 - ✅ **Point Rules Notification** - Update aturan poin baru
 - ✅ **Individual Promo** - Kasir kirim promo ke customer tertentu
@@ -472,86 +473,115 @@ TWILIO_TEMPLATE_PROMO=HLxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ---
 
-## 💳 Multi-Card Carousel Feature
+## 💳 Interactive List-Picker Feature
 
 ### What is it?
 
-Customer yang terdaftar di **MULTIPLE merchants** akan terima **1 WhatsApp message** yang menampilkan **SEMUA kartu loyalty** mereka.
+When customer taps **"Cek Poin"** button, they receive an **interactive list-picker** showing ALL their points from ALL merchants they're registered with.
 
-Seperti **digital wallet** untuk loyalty cards!
+This is a **dynamic content template** created via Twilio Content API - no pre-approval needed for session messages!
 
 ### Customer POV Example:
 
-**Scenario**: Budi registered at 3 coffee shops
+**Scenario**: Budi registered at 3 coffee shops, taps "Cek Poin"
 
-**WhatsApp Message**:
+**Step 1: List-Picker Message**
 ```
-💳 Kartu Loyalitas Anda
+💳 *CEK POIN MEMBER*
 
-Halo Budi! Anda terdaftar di 3 merchant:
+Halo *Budi* 👋
 
-🏪 Kopi Kenangan Bandung
-   💎 120 poin
-   🎁 3 rewards tersedia
-   🏆 GOLD
-   → Ketik "KOPI KENANGAN"
+🎯 Total: *250* poin
 
-🏪 Starbucks Cihampelas
-   💎 50 poin
-   🎁 2 rewards tersedia
-   🏆 BRONZE
-   → Ketik "STARBUCKS"
+Pilih toko untuk lihat reward:
 
-🏪 Janji Jiwa Dago
-   💎 80 poin
-   🎁 4 rewards tersedia
-   🏆 SILVER
-   → Ketik "JANJI JIWA"
+[Pilih Toko ▼]
+```
 
-Ketik nama toko untuk cek detail poin & rewards!
----
-Powered by GiftuPoint
+**Step 2: User Taps Button, Sees List**
+```
+┌───────────────────────────────┐
+│ Kopi Kenangan Bandung        │
+│ 🥇 Gold • 120 poin            │
+├───────────────────────────────┤
+│ Starbucks Cihampelas         │
+│ 🥉 Bronze • 50 poin           │
+├───────────────────────────────┤
+│ Janji Jiwa Dago              │
+│ 🥈 Silver • 80 poin           │
+└───────────────────────────────┘
+```
+
+**Step 3: User Selects Store → Shows Rewards**
+```
+🎁 *Reward Tersedia - Kopi Kenangan*
+
+💰 Poin Anda: 120
+
+1. ✅ Americano Gratis - 100 poin (Bisa ditukar!)
+2. ⬜ Latte Gratis - 200 poin (Kurang 80 poin)
+3. ⬜ Croissant - 150 poin (Kurang 30 poin)
+
+Untuk menukar, datang ke toko dan minta kasir.
 ```
 
 ### Benefits:
 
 **Customer**:
-- ✅ 1 message untuk semua merchant (simple!)
-- ✅ Easy to compare points
-- ✅ Feels like digital wallet app
+- ✅ Interactive experience (tap to explore)
+- ✅ Easy to compare points across merchants
+- ✅ Direct path to see rewards
+- ✅ Modern WhatsApp native UI
 
-**Merchant**:
-- ✅ Part of GiftuPoint ecosystem
-- ✅ Cross-promotion potential
-- ✅ Customer retention
+**Technical**:
+- ✅ No template approval needed (session message)
+- ✅ Dynamic content (adapts to customer's merchants)
+- ✅ Automatic template cleanup
+- ✅ Falls back to text if list-picker fails
 
-**Platform**:
-- ✅ 60% cost savings vs individual messages
-- ✅ Network effect
-- ✅ Unique selling point
+### How It Works:
 
-### Cost Savings:
-
-**Traditional** (1 message per merchant):
 ```
-Customer has 3 memberships
-→ 3 messages × Rp 75 = Rp 225
+1. User taps "Cek Poin" button
+    ↓
+2. Backend calls send_points_list_picker()
+    ↓
+3. Creates dynamic twilio/list-picker via Content API
+    ↓
+4. Sends message with content_sid
+    ↓
+5. Deletes temporary template
+    ↓
+6. User sees interactive list
+    ↓
+7. User selects store → webhook receives POINTS:{store_id}
+    ↓
+8. Backend calls handle_check_rewards() for that store
 ```
 
-**Multi-Card**:
-```
-Customer has 3 memberships
-→ 1 message × Rp 75 = Rp 75
+### Fallback Behavior:
 
-SAVINGS: 67% cheaper!
+If list-picker fails (API error, etc.), automatically sends **plain text** fallback:
 ```
+💳 *CEK POIN MEMBER*
 
-**For 100 customers, average 2.5 memberships**:
-```
-Traditional: 100 × 2.5 × Rp 75 = Rp 18,750
-Multi-Card: 100 × Rp 75 = Rp 7,500
+Halo *Budi* 👋
 
-SAVINGS: Rp 11,250 per broadcast (60% cheaper!)
+Berikut ringkasan poin Anda:
+
+🏪 *Kopi Kenangan Bandung*
+     💰 *120* poin
+     🥇 Level: Gold
+
+🏪 *Starbucks Cihampelas*
+     💰 *50* poin
+     🥉 Level: Bronze
+
+━━━━━━━━━━━━━━━━━━
+🎯 *TOTAL: 170 POIN*
+━━━━━━━━━━━━━━━━━━
+
+_Powered by GiftuPoint_ ✨
 ```
 
 ---

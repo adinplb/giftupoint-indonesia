@@ -21,7 +21,7 @@
 | **Transaction** | ✅ Implemented | `send_notification()` | giftupoint_notification |
 | **Redemption** | ✅ Implemented | `send_redemption_notification()` | giftupoint_redemption |
 | **Promo Broadcast** | ✅ Implemented | `send_promo_notification()` | giftupoint_promo |
-| **Button: Cek Poin** | ✅ Implemented | `handle_cek_poin_all_merchants()` | Session (FREE) |
+| **Button: Cek Poin** | ✅ Implemented | `handle_cek_poin_all_merchants()` | List-Picker (Session FREE) |
 | **Button: Lihat Reward** | ✅ Implemented | `handle_lihat_reward_all_merchants()` | Session (FREE) |
 
 ---
@@ -74,29 +74,65 @@ _Powered by GiftuPoint_
 
 ### Button: Cek Poin
 
-When user taps "Cek Poin", they receive ALL their points from ALL merchants:
+When user taps "Cek Poin", they receive an **interactive list-picker** showing ALL their points from ALL merchants:
 
-**Response Example:**
+**Primary: Interactive List-Picker**
 ```
-*Ringkasan Poin Anda*
+💳 *CEK POIN MEMBER*
 
-Halo Ananda,
+Halo *Ananda* 👋
 
-Berikut poin loyalitas Anda di semua merchant:
+🎯 Total: *1,000* poin
 
-1. *Kopi Kenangan*
-   [Silver] 150 poin
+Pilih toko untuk lihat reward:
 
-2. *Starbucks*
-   [Bronze] 50 poin
+[Pilih Toko ▼]
+```
 
-3. *Fore Coffee*
-   [Gold] 800 poin
+When user taps "Pilih Toko", they see a scrollable list:
+```
+┌─────────────────────────────┐
+│ Kopi Kenangan               │
+│ 🥈 Silver • 150 poin        │
+├─────────────────────────────┤
+│ Starbucks                   │
+│ 🥉 Bronze • 50 poin         │
+├─────────────────────────────┤
+│ Fore Coffee                 │
+│ 🥇 Gold • 800 poin          │
+└─────────────────────────────┘
+```
 
----
-*Total Keseluruhan: 1000 poin*
+When user selects a store, they automatically see **rewards available** for that store.
 
-_Powered by GiftuPoint_
+**Fallback: Plain Text** (if list-picker fails)
+```
+💳 *CEK POIN MEMBER*
+
+Halo *Ananda* 👋
+
+Berikut ringkasan poin Anda:
+
+🏪 *Kopi Kenangan*
+     💰 *150* poin
+     🥈 Level: Silver
+
+🏪 *Starbucks*
+     💰 *50* poin
+     🥉 Level: Bronze
+
+🏪 *Fore Coffee*
+     💰 *800* poin
+     🥇 Level: Gold
+
+━━━━━━━━━━━━━━━━━━
+🎯 *TOTAL: 1,000 POIN*
+━━━━━━━━━━━━━━━━━━
+
+💡 _Tukarkan poin Anda dengan_
+_reward menarik di toko!_
+
+_Powered by GiftuPoint_ ✨
 ```
 
 ### Button: Lihat Reward
@@ -153,8 +189,16 @@ elif button_payload == "lihat_reward":
 **handle_cek_poin_all_merchants(phone_number):**
 - Gets customer by WhatsApp number
 - Loops through all memberships
-- Shows points + tier for each merchant
-- Calculates total points across all merchants
+- Builds membership data (store_id, store_name, points, tier)
+- **Primary**: Sends interactive list-picker via `send_points_list_picker()`
+- **Fallback**: Sends plain text via `_send_cek_poin_text_fallback()` if list-picker fails
+- When user selects a store from list-picker, triggers `handle_check_rewards()` for that store
+
+**send_points_list_picker(customer_phone, customer_name, memberships_data):**
+- Creates dynamic `twilio/list-picker` content template via Content API
+- Each merchant appears as selectable item with tier emoji + points
+- Max 10 items (Twilio limit)
+- Auto-cleans up temporary template after sending
 
 **handle_lihat_reward_all_merchants(phone_number):**
 - Gets customer by WhatsApp number  
@@ -203,8 +247,22 @@ Messages per month:
 | New Member | `giftupoint_notification` | Rp 75 |
 | Transaction | `giftupoint_notification` | Rp 75 |
 | Redemption | Text message | Rp 75 |
-| Cek Poin (response) | Session message | FREE |
+| Cek Poin (response) | List-Picker (session) | FREE |
 | Lihat Reward (response) | Session message | FREE |
+
+### Interactive List-Picker Flow
+
+```
+User taps "Cek Poin"
+    ↓
+List-picker shows all merchants
+    ↓
+User taps store from list
+    ↓
+Shows rewards for that store
+    ↓
+User can see which rewards they can redeem
+```
 
 ---
 

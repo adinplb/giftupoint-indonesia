@@ -45,12 +45,14 @@
    - ✅ Text messages
    - ✅ Template messages (pre-approved)
    - ✅ Interactive buttons (max 3)
-   - ✅ Interactive lists
+   - ✅ Interactive lists / List-Picker (max 10 items)
    - ✅ Media messages (images, videos, documents)
    - ✅ Location messages
+   - ✅ Dynamic Content Templates (via Content API)
 
 3. **Developer Tools**
    - Python SDK (`twilio` package)
+   - Content API for dynamic templates
    - Webhook infrastructure
    - Message delivery tracking
    - Signature verification
@@ -585,6 +587,38 @@ await twilio_service.send_interactive_buttons(
     ]
 )
 ```
+
+**Interactive List-Picker (NEW!):**
+```python
+# Dynamic list-picker for Cek Poin feature
+# Creates content template via Content API, sends, then cleans up
+await whatsapp_service.send_points_list_picker(
+    customer_phone="628123456789",
+    customer_name="Budi",
+    memberships_data=[
+        {
+            "store_id": "store_123",
+            "store_name": "Kopi Kenangan",
+            "points": 120,
+            "tier": "Gold",
+            "tier_emoji": "🥇"
+        },
+        {
+            "store_id": "store_456", 
+            "store_name": "Starbucks",
+            "points": 50,
+            "tier": "Bronze",
+            "tier_emoji": "🥉"
+        }
+    ]
+)
+```
+
+The list-picker creates a dynamic `twilio/list-picker` content template showing:
+- Header with customer name and total points
+- Selectable list items for each merchant
+- Each item shows tier emoji + tier name + points
+- When selected, triggers reward display for that store
 
 ---
 
