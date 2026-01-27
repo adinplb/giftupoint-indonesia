@@ -21,6 +21,12 @@ const formatPhoneNumber = (input: string): string => {
   return digits;
 };
 
+// Email validation function
+const isValidEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
 // Required field label component
 const RequiredLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -57,6 +63,13 @@ const GetStarted: React.FC = () => {
     // Validate WhatsApp number length (9-12 digits)
     if (formData.whatsappNumber.length < 9) {
       setError(`Nomor WhatsApp terlalu pendek (minimal 9 digit, sekarang ${formData.whatsappNumber.length} digit)`);
+      setIsLoading(false);
+      return;
+    }
+
+    // Validate email format
+    if (!isValidEmail(formData.email)) {
+      setError('Format email tidak valid. Contoh: nama@domain.com');
       setIsLoading(false);
       return;
     }
@@ -219,9 +232,16 @@ const GetStarted: React.FC = () => {
                 onChange={handleChange}
                 required
                 disabled={isLoading}
-                className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100"
+                className={`w-full px-5 py-4 bg-slate-50 border-4 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100 ${
+                  formData.email && !isValidEmail(formData.email) ? 'border-red-300' : 'border-slate-200'
+                }`}
                 placeholder="email@bisnis.com"
               />
+              {formData.email && !isValidEmail(formData.email) && (
+                <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-widest">
+                  Format email tidak valid
+                </p>
+              )}
             </div>
             <div>
               <RequiredLabel>Password</RequiredLabel>

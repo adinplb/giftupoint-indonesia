@@ -207,6 +207,15 @@ WhatsApp Integration,Transaction Notification,Send transaction notification,"1. 
 2. Check customer WhatsApp",Customer receives notification with points earned,Not Tested,
 WhatsApp Integration,Redemption Notification,Send redemption code,"1. Process reward redemption for customer
 2. Check customer WhatsApp",Customer receives redemption code,Not Tested,
+WhatsApp Integration,Cek Poin Button,Show interactive list-picker,"1. Customer taps Cek Poin button from notification
+2. Check customer WhatsApp",Customer receives interactive list-picker showing all merchants with points,Not Tested,
+WhatsApp Integration,Cek Poin Selection,Select store from list-picker,"1. Customer receives list-picker
+2. Tap on Pilih Toko button
+3. Select a store from list","Customer sees rewards available for that store",Not Tested,
+WhatsApp Integration,Cek Poin Fallback,Show text fallback if list-picker fails,"1. Simulate list-picker API failure
+2. Customer taps Cek Poin button",Customer receives plain text summary of all points,Not Tested,
+WhatsApp Integration,Lihat Reward Button,Show all available rewards,"1. Customer taps Lihat Reward button from notification
+2. Check customer WhatsApp",Customer receives list of all available rewards across all merchants,Not Tested,
 UI/UX,Responsive Design,Owner dashboard mobile view,"1. Login as owner on mobile device
 2. Navigate through all menus",All menus accessible via bottom navigation and display correctly,Not Tested,
 UI/UX,Responsive Design,Cashier dashboard mobile view,"1. Login as cashier on mobile device

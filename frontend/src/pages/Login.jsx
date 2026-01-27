@@ -11,6 +11,12 @@ const isDemoMode = () => {
   return hostname.includes('demo.') || hostname === 'localhost' || hostname === '127.0.0.1';
 };
 
+// Email validation function
+const isValidEmail = (email) => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
+};
+
 // Required field label component
 const RequiredLabel = ({ children, isDemo }) => (
   <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-2">
@@ -61,6 +67,10 @@ export default function Login() {
     e.preventDefault();
     if (!forgotPasswordEmail) {
       setError('Masukkan email Anda');
+      return;
+    }
+    if (!isValidEmail(forgotPasswordEmail)) {
+      setError('Format email tidak valid');
       return;
     }
     setIsLoading(true);
@@ -327,13 +337,23 @@ export default function Login() {
                   </label>
                   <input
                     type={isDemo ? "text" : "email"}
-                    {...register('email', { required: !isDemo })}
+                    {...register('email', { 
+                      required: !isDemo,
+                      pattern: !isDemo ? {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: 'Format email tidak valid'
+                      } : undefined
+                    })}
                     disabled={isLoading}
-                    className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900"
+                    className={`w-full px-5 py-4 bg-slate-50 border-4 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 ${
+                      errors.email && !isDemo ? 'border-red-300' : 'border-slate-200'
+                    }`}
                     placeholder={isDemo ? "Isi bebas atau kosongkan" : "email@anda.com"}
                   />
                   {errors.email && !isDemo && (
-                    <p className="text-xs text-red-500 mt-1 font-bold">Email wajib diisi</p>
+                    <p className="text-xs text-red-500 mt-1 font-bold">
+                      {errors.email.message || 'Email wajib diisi'}
+                    </p>
                   )}
                 </div>
 
@@ -454,10 +474,15 @@ export default function Login() {
                         type="email"
                         value={forgotPasswordEmail}
                         onChange={(e) => setForgotPasswordEmail(e.target.value)}
-                        className="w-full px-5 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-brand-purple outline-none transition-all"
+                        className={`w-full px-5 py-3.5 bg-slate-50 border rounded-2xl focus:ring-2 focus:ring-brand-purple outline-none transition-all ${
+                          forgotPasswordEmail && !isValidEmail(forgotPasswordEmail) ? 'border-red-300' : 'border-slate-200'
+                        }`}
                         placeholder="Masukkan email Anda"
                         required
                       />
+                      {forgotPasswordEmail && !isValidEmail(forgotPasswordEmail) && (
+                        <p className="text-xs text-red-500 mt-1 font-bold">Format email tidak valid</p>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">

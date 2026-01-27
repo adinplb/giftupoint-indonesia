@@ -432,9 +432,31 @@ Owner creates point rule → All customers get WhatsApp notification
 Cashier clicks "Send Promo" → Customer gets personalized WhatsApp promo
 ```
 
-### **5. Multi-Card Carousel (Digital Wallet)**
+### **5. Interactive List-Picker - Cek Poin (NEW!)**
 ```
-Customer receives ALL their loyalty cards → One message showing all merchants
+Customer taps "Cek Poin" button
+    ↓
+Receives interactive list-picker with ALL merchants
+    ↓
+Taps on a store to see available rewards
+    ↓
+Can redeem rewards at the store
+```
+
+**Example List-Picker:**
+```
+💳 CEK POIN MEMBER
+
+Halo Budi 👋
+
+🎯 Total: 1,000 poin
+
+Pilih toko untuk lihat reward:
+
+[Pilih Toko ▼]
+  ├─ Kopi Kenangan (🥈 Silver • 150 poin)
+  ├─ Starbucks (🥉 Bronze • 50 poin)
+  └─ Fore Coffee (🥇 Gold • 800 poin)
 ```
 
 ---
@@ -449,11 +471,14 @@ Customer receives ALL their loyalty cards → One message showing all merchants
 
 ### **✅ WhatsApp (Twilio):**
 - [x] Welcome messages (UTILITY)
+- [x] Transaction notifications with Quick Reply buttons
 - [x] Rewards catalog broadcast (UTILITY)
 - [x] Point rules notification (UTILITY)
 - [x] Individual promo messages (UTILITY)
-- [x] Multi-card carousel (Digital Wallet)
+- [x] **Interactive List-Picker** for "Cek Poin" (NEW!)
+- [x] Multi-merchant points summary
 - [x] Cost-effective (~Rp 75/message)
+- [x] Session messages FREE (button responses)
 
 ### **✅ Core Features:**
 - [x] Customer management
