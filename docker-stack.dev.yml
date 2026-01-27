@@ -36,6 +36,7 @@ services:
       
       # Twilio Template (giftupoint_notification_25012026)
       - TWILIO_TEMPLATE_NOTIFICATION=${TWILIO_TEMPLATE_NOTIFICATION:-}
+      - TWILIO_TEMPLATE_WELCOME_CAROUSEL=${TWILIO_TEMPLATE_WELCOME_CAROUSEL:-}
       
       # Twilio Webhook Security
       - TWILIO_VALIDATE_WEBHOOK=${TWILIO_VALIDATE_WEBHOOK:-true}
