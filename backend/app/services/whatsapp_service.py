@@ -1079,20 +1079,22 @@ _Powered by GiftuPoint_ ✨"""
         customer_phone: str,
         store_name: str,
         customer_points: int,
-        rewards: List[Dict]
+        rewards: List[Dict],
+        store_id: str = None
     ) -> bool:
         """
         Send an interactive list-picker showing rewards from a specific store.
         
         This creates a dynamic list-picker content template via the Content API
         and sends it to the customer. Each reward appears as a selectable item.
-        When selected, the callback ID (REWARD:{reward_id}) triggers reward detail display.
+        When selected, the callback ID (REWARD:{reward_id}:{store_id}) triggers reward detail display.
         
         Args:
             customer_phone: Customer WhatsApp number
             store_name: Store name
             customer_points: Customer's current points at this store
             rewards: List of reward dictionaries with id, name, points_required, description
+            store_id: Store ID to include in callback for proper membership lookup
             
         Returns:
             bool: True if sent successfully
@@ -1119,9 +1121,11 @@ _Powered by GiftuPoint_ ✨"""
                 # Item display text (max 24 chars) - reward name only
                 item_text = reward_name[:24] if len(reward_name) > 24 else reward_name
                 
+                # Include store_id in callback for proper membership lookup (handles owner-level rewards)
+                callback_id = f"REWARD:{reward_id}:{store_id}" if store_id else f"REWARD:{reward_id}"
                 items.append({
                     "item": item_text,
-                    "id": f"REWARD:{reward_id}"  # ID for callback handling
+                    "id": callback_id  # ID for callback handling
                 })
             
             # Create dynamic content template via Content API

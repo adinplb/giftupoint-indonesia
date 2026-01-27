@@ -705,9 +705,12 @@ async def handle_twilio_webhook(request: Request):
         if list_id:
             logger.info(f"List picker selection received: {list_id}")
             if list_id.startswith("REWARD:"):
-                reward_id = list_id.replace("REWARD:", "")
-                logger.info(f"Processing REWARD selection for reward_id: {reward_id}")
-                await handle_reward_selection(clean_phone, reward_id)
+                # Format: REWARD:reward_id:store_id (store_id may be optional for legacy callbacks)
+                parts = list_id.replace("REWARD:", "").split(":")
+                reward_id = parts[0]
+                store_id = parts[1] if len(parts) > 1 else None
+                logger.info(f"Processing REWARD selection for reward_id: {reward_id}, store_id: {store_id}")
+                await handle_reward_selection(clean_phone, reward_id, store_id)
                 return {"status": "processed", "action": "reward_selection"}
             
             elif list_id.startswith("REDEEM:"):
@@ -1170,7 +1173,8 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             customer_phone=phone_number,
             store_name=store_name,
             customer_points=customer_points,
-            rewards=rewards
+            rewards=rewards,
+            store_id=store_id
         )
         
         logger.info(f"Sent reward list picker to {phone_number} for store {store_id}")
@@ -1235,11 +1239,16 @@ async def handle_view_history(phone_number: str, store_id: str):
         )
 
 
-async def handle_reward_selection(phone_number: str, reward_id: str):
+async def handle_reward_selection(phone_number: str, reward_id: str, passed_store_id: str = None):
     """
     Handle REWARD list picker selection
     
     Shows reward details and how to redeem
+    
+    Args:
+        phone_number: Customer's phone number
+        reward_id: The reward ID selected
+        passed_store_id: Store ID passed from the callback (for owner-level rewards without store_id)
     """
     try:
         if not reward_id:
@@ -1258,8 +1267,8 @@ async def handle_reward_selection(phone_number: str, reward_id: str):
         points_required = reward.get("points_required", 0)
         description = reward.get("description", "")
         
-        # Get store name
-        store_id = reward.get("store_id")
+        # Get store_id: prefer the one from the reward, fallback to passed_store_id (for owner-level rewards)
+        store_id = reward.get("store_id") or passed_store_id
         store = await db.get("stores", store_id) if store_id else None
         store_name = store.get("name", "Unknown Store") if store else "Toko"
         
