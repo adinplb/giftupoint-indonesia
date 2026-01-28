@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift } from 'lucide-react';
+import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift, ChevronDown } from 'lucide-react';
 
 // Declare Calendly on window
 declare global {
@@ -62,7 +62,7 @@ const AboutPage: React.FC = () => {
   };
 
   const openWhatsApp = () => {
-    const phone = '6281234567890'; // Replace with your actual WhatsApp number
+    const phone = '6281255411444';
     const message = encodeURIComponent('Halo GiftuPoint! Saya ingin bertanya tentang...');
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
@@ -116,9 +116,44 @@ const AboutPage: React.FC = () => {
             <a href="/#roi-calculator" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               ROI Calculator
             </a>
-            <span className="text-[11px] font-bold tracking-widest text-brand-purple uppercase">
-              About
-            </span>
+            
+            {/* About Dropdown */}
+            <div className="relative group">
+              <button 
+                className="flex items-center gap-1 text-[11px] font-bold tracking-widest text-brand-purple uppercase"
+              >
+                About <ChevronDown className="w-3 h-3 transition-transform duration-200 group-hover:rotate-180" />
+              </button>
+              
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none group-hover:pointer-events-auto">
+                <div className="w-56 bg-white border border-slate-100 rounded-2xl shadow-2xl py-2 overflow-hidden">
+                  <button 
+                    onClick={() => { setActiveTab('about'); window.scrollTo(0, 0); }}
+                    className="w-full text-left px-6 py-3 text-[11px] font-bold tracking-widest text-slate-500 hover:bg-slate-50 hover:text-brand-purple transition-colors uppercase"
+                  >
+                    About Us
+                  </button>
+                  <button 
+                    onClick={() => navigate('/panduan')}
+                    className="w-full text-left px-6 py-3 text-[11px] font-bold tracking-widest text-slate-500 hover:bg-slate-50 hover:text-brand-purple transition-colors uppercase"
+                  >
+                    User Guide
+                  </button>
+                  <button 
+                    onClick={() => { setActiveTab('terms'); window.scrollTo(0, 0); }}
+                    className="w-full text-left px-6 py-3 text-[11px] font-bold tracking-widest text-slate-500 hover:bg-slate-50 hover:text-brand-purple transition-colors uppercase"
+                  >
+                    Terms & Conditions
+                  </button>
+                  <button 
+                    onClick={() => { setActiveTab('support'); window.scrollTo(0, 0); }}
+                    className="w-full text-left px-6 py-3 text-[11px] font-bold tracking-widest text-slate-500 hover:bg-slate-50 hover:text-brand-purple transition-colors uppercase"
+                  >
+                    Support & Contact
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
@@ -604,6 +639,7 @@ const AboutPage: React.FC = () => {
               <ul className="space-y-3 text-slate-400 font-bold text-sm">
                 <li><a href="/" className="hover:text-brand-teal transition-colors">Home</a></li>
                 <li><button onClick={() => { setActiveTab('about'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">About Us</button></li>
+                <li><button onClick={() => navigate('/panduan')} className="hover:text-brand-teal transition-colors">User Guide</button></li>
                 <li><a href="/#pricing" className="hover:text-brand-teal transition-colors">Pricing</a></li>
                 <li><button onClick={() => { setActiveTab('support'); window.scrollTo(0, 0); }} className="hover:text-brand-teal transition-colors">Contact</button></li>
               </ul>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminHeader from '../components/AdminHeader';
@@ -9,7 +9,17 @@ import AdminBottomNav from '../components/AdminBottomNav';
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
-  const [currentView, setCurrentView] = useState('dashboard');
+  
+  // Use URL search params to persist current view on refresh
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validViews = ['dashboard', 'invoices', 'support'];
+  const viewFromUrl = searchParams.get('view');
+  const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'dashboard';
+  
+  const setCurrentView = (view) => {
+    setSearchParams({ view }, { replace: true });
+  };
+  
   const [summary, setSummary] = useState(null);
   const [merchants, setMerchants] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   ChevronDown, 
   ChevronRight,
@@ -21,7 +21,12 @@ import {
   QrCode,
   Smartphone,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Send,
+  Instagram,
+  Linkedin,
+  Twitter,
+  Youtube
 } from 'lucide-react';
 
 // Accordion Component
@@ -121,6 +126,11 @@ const SectionDivider = ({ title }: { title: string }) => (
 export default function UserGuide() {
   const [activeTab, setActiveTab] = useState<'owner' | 'cashier'>('owner');
   
+  // Scroll to top when page loads
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100">
       {/* Header */}
@@ -138,10 +148,10 @@ export default function UserGuide() {
       <div className="bg-gradient-to-r from-brand-purple via-violet-600 to-brand-purple py-10 sm:py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white uppercase tracking-tight mb-3 sm:mb-4">
-            Panduan Pengguna
+            User Guide
           </h1>
           <p className="text-purple-100 text-sm sm:text-lg font-medium max-w-2xl mx-auto">
-            Panduan lengkap menggunakan GiftuPoint untuk pemilik bisnis dan kasir
+            Complete guide to using GiftuPoint for business owners and cashiers
           </p>
         </div>
       </div>
@@ -834,7 +844,7 @@ export default function UserGuide() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a
-                href="https://wa.me/6281234567890"
+                href="https://wa.me/6281255411444"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-500 text-white font-bold rounded-xl hover:bg-emerald-600 transition-colors"
@@ -853,15 +863,67 @@ export default function UserGuide() {
         </div>
       </div>
 
-      {/* Footer Brand */}
-      <footer className="bg-slate-900 text-white py-8 mt-16">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-          <img src="/img/logo-full-dark.png" alt="GiftuPoint" className="h-10 mx-auto mb-4" />
-          <p className="text-slate-400 text-sm">
-            © 2024 GiftuPoint. All rights reserved.
-          </p>
-        </div>
-      </footer>
+      {/* Footer - Matching Landing Page */}
+      <Footer />
     </div>
+  );
+};
+
+// Footer Component matching Landing Page
+const Footer = () => {
+  const navigate = useNavigate();
+  
+  return (
+    <footer id="footer" className="bg-[#0F172A] pt-32 pb-16 px-6 text-white border-t border-white/5 mt-16">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid md:grid-cols-4 gap-12 md:gap-20 mb-24">
+          <div className="col-span-1">
+            <div className="flex items-center gap-3 mb-8">
+              <img 
+                src="/img/logo-full-dark.png" 
+                alt="GiftuPoint" 
+                className="h-10 w-auto"
+              />
+            </div>
+            <p className="text-slate-500 font-bold leading-relaxed text-sm">Program loyalitas berbasis WhatsApp untuk bisnis F&B dan retail di Indonesia.</p>
+          </div>
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-8">Quick Links</h4>
+            <ul className="space-y-4 text-slate-400 font-bold text-sm">
+              <li><button onClick={() => navigate('/')} className="hover:text-brand-teal transition-colors">Home</button></li>
+              <li><button onClick={() => navigate('/about?tab=about')} className="hover:text-brand-teal transition-colors">About Us</button></li>
+              <li><span className="text-brand-teal">User Guide</span></li>
+              <li><a href="/#pricing" className="hover:text-brand-teal transition-colors">Pricing</a></li>
+              <li><button onClick={() => navigate('/about?tab=support')} className="hover:text-brand-teal transition-colors">Contact</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-8">Legal</h4>
+            <ul className="space-y-4 text-slate-400 font-bold text-sm">
+              <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-brand-teal transition-colors">Terms & Conditions</button></li>
+              <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-brand-teal transition-colors">Privacy Policy</button></li>
+              <li><button onClick={() => navigate('/about?tab=terms')} className="hover:text-brand-teal transition-colors">Cookie Policy</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-8">Newsletter</h4>
+            <p className="text-slate-500 font-bold text-xs mb-6">Dapatkan tips loyalitas dan update produk terbaru.</p>
+            <div className="flex gap-2 p-2 bg-slate-800 rounded-2xl border border-slate-700">
+              <input type="email" placeholder="Email" className="bg-transparent border-none outline-none px-4 flex-grow text-sm font-bold placeholder:text-slate-600 text-white" />
+              <button className="p-3 bg-brand-teal text-slate-900 rounded-xl hover:opacity-90 transition-colors"><Send className="w-4 h-4" /></button>
+            </div>
+          </div>
+        </div>
+        <div className="pt-16 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
+          <p className="text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">© 2026 GiftuPoint by PT. Nexaops Solusi Digital. All rights reserved.</p>
+          <div className="flex gap-6">
+            <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-pink-400 hover:bg-slate-700 transition-all"><Instagram className="w-5 h-5" /></a>
+            <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-slate-700 transition-all"><Linkedin className="w-5 h-5" /></a>
+            <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-sky-400 hover:bg-slate-700 transition-all"><Twitter className="w-5 h-5" /></a>
+            <a href="https://youtube.com/@giftupoint" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-slate-700 transition-all"><Youtube className="w-5 h-5" /></a>
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 };

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
@@ -30,7 +31,17 @@ export default function Dashboard() {
   if (user?.role === 'cashier') {
     return <CashierDashboard />;
   }
-  const [currentView, setCurrentView] = useState('performance');
+  
+  // Use URL search params to persist current view on refresh
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validViews = ['performance', 'customers', 'rewards', 'billing', 'account'];
+  const viewFromUrl = searchParams.get('view');
+  const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'performance';
+  
+  const setCurrentView = (view) => {
+    setSearchParams({ view }, { replace: true });
+  };
+  
   const [showSupport, setShowSupport] = useState(false);
   const [accountView, setAccountView] = useState(null); // null | 'profile' | 'cashier' - determines which view to show in modal
   const [isEditingPhone, setIsEditingPhone] = useState(false);
@@ -282,7 +293,7 @@ export default function Dashboard() {
                   <h4 className="font-bold text-lg mb-2">WhatsApp Support</h4>
                   <p className="text-sm text-purple-100 mb-4">Hubungi tim support kami via WhatsApp untuk respon cepat</p>
                   <a
-                    href="https://wa.me/6281234567890"
+                    href="https://wa.me/6281255411444"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 bg-white text-brand-purple px-4 py-2 rounded-xl font-bold text-sm hover:bg-purple-50 transition-all"
