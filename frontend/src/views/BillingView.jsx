@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import api from '../services/api';
 import useAuthStore from '../stores/authStore';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -29,6 +29,49 @@ export default function BillingView() {
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
+
+  // Calculate available years based on user registration date
+  const { availableYears, availableMonths } = useMemo(() => {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    
+    // Get registration date from user, default to current date if not available
+    const registrationDate = user?.created_at ? new Date(user.created_at) : new Date();
+    const regYear = registrationDate.getFullYear();
+    const regMonth = registrationDate.getMonth() + 1;
+    
+    // Generate years from registration year to current year
+    const years = [];
+    for (let y = regYear; y <= currentYear; y++) {
+      years.push(y);
+    }
+    
+    // Generate available months for the selected year
+    let monthsForYear = [];
+    for (let m = 1; m <= 12; m++) {
+      // Skip months before registration
+      if (selectedYear === regYear && m < regMonth) continue;
+      // Skip months after current date
+      if (selectedYear === currentYear && m > currentMonth) continue;
+      monthsForYear.push(m);
+    }
+    
+    // Fallback: if no months available (edge case), show current month
+    if (monthsForYear.length === 0) {
+      monthsForYear = [currentMonth];
+    }
+    
+    return { availableYears: years, availableMonths: monthsForYear };
+  }, [user?.created_at, selectedYear]);
+
+  // Adjust selected month when year changes to ensure valid selection
+  useEffect(() => {
+    if (availableMonths.length > 0 && !availableMonths.includes(selectedMonth)) {
+      // Select the latest available month for the selected year
+      setSelectedMonth(availableMonths[availableMonths.length - 1]);
+    }
+  }, [availableMonths, selectedMonth]);
 
   useEffect(() => {
     fetchBillingData();
@@ -318,8 +361,8 @@ export default function BillingView() {
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
               className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
             >
-              {months.map((month, idx) => (
-                <option key={idx} value={idx + 1} className="text-slate-900">{month}</option>
+              {availableMonths.map((monthNum) => (
+                <option key={monthNum} value={monthNum} className="text-slate-900">{months[monthNum - 1]}</option>
               ))}
             </select>
             <select
@@ -327,7 +370,7 @@ export default function BillingView() {
               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
               className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
             >
-              {[2024, 2025, 2026].map(year => (
+              {availableYears.map(year => (
                 <option key={year} value={year} className="text-slate-900">{year}</option>
               ))}
             </select>

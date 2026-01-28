@@ -1340,32 +1340,21 @@ _Powered by GiftuPoint_ ✨"""
             return False
         
         if not self.template_welcome_carousel:
-            logger.warning("Welcome carousel template not configured. Falling back to text message.")
-            # Fallback to text welcome message (same as carousel body, without cards)
-            fallback_message = f"""🎉 SELAMAT DATANG!
-
-Halo {customer_name} 👋
-
-Selamat bergabung sebagai member {store_name}!
-
-🎁 BONUS PENDAFTARAN
-⭐ Poin Awal: +{initial_points}
-
-━━━━━━━━━━━━━━━━━━
-💰 TOTAL POIN: {total_points}
-━━━━━━━━━━━━━━━━━━
-
-🛍️ Setiap transaksi Rp 10.000 = 1 poin
-🎁 Tukarkan poin dengan reward menarik!
-
-Ketik *Cek Poin* atau *Lihat Reward* untuk mulai!
-
-_Powered by GiftuPoint_ ✨"""
-            await self.send_text_message(
-                to=customer_phone,
-                message=fallback_message
-            )
-            return True
+            logger.warning("Welcome carousel template not configured. Falling back to notification template.")
+            # Fallback to notification template (which MUST be configured for the system to work)
+            # Text messages don't work for new customers without a 24h session window!
+            if self.template_notification:
+                return await self.send_notification(
+                    customer_phone=customer_phone,
+                    customer_name=customer_name,
+                    store_name=store_name,
+                    transaction_amount=0,  # No transaction yet
+                    points_earned=initial_points,
+                    total_points=total_points
+                )
+            else:
+                logger.error("No template configured for welcome message. Cannot send to new customers without a 24h session.")
+                return False
 
         try:
             to_number = self._format_whatsapp_number(customer_phone)
@@ -1392,32 +1381,19 @@ _Powered by GiftuPoint_ ✨"""
             return False
         except TwilioRestException as e:
             logger.error(f"Failed to send welcome carousel: {e.msg}")
-            # Fallback to text if carousel fails (same as carousel body, without cards)
-            logger.info("Falling back to text welcome message")
-            fallback_message = f"""🎉 SELAMAT DATANG!
-
-Halo {customer_name} 👋
-
-Selamat bergabung sebagai member {store_name}!
-
-🎁 BONUS PENDAFTARAN
-⭐ Poin Awal: +{initial_points}
-
-━━━━━━━━━━━━━━━━━━
-💰 TOTAL POIN: {total_points}
-━━━━━━━━━━━━━━━━━━
-
-🛍️ Setiap transaksi Rp 10.000 = 1 poin
-🎁 Tukarkan poin dengan reward menarik!
-
-Ketik *Cek Poin* atau *Lihat Reward* untuk mulai!
-
-_Powered by GiftuPoint_ ✨"""
-            await self.send_text_message(
-                to=customer_phone,
-                message=fallback_message
-            )
-            return True
+            # Fallback to notification template if carousel fails
+            # Text messages don't work for new customers without a 24h session window!
+            logger.info("Falling back to notification template for welcome")
+            if self.template_notification:
+                return await self.send_notification(
+                    customer_phone=customer_phone,
+                    customer_name=customer_name,
+                    store_name=store_name,
+                    transaction_amount=0,
+                    points_earned=initial_points,
+                    total_points=total_points
+                )
+            return False
         except Exception as e:
             logger.error(f"Unexpected error sending welcome carousel: {str(e)}")
             return False

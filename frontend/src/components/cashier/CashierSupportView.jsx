@@ -17,7 +17,7 @@ export default function CashierSupportView() {
         <div className="p-6 space-y-4">
           {/* WhatsApp Support */}
           <a
-            href="https://wa.me/6281234567890"
+            href="https://wa.me/6281255411444"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-4 p-5 bg-green-500 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
@@ -51,7 +51,7 @@ export default function CashierSupportView() {
 
           {/* Phone Support */}
           <a
-            href="tel:+6281234567890"
+            href="tel:+6281255411444"
             className="flex items-center gap-4 p-5 bg-brand-purple rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
           >
             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -59,7 +59,7 @@ export default function CashierSupportView() {
             </div>
             <div className="flex-1">
               <p className="font-black text-white uppercase">Call Support</p>
-              <p className="text-sm text-purple-100 font-bold">+62 812-3456-7890</p>
+              <p className="text-sm text-purple-100 font-bold">+62 812-5541-1444</p>
             </div>
             <ExternalLink className="w-5 h-5 text-white/70 group-hover:text-white transition-colors" />
           </a>

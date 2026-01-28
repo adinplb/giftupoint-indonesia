@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Gift } from 'lucide-react';
@@ -58,6 +58,11 @@ export default function Login() {
   const [showEmailNotVerified, setShowEmailNotVerified] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [resendingSent, setResendingSent] = useState(false);
+
+  // Scroll to top when page loads
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const isDemo = isDemoMode();
 
   const { register, handleSubmit, formState: { errors }, getValues } = useForm();

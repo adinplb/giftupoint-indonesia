@@ -141,6 +141,7 @@ class MerchantMembership(BaseModel):
     """
     store_id: str  # Store ID
     owner_id: str  # Owner/Merchant ID
+    full_name: Optional[str] = None  # Customer name for THIS specific merchant (can differ per store)
     points: int = 0  # Points with this merchant (legacy)
     total_points: int = 0  # Total points with this merchant
     tier: CustomerTier = CustomerTier.BRONZE

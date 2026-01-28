@@ -1263,6 +1263,37 @@ async def handle_reward_selection(phone_number: str, reward_id: str, passed_stor
             )
             return
         
+        # Check if reward is active
+        if not reward.get("is_active", True):
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="😔 *Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+            )
+            return
+        
+        # Check if reward is expired
+        now = datetime.utcnow()
+        valid_until = reward.get("valid_until")
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except:
+                    valid_until = None
+            
+            if valid_until and isinstance(valid_until, datetime):
+                end_of_day = valid_until.replace(hour=23, minute=59, second=59)
+                if now > end_of_day:
+                    await whatsapp_service.send_text_message(
+                        to=phone_number,
+                        message="😔 *Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                    )
+                    return
+        
         reward_name = reward.get("name", "Reward")
         points_required = reward.get("points_required", 0)
         description = reward.get("description", "")
@@ -1364,6 +1395,29 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
                 message="😔 *Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
             )
             return
+        
+        # Check if reward is expired
+        now = datetime.utcnow()
+        valid_until = reward.get("valid_until")
+        if valid_until:
+            if isinstance(valid_until, str):
+                try:
+                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
+                    if 'T' in valid_until:
+                        valid_until = datetime.fromisoformat(valid_until)
+                    else:
+                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
+                except:
+                    valid_until = None
+            
+            if valid_until and isinstance(valid_until, datetime):
+                end_of_day = valid_until.replace(hour=23, minute=59, second=59)
+                if now > end_of_day:
+                    await whatsapp_service.send_text_message(
+                        to=phone_number,
+                        message="😔 *Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                    )
+                    return
         
         # Get store info
         store = await db.get("stores", store_id)

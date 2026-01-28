@@ -17,6 +17,9 @@ export default function ResetPassword() {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
+    // Scroll to top when page loads
+    window.scrollTo(0, 0);
+    
     if (!token) {
       setError('Token tidak valid. Silakan minta link reset password baru.');
     }

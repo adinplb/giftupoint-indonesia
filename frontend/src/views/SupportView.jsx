@@ -26,7 +26,7 @@ export default function SupportView() {
             <h4 className="font-bold text-lg mb-2">Chat via WhatsApp</h4>
             <p className="text-sm text-teal-50 mb-4">Respon cepat dalam hitungan menit! 💬</p>
             <a
-              href="https://wa.me/6281234567890"
+              href="https://wa.me/6281255411444"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-modern inline-flex items-center gap-2 bg-white text-teal-600 px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-teal-50 transition-all shadow-lg"

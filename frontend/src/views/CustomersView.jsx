@@ -280,32 +280,28 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   const storeId = stores?.[0]?.id || stores?.[0]?.store_id || null;
   const storeIds = stores?.map(s => s.id || s.store_id) || [];
 
-  // Transform customers to extract membership data
+  // Transform customers to extract membership data for THIS store only
   const transformedCustomers = useMemo(() => {
     return customers.map(c => {
-      // Find the first membership that belongs to one of the owner's stores
-      const membership = c.memberships?.find(m => storeIds.includes(m.store_id)) || c.memberships?.[0] || {};
+      // Find the membership that belongs to one of the owner's stores (this merchant)
+      const membership = c.memberships?.find(m => storeIds.includes(m.store_id)) || {};
       
-      // Aggregate total points across all memberships if multiple
-      const totalPointsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_points || 0), 0) || 0;
-      const totalVisitsAllStores = c.memberships?.reduce((sum, m) => sum + (m.total_transactions || 0), 0) || 0;
+      // Use only THIS store's membership data, NOT aggregated across all stores
+      const storePoints = membership.total_points || 0;
+      const storeVisits = membership.total_transactions || 0;
+      const storeTier = (membership.tier || 'BRONZE').toUpperCase();
+      const storeName = membership.full_name || c.full_name || '';
       
-      // Get the highest tier across all memberships (include PLATINUM)
-      const tierPriority = { 'PLATINUM': 4, 'GOLD': 3, 'SILVER': 2, 'BRONZE': 1 };
-      const highestTier = c.memberships?.reduce((highest, m) => {
-        const mTier = (m.tier || 'BRONZE').toUpperCase();
-        return (tierPriority[mTier] || 0) > (tierPriority[highest] || 0) ? mTier : highest;
-      }, 'BRONZE') || 'BRONZE';
-      
-      // Calculate visits - at least 1 if customer exists
-      const visits = totalVisitsAllStores || c.total_transactions || c.total_visits || 0;
+      // Calculate visits - at least 1 if customer exists in this store
+      const visits = storeVisits || 0;
       
       return {
         ...c,
-        // Use aggregated data from memberships if available
-        total_points: totalPointsAllStores || c.total_points || 0,
+        // Use THIS store's membership data only
+        full_name: storeName,
+        total_points: storePoints,
         total_visits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
-        tier: highestTier || c.tier || 'BRONZE',
+        tier: storeTier,
         last_visit: membership.last_visit || c.updated_at || c.last_visit,
       };
     });
