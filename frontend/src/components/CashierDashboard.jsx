@@ -112,10 +112,12 @@ export default function CashierDashboard() {
             // Find membership for this store
             const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
             const visits = membership.total_transactions || c.total_transactions || 0;
+            // Use store-specific name if available, fallback to global name
+            const customerName = membership.full_name || c.full_name;
             return {
               id: c.id || c.customer_id,
               ownerId: membership.owner_id || c.owner_id,
-              name: c.full_name,
+              name: customerName,
               whatsapp: c.whatsapp_number,
               lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
               totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists
@@ -169,10 +171,12 @@ export default function CashierDashboard() {
         const transformedCustomers = apiCustomers.map(c => {
           const membership = c.memberships?.find(m => m.store_id === user.store_id) || {};
           const visits = membership.total_transactions || c.total_transactions || 0;
+          // Use store-specific name if available, fallback to global name
+          const customerName = membership.full_name || c.full_name;
           return {
             id: c.id || c.customer_id,
             ownerId: membership.owner_id || c.owner_id,
-            name: c.full_name,
+            name: customerName,
             whatsapp: c.whatsapp_number,
             lastVisit: c.updated_at ? new Date(c.updated_at).toLocaleDateString('id-ID') : '-',
             totalVisits: visits > 0 ? visits : 1, // At least 1 visit if customer exists

@@ -552,7 +552,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
                           <span className="inline-flex items-center gap-1.5 text-sm text-slate-600">
                             <Users className="w-3.5 h-3.5 text-slate-400" />
                             <span className="font-bold">{redeemedCount}</span>
-                            <span className="text-slate-400">pelanggan</span>
                           </span>
                         </td>
 
