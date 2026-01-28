@@ -57,6 +57,11 @@ export default function BillingView() {
       monthsForYear.push(m);
     }
     
+    // Fallback: if no months available (edge case), show current month
+    if (monthsForYear.length === 0) {
+      monthsForYear = [currentMonth];
+    }
+    
     return { availableYears: years, availableMonths: monthsForYear };
   }, [user?.created_at, selectedYear]);
 
