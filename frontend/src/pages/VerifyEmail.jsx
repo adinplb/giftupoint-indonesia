@@ -11,6 +11,9 @@ export default function VerifyEmail() {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
+    // Scroll to top when page loads
+    window.scrollTo(0, 0);
+    
     if (!token) {
       setStatus('no-token');
       setMessage('Token tidak ditemukan. Silakan cek link dari email Anda.');

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
 import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI } from '../services/api';
@@ -22,16 +23,16 @@ export default function CashierDashboard() {
   const logout = useAuthStore((state) => state.logout);
   const toast = useToast();
 
-  // Persist view state in localStorage to survive page refresh
-  const [view, setView] = useState(() => {
-    const savedView = localStorage.getItem('cashierView');
-    return savedView || 'new';
-  }); // 'new' | 'registered' | 'rules'
+  // Use URL search params to persist current view on refresh
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validViews = ['new', 'registered', 'rules', 'rewards', 'support', 'account'];
+  const viewFromUrl = searchParams.get('view');
+  const view = validViews.includes(viewFromUrl) ? viewFromUrl : 'new';
+  
+  const setView = (newView) => {
+    setSearchParams({ view: newView }, { replace: true });
+  };
 
-  // Save view to localStorage whenever it changes
-  useEffect(() => {
-    localStorage.setItem('cashierView', view);
-  }, [view]);
   const [customers, setCustomers] = useState([]);
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);

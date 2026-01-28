@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
@@ -30,7 +31,17 @@ export default function Dashboard() {
   if (user?.role === 'cashier') {
     return <CashierDashboard />;
   }
-  const [currentView, setCurrentView] = useState('performance');
+  
+  // Use URL search params to persist current view on refresh
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validViews = ['performance', 'customers', 'rewards', 'billing', 'account'];
+  const viewFromUrl = searchParams.get('view');
+  const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'performance';
+  
+  const setCurrentView = (view) => {
+    setSearchParams({ view }, { replace: true });
+  };
+  
   const [showSupport, setShowSupport] = useState(false);
   const [accountView, setAccountView] = useState(null); // null | 'profile' | 'cashier' - determines which view to show in modal
   const [isEditingPhone, setIsEditingPhone] = useState(false);

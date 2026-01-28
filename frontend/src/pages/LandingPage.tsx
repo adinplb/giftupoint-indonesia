@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Gift, Rocket, TrendingUp, Flag, 
@@ -31,6 +31,11 @@ const LandingPage: React.FC = () => {
   const annualNetProfitIncrease = tambahanOmzet * 12;
   const biayaInvestasiTahunan = retainedOmzetDengan * 0.05 * 12;
   const roiScore = (annualNetProfitIncrease / (biayaInvestasiTahunan || 1)).toFixed(1);
+
+  // Scroll to top when page loads
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   React.useEffect(() => {
     const handleScroll = () => {
