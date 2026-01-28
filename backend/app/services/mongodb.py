@@ -514,6 +514,7 @@ class MongoDB:
             new_membership = {
                 'store_id': store_id,
                 'owner_id': owner_id,
+                'full_name': full_name,  # Store name per membership (can differ per store)
                 'total_points': initial_points,
                 'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()
@@ -540,6 +541,7 @@ class MongoDB:
             first_membership = {
                 'store_id': store_id,
                 'owner_id': owner_id,
+                'full_name': full_name,  # Store name per membership
                 'total_points': initial_points,
                 'total_transactions': 1,  # Registration counts as first transaction
                 'joined_at': datetime.utcnow()

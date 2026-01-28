@@ -15,6 +15,7 @@ from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from ..utils.qrcode_generator import generate_qr_code_base64
+from .customers import get_customer_name_for_store
 from datetime import datetime
 import logging
 
@@ -515,10 +516,13 @@ async def create_redemption(
             detail=f"Insufficient points. Required: {points_required}, Available: {available_points}"
         )
 
+    # Get customer name for this specific store (may differ from global name)
+    customer_name_for_store = get_customer_name_for_store(customer, redemption_data.store_id)
+
     # Create redemption
     redemption_dict = {
         "customer_id": redemption_data.customer_id,
-        "customer_name": customer["full_name"],
+        "customer_name": customer_name_for_store,  # Use store-specific name
         "reward_id": redemption_data.reward_id,
         "reward_name": reward["name"],
         "points_used": points_required,
@@ -556,11 +560,14 @@ async def create_redemption(
         created_redemption["redemption_code"]
     )
 
+    # Get customer name for this specific store (may differ from global name)
+    customer_name_for_store = get_customer_name_for_store(customer, redemption_data.store_id)
+
     # Send WhatsApp notification with redemption code
     try:
         await whatsapp_service.send_redemption_notification(
             customer_whatsapp=customer["whatsapp_number"],
-            customer_name=customer["full_name"],
+            customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
             reward_name=reward["name"],
             points_used=points_required,
@@ -698,11 +705,14 @@ async def create_pending_redemption(
         pending_redemption["redemption_code"]
     )
 
+    # Get customer name for this specific store (may differ from global name)
+    customer_name_for_store = get_customer_name_for_store(customer, redemption_data.store_id)
+
     # Send WhatsApp notification with redemption code
     try:
         await whatsapp_service.send_redemption_notification(
             customer_whatsapp=customer["whatsapp_number"],
-            customer_name=customer["full_name"],
+            customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
             reward_name=reward["name"],
             points_used=points_required,

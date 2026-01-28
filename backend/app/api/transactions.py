@@ -4,6 +4,7 @@ from ..models.schemas import TransactionCreate, TransactionCreateManual, Transac
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
+from .customers import get_customer_name_for_store
 import logging
 
 logger = logging.getLogger(__name__)
@@ -96,9 +97,12 @@ async def create_transaction(
         "created_by": current_user["user_id"]
     }
 
+    # Get customer name for this specific store (may differ from global name)
+    customer_name_for_store = get_customer_name_for_store(customer, transaction_data.store_id)
+
     # create_transaction returns the full transaction dict, not just an ID
     created_transaction = await db.create_transaction(transaction_dict)
-    created_transaction["customer_name"] = customer["full_name"]
+    created_transaction["customer_name"] = customer_name_for_store
     
     # Get the transaction_id from the created transaction
     transaction_id = created_transaction.get("transaction_id")
@@ -131,7 +135,7 @@ async def create_transaction(
         
         result = await whatsapp_service.send_notification(
             customer_phone=customer["whatsapp_number"],
-            customer_name=customer["full_name"],
+            customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
             transaction_amount=transaction_data.transaction_amount,
             points_earned=points_earned,
@@ -195,7 +199,10 @@ async def create_manual_transaction(
 
     transaction_id = await db.create_transaction(transaction_dict)
     created_transaction = await db.get("transactions", transaction_id)
-    created_transaction["customer_name"] = customer["full_name"]
+    
+    # Get customer name for this specific store (may differ from global name)
+    customer_name_for_store = get_customer_name_for_store(customer, transaction_data.store_id)
+    created_transaction["customer_name"] = customer_name_for_store
 
     # Get updated customer to get latest total_points
     updated_customer = await db.get("customers", transaction_data.customer_id)
@@ -213,7 +220,7 @@ async def create_manual_transaction(
         try:
             await whatsapp_service.send_notification(
                 customer_phone=customer["whatsapp_number"],
-                customer_name=customer["full_name"],
+                customer_name=customer_name_for_store,  # Use store-specific name
                 store_name=store["name"],
                 transaction_amount=0,  # Manual adjustment
                 points_earned=transaction_data.points_earned,

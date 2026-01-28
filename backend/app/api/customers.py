@@ -11,8 +11,38 @@ from ..models.schemas import (
 from ..core.security import get_current_user
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/customers", tags=["Customers"])
+
+
+def get_customer_name_for_store(customer: dict, store_id: str) -> str:
+    """
+    Get customer name for a specific store.
+    
+    Since a customer can have different names at different merchants,
+    we first check the membership-level name, then fall back to the
+    global customer name.
+    
+    Args:
+        customer: Customer dict with memberships
+        store_id: Store ID to get name for
+        
+    Returns:
+        The customer name for this store, or the global name as fallback
+    """
+    memberships = customer.get("memberships", [])
+    for m in memberships:
+        if m.get("store_id") == store_id:
+            # Return membership-level name if available
+            membership_name = m.get("full_name")
+            if membership_name:
+                return membership_name
+            break
+    # Fall back to global customer name
+    return customer.get("full_name", "Customer")
 
 
 def enrich_customer_with_tier(customer: dict) -> dict:
@@ -147,6 +177,9 @@ async def create_customer(
     if current_membership:
         initial_points = current_membership.get("total_points", 0)
 
+    # Get the customer name for this specific store
+    customer_name_for_store = get_customer_name_for_store(created_customer, customer_data.store_id)
+
     # Create initial transaction record if there are points or transaction amount
     # This ensures the transaction shows up in owner's Recent Transactions
     if initial_points > 0 or initial_transaction_amount > 0:
@@ -157,7 +190,7 @@ async def create_customer(
             "transaction_amount": initial_transaction_amount,
             "points_earned": initial_points,
             "transaction_type": "earn",
-            "description": f"Member registration: {created_customer['full_name']}",
+            "description": f"Member registration: {customer_name_for_store}",
             "applied_rule_id": None,
             "created_by": current_user["user_id"],
             "is_registration": True  # Flag to identify registration transactions
@@ -166,16 +199,18 @@ async def create_customer(
 
     # Send WhatsApp welcome notification for new member
     try:
-        await whatsapp_service.send_welcome_carousel(
+        logger.info(f"Sending welcome carousel to {created_customer['whatsapp_number']} for store {store['name']}")
+        result = await whatsapp_service.send_welcome_carousel(
             customer_phone=created_customer["whatsapp_number"],
-            customer_name=created_customer["full_name"],
+            customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
             initial_points=initial_points,
             total_points=initial_points  # For new members, total = initial
         )
+        logger.info(f"Welcome carousel send result: {result}")
     except Exception as e:
         # Log error but don't fail customer creation
-        print(f"Failed to send WhatsApp notification: {str(e)}")
+        logger.error(f"Failed to send WhatsApp welcome notification: {str(e)}", exc_info=True)
 
     return CustomerResponse(**enrich_customer_with_tier(created_customer))
 
@@ -341,7 +376,12 @@ async def delete_customer(
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Permanently delete a customer
+    Delete a customer's membership from the current store.
+    
+    Multi-Card Aware:
+    - If customer has memberships at other stores, only remove THIS store's membership
+    - If customer has no other memberships, delete the entire customer record
+    
     Only cashiers can delete customers (owners are read-only)
     """
     
@@ -366,7 +406,8 @@ async def delete_customer(
         cashier_store_id = user.get("store_id") if user else None
     
     # Check if customer has membership at cashier's store
-    customer_store_ids = [m.get("store_id") for m in customer.get("memberships", [])]
+    memberships = customer.get("memberships", [])
+    customer_store_ids = [m.get("store_id") for m in memberships]
     if not customer_store_ids:
         customer_store_ids = [customer.get("store_id")]
     
@@ -376,22 +417,50 @@ async def delete_customer(
             detail="Access denied. Customer is not registered at your store."
         )
 
-    # Update transactions to set customer_name to null (keep transaction history)
+    # Update transactions for THIS STORE ONLY to set customer_name to null (keep transaction history)
     await db.db.transactions.update_many(
-        {"customer_id": customer_id},
+        {"customer_id": customer_id, "store_id": cashier_store_id},
         {"$set": {"customer_name": None, "customer_whatsapp": None}}
     )
 
-    # Delete the customer
-    deleted = await db.delete("customers", customer_id)
+    # Filter out this store's membership
+    new_memberships = [m for m in memberships if m.get("store_id") != cashier_store_id]
     
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to delete customer"
-        )
+    customer_name = customer.get('full_name')
+    
+    if new_memberships:
+        # Customer has other memberships at other stores, just remove this store's membership
+        # Also recalculate total_points based on remaining memberships
+        new_total_points = sum(m.get("total_points", 0) for m in new_memberships)
+        new_total_transactions = sum(m.get("total_transactions", 0) for m in new_memberships)
+        
+        updated = await db.update("customers", customer_id, {
+            "memberships": new_memberships,
+            "total_points": new_total_points,
+            "total_transactions": new_total_transactions
+        })
+        
+        if not updated:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to remove customer membership"
+            )
+        
+        return {
+            "message": f"Customer {customer_name} has been removed from this store",
+            "note": f"Customer still has {len(new_memberships)} membership(s) at other store(s)"
+        }
+    else:
+        # No more memberships, delete the entire customer record
+        deleted = await db.delete("customers", customer_id)
+        
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete customer"
+            )
 
-    return {"message": f"Customer {customer.get('full_name')} has been permanently deleted"}
+        return {"message": f"Customer {customer_name} has been permanently deleted"}
 
 
 @router.post("/{customer_id}/reactivate", response_model=CustomerResponse)

@@ -86,7 +86,7 @@ const LandingPage: React.FC = () => {
                     onClick={() => navigate('/panduan')}
                     className="w-full text-left px-6 py-3 text-[11px] font-bold tracking-widest text-slate-500 hover:bg-slate-50 hover:text-brand-purple transition-colors uppercase"
                   >
-                    Panduan Pengguna
+                    User Guide
                   </button>
                   <button 
                     onClick={() => navigate('/about?tab=terms')}
@@ -321,7 +321,7 @@ const LandingPage: React.FC = () => {
               <ul className="space-y-4 text-slate-400 font-bold text-sm">
                 <li><button onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})} className="hover:text-brand-teal transition-colors">Home</button></li>
                 <li><button onClick={() => navigate('/about?tab=about')} className="hover:text-brand-teal transition-colors">About Us</button></li>
-                <li><button onClick={() => navigate('/panduan')} className="hover:text-brand-teal transition-colors">Panduan Pengguna</button></li>
+                <li><button onClick={() => navigate('/panduan')} className="hover:text-brand-teal transition-colors">User Guide</button></li>
                 <li><a href="#pricing" onClick={(e) => handleLinkClick(e, '#pricing')} className="hover:text-brand-teal transition-colors">Pricing</a></li>
                 <li><button onClick={() => navigate('/about?tab=support')} className="hover:text-brand-teal transition-colors">Contact</button></li>
               </ul>
