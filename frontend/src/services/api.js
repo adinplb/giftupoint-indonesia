@@ -9,10 +9,55 @@ const api = axios.create({
   },
 });
 
+// Helper to get token based on current path/role
+const getActiveToken = () => {
+  const path = window.location.pathname;
+  
+  // Determine which role's token to use based on current path
+  if (path.includes('/admin')) {
+    return localStorage.getItem('admin_token');
+  } else if (path.includes('/cashier')) {
+    return localStorage.getItem('cashier_token');
+  } else if (path.includes('/owner') || path.includes('/dashboard') || path.includes('/stores') || 
+             path.includes('/customers') || path.includes('/transactions') || path.includes('/rewards') ||
+             path.includes('/broadcasts') || path.includes('/billing')) {
+    return localStorage.getItem('owner_token');
+  }
+  
+  // Fallback: check all tokens (admin, owner, cashier in priority order)
+  return localStorage.getItem('admin_token') || 
+         localStorage.getItem('owner_token') || 
+         localStorage.getItem('cashier_token') ||
+         localStorage.getItem('token'); // Legacy support
+};
+
+// Helper to clear token for current role
+const clearCurrentRoleSession = () => {
+  const path = window.location.pathname;
+  
+  if (path.includes('/admin')) {
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_user');
+    localStorage.removeItem('admin_accessCode');
+  } else if (path.includes('/cashier')) {
+    localStorage.removeItem('cashier_token');
+    localStorage.removeItem('cashier_user');
+    localStorage.removeItem('cashier_accessCode');
+  } else {
+    localStorage.removeItem('owner_token');
+    localStorage.removeItem('owner_user');
+    localStorage.removeItem('owner_accessCode');
+  }
+  // Also clear legacy keys
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  localStorage.removeItem('accessCode');
+};
+
 // Request interceptor to add token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getActiveToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -35,8 +80,7 @@ api.interceptors.response.use(
       
       // Don't redirect if it's a login request or already on login page
       if (!isLoginPage && !isLoginRequest) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        clearCurrentRoleSession();
         window.location.href = '/login';
       }
     }

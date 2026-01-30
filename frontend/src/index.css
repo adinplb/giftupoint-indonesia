@@ -19,6 +19,39 @@
 
 html {
   scroll-behavior: smooth;
+  /* Prevent auto-zoom on input focus for iOS/iPadOS */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Prevent iOS zoom on input focus - minimum 16px font size */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+/* iPad/Tablet keyboard handling */
+@media (pointer: coarse) {
+  /* Ensure inputs don't trigger zoom */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  
+  /* Better keyboard visibility - scroll element into view */
+  input:focus,
+  textarea:focus,
+  select:focus {
+    scroll-margin-bottom: 300px;
+  }
 }
 
 body {

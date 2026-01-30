@@ -1,21 +1,105 @@
 import { create } from 'zustand';
 import { authAPI, registrationAPI, storesAPI } from '../services/api';
 
-const useAuthStore = create((set) => ({
-  user: JSON.parse(localStorage.getItem('user')) || null,
-  token: localStorage.getItem('token') || null,
-  isAuthenticated: !!localStorage.getItem('token'),
-  accessCode: localStorage.getItem('accessCode') || null,
+// Helper to get storage keys based on role
+const getStorageKeys = (role) => {
+  const prefix = role === 'admin' ? 'admin' : role === 'cashier' ? 'cashier' : 'owner';
+  return {
+    token: `${prefix}_token`,
+    user: `${prefix}_user`,
+    accessCode: `${prefix}_accessCode`,
+  };
+};
+
+// Get current session from any role (check in order: admin, owner, cashier)
+const getCurrentSession = () => {
+  // Check admin first
+  const adminToken = localStorage.getItem('admin_token');
+  const adminUser = localStorage.getItem('admin_user');
+  if (adminToken && adminUser) {
+    return { token: adminToken, user: JSON.parse(adminUser), role: 'admin' };
+  }
+  
+  // Check owner
+  const ownerToken = localStorage.getItem('owner_token');
+  const ownerUser = localStorage.getItem('owner_user');
+  if (ownerToken && ownerUser) {
+    const user = JSON.parse(ownerUser);
+    const accessCode = localStorage.getItem('owner_accessCode');
+    return { token: ownerToken, user, role: 'owner', accessCode };
+  }
+  
+  // Check cashier
+  const cashierToken = localStorage.getItem('cashier_token');
+  const cashierUser = localStorage.getItem('cashier_user');
+  if (cashierToken && cashierUser) {
+    const user = JSON.parse(cashierUser);
+    const accessCode = localStorage.getItem('cashier_accessCode');
+    return { token: cashierToken, user, role: 'cashier', accessCode };
+  }
+  
+  // Legacy support - check old keys
+  const legacyToken = localStorage.getItem('token');
+  const legacyUser = localStorage.getItem('user');
+  if (legacyToken && legacyUser) {
+    const user = JSON.parse(legacyUser);
+    const accessCode = localStorage.getItem('accessCode');
+    // Migrate to new keys
+    const role = user.role || 'owner';
+    const keys = getStorageKeys(role);
+    localStorage.setItem(keys.token, legacyToken);
+    localStorage.setItem(keys.user, legacyUser);
+    if (accessCode) localStorage.setItem(keys.accessCode, accessCode);
+    // Remove legacy keys
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('accessCode');
+    return { token: legacyToken, user, role, accessCode };
+  }
+  
+  return { token: null, user: null, role: null, accessCode: null };
+};
+
+// Initialize from storage
+const initialSession = getCurrentSession();
+
+const useAuthStore = create((set, get) => ({
+  user: initialSession.user,
+  token: initialSession.token,
+  isAuthenticated: !!initialSession.token,
+  accessCode: initialSession.accessCode || null,
+
+  // Get session for a specific role (used by API interceptor)
+  getSessionByRole: (role) => {
+    const keys = getStorageKeys(role);
+    const token = localStorage.getItem(keys.token);
+    const userStr = localStorage.getItem(keys.user);
+    return {
+      token,
+      user: userStr ? JSON.parse(userStr) : null,
+    };
+  },
+
+  // Get token for current user's role
+  getCurrentToken: () => {
+    const state = get();
+    if (!state.user?.role) return state.token;
+    const keys = getStorageKeys(state.user.role);
+    return localStorage.getItem(keys.token) || state.token;
+  },
 
   login: async (credentials) => {
     try {
       const response = await authAPI.login(credentials);
       const { access_token, user, access_code } = response.data;
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      const role = user.role || 'owner';
+      const keys = getStorageKeys(role);
+
+      localStorage.setItem(keys.token, access_token);
+      localStorage.setItem(keys.user, JSON.stringify(user));
       if (access_code) {
-        localStorage.setItem('accessCode', access_code);
+        localStorage.setItem(keys.accessCode, access_code);
       }
 
       set({
@@ -59,8 +143,12 @@ const useAuthStore = create((set) => ({
         whatsapp_number: formatPhone(data.whatsapp_number),
       };
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      const keys = getStorageKeys('owner');
+      localStorage.setItem(keys.token, access_token);
+      localStorage.setItem(keys.user, JSON.stringify(user));
+      if (access_code) {
+        localStorage.setItem(keys.accessCode, access_code);
+      }
 
       set({
         user,
@@ -91,8 +179,9 @@ const useAuthStore = create((set) => ({
         owner_id: owner_id,
       };
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      const keys = getStorageKeys('cashier');
+      localStorage.setItem(keys.token, access_token);
+      localStorage.setItem(keys.user, JSON.stringify(user));
 
       set({
         user,
@@ -114,10 +203,11 @@ const useAuthStore = create((set) => ({
       const response = await registrationAPI.loginCashierByToken(accessCode);
       const { access_token, user, access_code } = response.data;
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      const keys = getStorageKeys('cashier');
+      localStorage.setItem(keys.token, access_token);
+      localStorage.setItem(keys.user, JSON.stringify(user));
       if (access_code) {
-        localStorage.setItem('accessCode', access_code);
+        localStorage.setItem(keys.accessCode, access_code);
       }
 
       set({
@@ -148,8 +238,9 @@ const useAuthStore = create((set) => ({
         role: role,
       };
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      const keys = getStorageKeys('admin');
+      localStorage.setItem(keys.token, access_token);
+      localStorage.setItem(keys.user, JSON.stringify(user));
 
       set({
         user,
@@ -167,8 +258,24 @@ const useAuthStore = create((set) => ({
   },
 
   logout: () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    const state = get();
+    const role = state.user?.role;
+    
+    if (role) {
+      // Only clear the current role's session
+      const keys = getStorageKeys(role);
+      localStorage.removeItem(keys.token);
+      localStorage.removeItem(keys.user);
+      localStorage.removeItem(keys.accessCode);
+    } else {
+      // Clear all sessions if role unknown
+      ['admin', 'owner', 'cashier'].forEach(r => {
+        const keys = getStorageKeys(r);
+        localStorage.removeItem(keys.token);
+        localStorage.removeItem(keys.user);
+        localStorage.removeItem(keys.accessCode);
+      });
+    }
 
     set({
       user: null,
@@ -178,22 +285,46 @@ const useAuthStore = create((set) => ({
     });
   },
 
+  // Switch to a different role's session (if logged in)
+  switchToRole: (role) => {
+    const keys = getStorageKeys(role);
+    const token = localStorage.getItem(keys.token);
+    const userStr = localStorage.getItem(keys.user);
+    const accessCode = localStorage.getItem(keys.accessCode);
+    
+    if (token && userStr) {
+      const user = JSON.parse(userStr);
+      set({
+        user,
+        token,
+        isAuthenticated: true,
+        accessCode: accessCode || null,
+      });
+      return true;
+    }
+    return false;
+  },
+
   updateUser: (user) => {
-    localStorage.setItem('user', JSON.stringify(user));
+    const role = user.role || get().user?.role || 'owner';
+    const keys = getStorageKeys(role);
+    localStorage.setItem(keys.user, JSON.stringify(user));
     set({ user });
   },
 
   setAccessCode: (accessCode) => {
+    const role = get().user?.role || 'owner';
+    const keys = getStorageKeys(role);
     if (accessCode) {
-      localStorage.setItem('accessCode', accessCode);
+      localStorage.setItem(keys.accessCode, accessCode);
     } else {
-      localStorage.removeItem('accessCode');
+      localStorage.removeItem(keys.accessCode);
     }
     set({ accessCode });
   },
 
   refreshAccessCode: async (storeId = null) => {
-    const state = useAuthStore.getState();
+    const state = get();
     const user = state.user;
     
     // Use provided storeId or fall back to user's store_id
@@ -208,7 +339,9 @@ const useAuthStore = create((set) => ({
       const newAccessCode = response.data?.access_code;
       
       if (newAccessCode) {
-        localStorage.setItem('accessCode', newAccessCode);
+        const role = user?.role || 'owner';
+        const keys = getStorageKeys(role);
+        localStorage.setItem(keys.accessCode, newAccessCode);
         set({ accessCode: newAccessCode });
       }
       
