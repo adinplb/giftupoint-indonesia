@@ -238,26 +238,26 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100 flex items-center justify-center p-6 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100 flex items-center justify-center p-4 sm:p-6 font-sans">
       {/* Background decorations */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-purple/10 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-teal/10 rounded-full blur-3xl"></div>
       </div>
 
-      <div className="relative w-full max-w-[480px] bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10">
-        <div className="text-center mb-10">
+      <div className="relative w-full max-w-[480px] bg-white rounded-[1.5rem] sm:rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] p-6 sm:p-10">
+        <div className="text-center mb-6 sm:mb-10">
             <div 
-              className="flex items-center justify-center gap-2 mb-6 cursor-pointer"
+              className="flex items-center justify-center gap-2 mb-4 sm:mb-6 cursor-pointer"
               onClick={() => { window.location.href = '/'; }}
             >
                 <img 
                   src="/img/logo-full-light.png" 
                   alt="GiftuPoint" 
-                  className="h-12 w-auto"
+                  className="h-10 sm:h-12 w-auto"
                 />
             </div>
-            <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">Masuk ke Akun</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight mb-2">Masuk ke Akun</h2>
             <p className="text-sm font-bold text-slate-500">Pusat kendali bisnis loyalitas Anda</p>
             {isDemo && (
               <span className="inline-block mt-3 px-4 py-2 bg-amber-100 text-amber-700 text-xs font-black rounded-xl border-2 border-amber-200">
@@ -267,7 +267,7 @@ export default function Login() {
         </div>
 
             {/* Category Toggle Buttons - Only 2 options now */}
-            <div className="bg-slate-100 p-2 rounded-2xl flex mb-10 border-2 border-slate-200">
+            <div className="bg-slate-100 p-1.5 sm:p-2 rounded-xl sm:rounded-2xl flex mb-6 sm:mb-10 border-2 border-slate-200">
                 <LoginCategoryButton
                   label="Pemilik Bisnis"
                   isActive={category === 'owner'}

@@ -9,22 +9,22 @@ const formatDate = (dateString) => {
 
 export default function CashierRewardsView({ rewards = [] }) {
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="max-w-4xl mx-auto space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header */}
-      <div className="text-center md:text-left px-4">
-        <h3 className="text-3xl font-black text-slate-800 tracking-tight uppercase">REWARD & PROMO</h3>
-        <p className="text-sm text-slate-500 mt-2 font-medium">
+      <div className="text-center md:text-left px-2 sm:px-4">
+        <h3 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight uppercase">REWARD & PROMO</h3>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1 sm:mt-2 font-medium">
           Daftar reward yang tersedia untuk pelanggan.
         </p>
       </div>
 
       {/* Rewards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {rewards.length > 0 ? (
           rewards.map((reward, idx) => (
             <div
               key={reward.id || idx}
-              className="bg-white rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] p-6 relative overflow-hidden group hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
+              className="bg-white rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e] p-4 sm:p-6 relative overflow-hidden group hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
             >
               {/* Vertical Accent */}
               <div className="absolute top-0 left-0 w-3 h-full bg-brand-teal"></div>
@@ -87,9 +87,9 @@ export default function CashierRewardsView({ rewards = [] }) {
       </div>
 
       {/* Info Card */}
-      <div className="bg-[#0F172A] rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] p-8 text-white">
-        <h5 className="text-xl font-black tracking-tight uppercase mb-4">CARA TUKAR</h5>
-        <ul className="space-y-2 text-sm text-slate-300">
+      <div className="bg-[#0F172A] rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e] p-5 sm:p-8 text-white">
+        <h5 className="text-lg sm:text-xl font-black tracking-tight uppercase mb-3 sm:mb-4">CARA TUKAR</h5>
+        <ul className="space-y-2 text-xs sm:text-sm text-slate-300">
           <li className="flex items-start gap-2">
             <span className="text-brand-teal font-black">1.</span>
             <span>Pelanggan menyebutkan nomor WhatsApp yang terdaftar</span>

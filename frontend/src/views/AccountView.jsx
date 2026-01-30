@@ -92,12 +92,12 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
   };
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-2xl mx-auto">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
-        <div className="relative flex items-center gap-4">
+        <div className="relative flex items-center gap-3 sm:gap-4">
           <div className="bg-white/20 p-3.5 rounded-2xl backdrop-blur-sm">
             <User className="w-7 h-7" />
           </div>

@@ -33,8 +33,8 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Sidebar */}
-      <div className="fixed inset-y-0 left-0 w-64 bg-white shadow-lg">
+      {/* Sidebar - Desktop Only */}
+      <div className="hidden xl:block fixed inset-y-0 left-0 w-64 bg-white shadow-lg">
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-center h-16 px-4 bg-primary-600">
@@ -89,8 +89,8 @@ export default function Layout() {
       </div>
 
       {/* Main Content */}
-      <div className="pl-64">
-        <main className="p-8">
+      <div className="xl:pl-64">
+        <main className="p-4 md:p-8">
           <Outlet />
         </main>
       </div>

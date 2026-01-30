@@ -16,7 +16,7 @@ const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
 
 export default function OwnerSidebar({ currentView, onViewChange, onLogout, businessName }) {
   return (
-    <aside className="hidden md:flex md:flex-col w-[250px] bg-[#0F172A] min-h-screen fixed h-full z-30 border-r border-white/5">
+    <aside className="hidden xl:flex xl:flex-col w-[250px] bg-[#0F172A] min-h-screen fixed h-full z-30 border-r border-white/5">
       {/* Logo & Business Name */}
       <div className="p-6 flex items-center gap-3 group cursor-pointer">
         <img 

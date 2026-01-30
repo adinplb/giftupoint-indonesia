@@ -19,7 +19,7 @@ export default function AdminSidebar({ currentView, onViewChange, onLogout }) {
   const navigate = useNavigate();
 
   return (
-    <aside className="hidden md:flex md:flex-col w-[250px] bg-[#0F172A] min-h-screen fixed h-full z-30 border-r border-white/5">
+    <aside className="hidden xl:flex xl:flex-col w-[250px] bg-[#0F172A] min-h-screen fixed h-full z-30 border-r border-white/5">
       {/* Logo */}
       <div className="p-6 flex items-center gap-3 group cursor-pointer">
         <img 

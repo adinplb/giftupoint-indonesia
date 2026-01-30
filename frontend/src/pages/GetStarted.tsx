@@ -156,9 +156,9 @@ const GetStarted: React.FC = () => {
         />
       </div>
 
-      <div className="relative w-full max-w-2xl bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10 md:p-12">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 uppercase tracking-tight">Daftar GiftuPoint</h1>
+      <div className="relative w-full max-w-2xl bg-white rounded-[1.5rem] sm:rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] p-6 sm:p-10 md:p-12">
+        <div className="text-center mb-6 sm:mb-10">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mb-2 sm:mb-3 uppercase tracking-tight">Daftar GiftuPoint</h1>
           <p className="text-sm font-bold text-slate-500">Tingkatkan loyalitas pelanggan Anda hari ini</p>
         </div>
 

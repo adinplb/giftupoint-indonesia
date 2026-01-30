@@ -248,21 +248,21 @@ export default function AdminDashboard() {
   const renderDashboardView = () => (
     <div className="space-y-8">
       {/* Header with gradient accent */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
         <div className="relative">
-          <h1 className="text-2xl font-black tracking-tight">Admin Dashboard</h1>
-          <p className="mt-1 text-indigo-100">Monitor all merchant activities and revenue</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">Admin Dashboard</h1>
+          <p className="mt-1 text-indigo-100 text-sm sm:text-base">Monitor all merchant activities and revenue</p>
         </div>
       </div>
 
       {/* Month/Year Selector */}
-      <div className="flex gap-3 items-center">
+      <div className="flex gap-2 sm:gap-3 items-center flex-wrap">
         <select
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-          className="px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer"
+          className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-slate-200 rounded-xl bg-white text-xs sm:text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer"
         >
           {months.map((month, idx) => (
             <option key={idx} value={idx + 1}>{month}</option>
@@ -271,7 +271,7 @@ export default function AdminDashboard() {
         <select
           value={selectedYear}
           onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-          className="px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer"
+          className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-slate-200 rounded-xl bg-white text-xs sm:text-sm font-semibold focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all cursor-pointer"
         >
           {[2024, 2025, 2026].map(year => (
             <option key={year} value={year}>{year}</option>
@@ -280,23 +280,23 @@ export default function AdminDashboard() {
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
         {/* Total Active Merchants */}
         <div className="stat-card" style={{'--stat-color': '#6366F1'}}>
           <div className="flex items-center">
-            <div className="flex-shrink-0 gradient-indigo rounded-xl p-3.5 shadow-lg shadow-indigo-500/20">
-              <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="flex-shrink-0 gradient-indigo rounded-xl p-3 sm:p-3.5 shadow-lg shadow-indigo-500/20">
+              <svg className="h-5 w-5 sm:h-6 sm:w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <div className="ml-5 w-0 flex-1">
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Active Merchants</p>
-              <p className="text-3xl font-black text-slate-900 mt-1">
+            <div className="ml-4 sm:ml-5 w-0 flex-1">
+              <p className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Active Merchants</p>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
                 {summary?.total_active_merchants || 0}
               </p>
             </div>
           </div>
-          <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-4 text-sm">
+          <div className="mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm">
             <span className="badge-success">✓ {summary?.merchants_paid || 0} paid</span>
             <span className="badge-warning">⏳ {summary?.merchants_pending || 0} pending</span>
           </div>
@@ -348,22 +348,22 @@ export default function AdminDashboard() {
 
   // Merchants View
   const renderMerchantsView = () => (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="relative">
-          <h1 className="text-2xl font-black tracking-tight">Merchant Management</h1>
-          <p className="mt-1 text-violet-100">View and manage all merchant billing</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">Merchant Management</h1>
+          <p className="mt-1 text-violet-100 text-sm sm:text-base">View and manage all merchant billing</p>
         </div>
       </div>
 
       {/* Month/Year Selector */}
-      <div className="flex gap-3 items-center">
+      <div className="flex gap-2 sm:gap-3 items-center flex-wrap">
         <select
           value={selectedMonth}
           onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-          className="px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer"
+          className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-slate-200 rounded-xl bg-white text-xs sm:text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer"
         >
           {months.map((month, idx) => (
             <option key={idx} value={idx + 1}>{month}</option>
@@ -372,7 +372,7 @@ export default function AdminDashboard() {
         <select
           value={selectedYear}
           onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-          className="px-4 py-2.5 border-2 border-slate-200 rounded-xl bg-white text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer"
+          className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-slate-200 rounded-xl bg-white text-xs sm:text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all cursor-pointer"
         >
           {[2024, 2025, 2026].map(year => (
             <option key={year} value={year}>{year}</option>
@@ -596,12 +596,12 @@ export default function AdminDashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-[250px]">
+      <div className="flex-1 flex flex-col xl:ml-[250px]">
         {/* Header */}
         <AdminHeader onLogout={handleLogout} />
 
         {/* Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-6 xl:p-8 pb-24 xl:pb-8">
           <div className="animate-in fade-in duration-500">
             {renderView()}
           </div>

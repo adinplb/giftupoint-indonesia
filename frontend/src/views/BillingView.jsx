@@ -343,15 +343,15 @@ export default function BillingView() {
   const invoice = billingData?.invoice;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
-        <div className="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div className="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4">
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Billing & Invoice</h1>
-            <p className="mt-1 text-indigo-100">Manage your monthly fees and payments</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">Billing & Invoice</h1>
+            <p className="mt-1 text-indigo-100 text-sm sm:text-base">Manage your monthly fees and payments</p>
           </div>
           
           {/* Month/Year Selector */}
@@ -359,7 +359,7 @@ export default function BillingView() {
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-xs sm:text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
             >
               {availableMonths.map((monthNum) => (
                 <option key={monthNum} value={monthNum} className="text-slate-900">{months[monthNum - 1]}</option>
@@ -368,7 +368,7 @@ export default function BillingView() {
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-xs sm:text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
             >
               {availableYears.map(year => (
                 <option key={year} value={year} className="text-slate-900">{year}</option>
@@ -379,11 +379,11 @@ export default function BillingView() {
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {/* Total Fee Due */}
         <div className="stat-card" style={{'--stat-color': '#6366F1'}}>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
-          <p className="text-2xl font-black text-slate-900 mt-2">
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
             Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
           </p>
           {/* Unique Code Display */}

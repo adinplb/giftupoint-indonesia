@@ -258,48 +258,48 @@ export default function RewardsView({ ownerId, stores = [] }) {
   }, [rewardsList.length, totalPages, currentPage]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-teal-400/20 blur-2xl"></div>
         <div className="relative flex justify-between items-center">
           <div>
-            <h2 className="text-2xl font-black tracking-tight">Reward & Promo</h2>
-            <p className="text-emerald-100 mt-1">Kelola promo dan reward untuk pelanggan setia</p>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight">Reward & Promo</h2>
+            <p className="text-emerald-100 mt-1 text-sm sm:text-base">Kelola promo dan reward untuk pelanggan setia</p>
           </div>
-          <Gift className="w-12 h-12 text-white/30" />
+          <Gift className="w-10 h-10 sm:w-12 sm:h-12 text-white/30" />
         </div>
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {/* Active Rewards */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-6 text-white shadow-lg shadow-emerald-500/20">
+        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white shadow-lg shadow-emerald-500/20">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
-          <div className="relative flex items-center justify-between">
+          <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">ACTIVE</p>
-              <p className="text-4xl font-black mt-1">{activeRewardsCount}</p>
-              <p className="text-emerald-100 text-xs mt-2 font-medium">Dapat ditukar pelanggan</p>
+              <p className="text-emerald-100 text-[10px] sm:text-xs font-bold uppercase tracking-wider">ACTIVE</p>
+              <p className="text-2xl sm:text-4xl font-black mt-1">{activeRewardsCount}</p>
+              <p className="text-emerald-100 text-[10px] sm:text-xs mt-1 sm:mt-2 font-medium">Dapat ditukar</p>
             </div>
-            <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-              <CheckCircle className="w-8 h-8" />
+            <div className="bg-white/20 p-2 sm:p-4 rounded-xl sm:rounded-2xl backdrop-blur-sm hidden sm:block">
+              <CheckCircle className="w-6 h-6 sm:w-8 sm:h-8" />
             </div>
           </div>
         </div>
 
         {/* Expired Rewards */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-slate-500 to-slate-600 rounded-2xl p-6 text-white shadow-lg">
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-500 to-slate-600 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white shadow-lg">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
-          <div className="relative flex items-center justify-between">
+          <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
-              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">EXPIRED</p>
-              <p className="text-4xl font-black mt-1">{expiredRewardsCount}</p>
-              <p className="text-slate-300 text-xs mt-2 font-medium">Sudah tidak berlaku</p>
+              <p className="text-slate-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider">EXPIRED</p>
+              <p className="text-2xl sm:text-4xl font-black mt-1">{expiredRewardsCount}</p>
+              <p className="text-slate-300 text-[10px] sm:text-xs mt-1 sm:mt-2 font-medium">Tidak berlaku</p>
             </div>
-            <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-              <Clock className="w-8 h-8" />
+            <div className="bg-white/20 p-2 sm:p-4 rounded-xl sm:rounded-2xl backdrop-blur-sm hidden sm:block">
+              <Clock className="w-6 h-6 sm:w-8 sm:h-8" />
             </div>
           </div>
         </div>

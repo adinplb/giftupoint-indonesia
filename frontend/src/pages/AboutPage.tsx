@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift, ChevronDown } from 'lucide-react';
+import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift, ChevronDown, Menu, X } from 'lucide-react';
 
 // Declare Calendly on window
 declare global {
@@ -15,6 +15,7 @@ const AboutPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>('about');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
@@ -106,7 +107,7 @@ const AboutPage: React.FC = () => {
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
             <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
           </div>
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden lg:flex items-center space-x-8">
             <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
               Features
             </a>
@@ -159,11 +160,38 @@ const AboutPage: React.FC = () => {
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
             </button>
-            <button onClick={() => navigate('/get-started')} className="bg-slate-900 text-white px-6 py-2.5 rounded-full text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
+            <button onClick={() => navigate('/get-started')} className="bg-slate-900 text-white px-4 sm:px-6 py-2.5 rounded-full text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
+            </button>
+            {/* Mobile Menu Button */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
+              className="lg:hidden p-2 text-slate-600 hover:text-brand-purple transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </nav>
+
+        {/* Mobile Menu Dropdown */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden mt-2 max-w-5xl w-full bg-white/95 backdrop-blur-md border border-slate-100 rounded-3xl shadow-2xl p-6 animate-in slide-in-from-top duration-200">
+            <div className="space-y-4">
+              <a href="/#features" className="block text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">Features</a>
+              <a href="/#pricing" className="block text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">Pricing</a>
+              <a href="/#roi-calculator" className="block text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">ROI Calculator</a>
+              <div className="border-t border-slate-100 pt-4 space-y-3">
+                <button onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} className="block w-full text-left text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">About Us</button>
+                <button onClick={() => { navigate('/panduan'); setMobileMenuOpen(false); }} className="block w-full text-left text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">User Guide</button>
+                <button onClick={() => { setActiveTab('terms'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} className="block w-full text-left text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">Terms & Conditions</button>
+                <button onClick={() => { setActiveTab('support'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} className="block w-full text-left text-sm font-bold text-slate-600 hover:text-brand-purple transition-colors py-2">Support & Contact</button>
+              </div>
+              <div className="border-t border-slate-100 pt-4">
+                <button onClick={() => { navigate('/login'); setMobileMenuOpen(false); }} className="block w-full text-center bg-slate-100 text-slate-900 font-bold py-3 rounded-xl hover:bg-slate-200 transition-colors">Login</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Spacer for fixed navbar */}
@@ -260,7 +288,7 @@ const AboutPage: React.FC = () => {
             {/* Team */}
             <div className="mb-12">
               <h3 className="text-2xl font-black text-slate-900 uppercase mb-8">The Team</h3>
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div className="p-6 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] bg-white text-center hover:shadow-[12px_12px_0_#8B5CF6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all">
                   <div className="w-20 h-20 bg-brand-purple rounded-full mx-auto mb-4 flex items-center justify-center">
                     <span className="text-2xl font-black text-white">MA</span>
@@ -309,7 +337,7 @@ const AboutPage: React.FC = () => {
             {/* Values */}
             <div>
               <h3 className="text-2xl font-black text-slate-900 uppercase mb-8">Core Values</h3>
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid sm:grid-cols-2 gap-4 md:gap-6">
                 <div className="flex items-start gap-4 p-6 rounded-2xl border-4 border-slate-200 bg-white hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
                   <div className="w-12 h-12 bg-brand-purple rounded-xl flex items-center justify-center flex-shrink-0">
                     <CheckCircle className="w-6 h-6 text-white" />
@@ -493,7 +521,7 @@ const AboutPage: React.FC = () => {
               )}
 
               <form onSubmit={handleContactSubmit} className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid sm:grid-cols-2 gap-4 md:gap-6">
                   <div>
                     <label className="block text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
                       Name <span className="text-red-500">*</span>

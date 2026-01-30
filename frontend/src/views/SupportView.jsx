@@ -1,26 +1,26 @@
 export default function SupportView() {
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-teal-600 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-teal-500 via-emerald-500 to-teal-600 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-emerald-400/20 blur-2xl"></div>
-        <div className="relative flex items-center gap-4">
-          <div className="bg-white/20 p-3.5 rounded-2xl backdrop-blur-sm">
-            <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="relative flex items-center gap-3 sm:gap-4">
+          <div className="bg-white/20 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl backdrop-blur-sm">
+            <svg className="w-6 h-6 sm:w-7 sm:h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
           <div>
-            <h2 className="text-2xl font-black tracking-tight">Support Center</h2>
-            <p className="text-teal-100 mt-0.5">Ada pertanyaan? Tim kami siap membantu!</p>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight">Support Center</h2>
+            <p className="text-teal-100 mt-0.5 text-sm sm:text-base">Ada pertanyaan? Tim kami siap membantu!</p>
           </div>
         </div>
       </div>
 
       {/* Contact Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="relative overflow-hidden p-6 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-2xl text-white shadow-lg shadow-teal-500/20">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+        <div className="relative overflow-hidden p-4 sm:p-6 bg-gradient-to-br from-teal-500 to-emerald-600 rounded-xl sm:rounded-2xl text-white shadow-lg shadow-teal-500/20">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative">
             <h4 className="font-bold text-lg mb-2">Chat via WhatsApp</h4>
@@ -39,9 +39,9 @@ export default function SupportView() {
           </div>
         </div>
 
-        <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm stat-card" style={{'--stat-color': '#64748B'}}>
-          <h4 className="font-bold text-lg mb-2 text-slate-800">Kirim Email</h4>
-          <p className="text-sm text-slate-600 mb-4">Untuk pertanyaan teknis atau detail lainnya</p>
+        <div className="p-4 sm:p-6 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 shadow-sm stat-card" style={{'--stat-color': '#64748B'}}>
+          <h4 className="font-bold text-base sm:text-lg mb-2 text-slate-800">Kirim Email</h4>
+          <p className="text-xs sm:text-sm text-slate-600 mb-4">Untuk pertanyaan teknis atau detail lainnya</p>
           <a
             href="mailto:nexaops.app@gmail.com"
             className="btn-modern inline-flex items-center gap-2 bg-gradient-to-r from-slate-700 to-slate-800 text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:from-slate-800 hover:to-slate-900 transition-all shadow-md"
@@ -55,10 +55,10 @@ export default function SupportView() {
       </div>
 
       {/* FAQ Section */}
-      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6">
-        <h4 className="font-black text-slate-800 mb-4 flex items-center gap-2">❓ Pertanyaan yang Sering Ditanyakan</h4>
-        <div className="space-y-3 text-sm">
-          <details className="group bg-white rounded-xl p-4 shadow-sm border border-slate-100">
+      <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-xl sm:rounded-2xl p-4 sm:p-6">
+        <h4 className="font-black text-slate-800 mb-3 sm:mb-4 flex items-center gap-2 text-sm sm:text-base">❓ Pertanyaan yang Sering Ditanyakan</h4>
+        <div className="space-y-2 sm:space-y-3 text-sm">
+          <details className="group bg-white rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-sm border border-slate-100">
             <summary className="font-bold text-slate-700 cursor-pointer list-none flex justify-between items-center">
               Bagaimana cara menambahkan kasir?
               <svg className="w-5 h-5 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">

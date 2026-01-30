@@ -165,19 +165,19 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
   }, [chartData, period]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
         <div className="relative">
-          <h1 className="text-2xl font-black tracking-tight">Performance Dashboard</h1>
-          <p className="mt-1 text-purple-100">Monitor your business metrics in real-time</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">Performance Dashboard</h1>
+          <p className="mt-1 text-purple-100 text-sm sm:text-base">Monitor your business metrics in real-time</p>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon;
           // Map colors for v2.0 design
@@ -195,13 +195,13 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
               className="stat-card group"
               style={{'--stat-color': stat.color.replace('bg-', '').includes('blue') ? '#3B82F6' : stat.color.includes('green') ? '#22C55E' : stat.color.includes('purple') ? '#8B5CF6' : stat.color.includes('pink') ? '#EC4899' : '#6366F1'}}
             >
-              <div className={`w-12 h-12 ${colors.bg} rounded-xl flex items-center justify-center mb-4 shadow-sm transition-transform group-hover:scale-110`}>
-                <Icon className={`w-6 h-6 ${colors.icon}`} />
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 ${colors.bg} rounded-lg sm:rounded-xl flex items-center justify-center mb-3 sm:mb-4 shadow-sm transition-transform group-hover:scale-110`}>
+                <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${colors.icon}`} />
               </div>
-              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+              <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400 tracking-wider">
                 {stat.name}
               </p>
-              <p className="text-3xl font-black text-slate-800 mt-1">
+              <p className="text-2xl sm:text-3xl font-black text-slate-800 mt-1">
                 {stat.value.toLocaleString('id-ID')}
               </p>
             </div>

@@ -60,7 +60,7 @@ export default function CashierBottomNav({ currentView, setView, onLogout }) {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-2xl shadow-slate-900/20">
+    <nav className="xl:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-2xl shadow-slate-900/20">
       <div className="grid grid-cols-5 h-16">
         {navItems.map(item => (
           <NavButton

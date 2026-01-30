@@ -238,7 +238,7 @@ export default function Dashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-[250px]">
+      <div className="flex-1 flex flex-col xl:ml-[250px]">
         {/* Header */}
         <OwnerHeader
           businessName={businessName}
@@ -249,7 +249,7 @@ export default function Dashboard() {
         />
 
         {/* Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-6 xl:p-8 pb-24 xl:pb-8">
           {/* View Content */}
           <div className="animate-in fade-in duration-500">
             {renderView()}

@@ -5,6 +5,17 @@ export default {
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
+    screens: {
+      'xs': '375px',      // Small mobile
+      'sm': '640px',      // Large mobile
+      'md': '768px',      // iPad Mini / iPad 10" portrait
+      'lg': '1024px',     // iPad 10" landscape / iPad 12" portrait
+      'xl': '1280px',     // iPad 13" / Desktop
+      '2xl': '1536px',    // Large desktop
+      // iPad-specific breakpoints
+      'ipad-portrait': { 'min': '768px', 'max': '1024px' },
+      'ipad-landscape': { 'min': '1024px', 'max': '1366px' },
+    },
     extend: {
       colors: {
         // Giftu Brand Colors - New v2.0

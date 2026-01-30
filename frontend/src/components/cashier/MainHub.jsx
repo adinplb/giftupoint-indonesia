@@ -52,16 +52,16 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   return (
     <div className="max-w-2xl mx-auto">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#5EEAD4] bg-gradient-to-r from-brand-teal via-teal-400 to-emerald-400 p-8 mb-8">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#5EEAD4] sm:shadow-[12px_12px_0_#5EEAD4] bg-gradient-to-r from-brand-teal via-teal-400 to-emerald-400 p-5 sm:p-8 mb-5 sm:mb-8">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/20 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-emerald-600/20 blur-2xl"></div>
         <div className="relative">
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 uppercase">Daftarkan Member Baru</h1>
-          <p className="mt-2 text-slate-800 font-bold">Scan atau input data pelanggan untuk mendaftarkan member</p>
+          <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 uppercase">Daftarkan Member Baru</h1>
+          <p className="mt-1 sm:mt-2 text-slate-800 font-bold text-sm sm:text-base">Scan atau input data pelanggan untuk mendaftarkan member</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] space-y-4 sm:space-y-6">
         {/* Customer Name */}
         <div>
           <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Nama Pelanggan *</label>
@@ -123,9 +123,9 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         {/* Points Earned Display */}
         <div>
           <label className="font-black text-xs text-slate-400 uppercase tracking-widest">Poin Yang Didapat</label>
-          <div className="mt-2 p-5 bg-gradient-to-r from-brand-purple to-violet-600 border-4 border-slate-900 rounded-2xl shadow-[4px_4px_0_#1e1e1e]">
-            <span className="text-3xl font-black text-white">{calculatedPoints}</span>
-            <span className="text-purple-100 font-black ml-2 uppercase tracking-wide">poin</span>
+          <div className="mt-2 p-4 sm:p-5 bg-gradient-to-r from-brand-purple to-violet-600 border-4 border-slate-900 rounded-2xl shadow-[4px_4px_0_#1e1e1e]">
+            <span className="text-2xl sm:text-3xl font-black text-white">{calculatedPoints}</span>
+            <span className="text-purple-100 font-black ml-2 uppercase tracking-wide text-sm sm:text-base">poin</span>
           </div>
         </div>
 
@@ -133,7 +133,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         <button
           type="submit"
           disabled={!name || !whatsapp || whatsapp.length < 9 || calculatedPoints === 0}
-          className="w-full bg-slate-900 text-white font-black py-5 rounded-2xl text-lg flex items-center justify-center gap-3 border-4 border-slate-900 shadow-[6px_6px_0_#5EEAD4] hover:shadow-[4px_4px_0_#5EEAD4] hover:translate-x-[2px] hover:translate-y-[2px] transition-all uppercase tracking-wider disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none disabled:border-slate-200"
+          className="w-full bg-slate-900 text-white font-black py-4 sm:py-5 rounded-2xl text-base sm:text-lg flex items-center justify-center gap-2 sm:gap-3 border-4 border-slate-900 shadow-[6px_6px_0_#5EEAD4] hover:shadow-[4px_4px_0_#5EEAD4] hover:translate-x-[2px] hover:translate-y-[2px] transition-all uppercase tracking-wider disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none disabled:border-slate-200"
         >
           <FileText className="w-5 h-5" />
           DAFTARKAN MEMBER

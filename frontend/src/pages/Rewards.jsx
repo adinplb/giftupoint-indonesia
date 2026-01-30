@@ -189,21 +189,21 @@ export default function Rewards() {
   const currentStore = stores.find(s => s.id === selectedStoreId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Kelola Reward</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Kelola Reward</h1>
+          <p className="text-gray-600 mt-1 text-sm sm:text-base">
             Buat dan kelola reward untuk pelanggan loyal Anda
           </p>
         </div>
         
         <button
           onClick={() => handleOpenModal()}
-          className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+          className="inline-flex items-center justify-center px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors text-sm sm:text-base w-full sm:w-auto"
         >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
           Tambah Reward
@@ -212,14 +212,14 @@ export default function Rewards() {
 
       {/* Store Filter */}
       {stores.length > 1 && (
-        <div className="bg-white rounded-lg shadow p-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
             Pilih Toko
           </label>
           <select
             value={selectedStoreId}
             onChange={(e) => setSelectedStoreId(e.target.value)}
-            className="w-full sm:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="w-full sm:w-64 px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm sm:text-base"
           >
             {stores.map((store) => (
               <option key={store.id} value={store.id}>
@@ -231,47 +231,47 @@ export default function Rewards() {
       )}
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center">
-            <div className="p-3 bg-indigo-100 rounded-full">
-              <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center">
+            <div className="p-2 sm:p-3 bg-indigo-100 rounded-full w-fit mb-2 sm:mb-0">
+              <svg className="w-4 h-4 sm:w-6 sm:h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Total Reward</p>
-              <p className="text-2xl font-bold text-gray-900">{rewards.length}</p>
+            <div className="sm:ml-4">
+              <p className="text-[10px] sm:text-sm font-medium text-gray-500">Total</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900">{rewards.length}</p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-full">
-              <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center">
+            <div className="p-2 sm:p-3 bg-green-100 rounded-full w-fit mb-2 sm:mb-0">
+              <svg className="w-4 h-4 sm:w-6 sm:h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Aktif</p>
-              <p className="text-2xl font-bold text-gray-900">
+            <div className="sm:ml-4">
+              <p className="text-[10px] sm:text-sm font-medium text-gray-500">Aktif</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900">
                 {rewards.filter(r => r.is_active).length}
               </p>
             </div>
           </div>
         </div>
         
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center">
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center">
+            <div className="p-2 sm:p-3 bg-yellow-100 rounded-full w-fit mb-2 sm:mb-0">
+              <svg className="w-4 h-4 sm:w-6 sm:h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Nonaktif</p>
-              <p className="text-2xl font-bold text-gray-900">
+            <div className="sm:ml-4">
+              <p className="text-[10px] sm:text-sm font-medium text-gray-500">Nonaktif</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900">
                 {rewards.filter(r => !r.is_active).length}
               </p>
             </div>
@@ -280,18 +280,18 @@ export default function Rewards() {
       </div>
 
       {/* Rewards Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         {loading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+          <div className="flex items-center justify-center h-48 sm:h-64">
+            <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-indigo-600"></div>
           </div>
         ) : rewards.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 text-gray-500">
-            <svg className="w-16 h-16 mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex flex-col items-center justify-center h-48 sm:h-64 text-gray-500 p-4">
+            <svg className="w-12 h-12 sm:w-16 sm:h-16 mb-3 sm:mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
             </svg>
-            <p className="text-lg font-medium">Belum ada reward</p>
-            <p className="text-sm">Klik tombol "Tambah Reward" untuk membuat reward pertama Anda</p>
+            <p className="text-base sm:text-lg font-medium">Belum ada reward</p>
+            <p className="text-xs sm:text-sm text-center">Klik tombol "Tambah Reward" untuk membuat reward pertama Anda</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

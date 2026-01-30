@@ -495,3 +495,268 @@ code {
   letter-spacing: 0.05em;
 }
 
+/* ========================================
+   RESPONSIVE STYLES - iPad & Mobile
+   ======================================== */
+
+/* Mobile-first base styles */
+@media (max-width: 639px) {
+  /* Mobile adjustments */
+  .card-brutalist,
+  .section-brutalist,
+  .table-brutalist-wrapper {
+    border-radius: 1.5rem;
+    border-width: 3px;
+    box-shadow: 6px 6px 0 #1e1e1e;
+    padding: 1.25rem;
+  }
+  
+  .card-brutalist:hover,
+  .section-brutalist:hover,
+  .table-brutalist-wrapper:hover {
+    box-shadow: 8px 8px 0 #8B5CF6;
+    transform: translate(-2px, -2px);
+  }
+  
+  .section-brutalist-header {
+    padding: 1rem 1.25rem;
+  }
+  
+  /* Reduce table padding on mobile */
+  .table-brutalist thead th,
+  .table-brutalist tbody td,
+  .table-modern thead th,
+  .table-modern tbody td {
+    padding: 0.75rem 1rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* iPad Portrait (768px - 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  /* Optimize card sizes for tablet portrait */
+  .card-brutalist,
+  .section-brutalist,
+  .table-brutalist-wrapper {
+    border-radius: 2rem;
+    box-shadow: 10px 10px 0 #1e1e1e;
+    padding: 1.5rem;
+  }
+  
+  .card-brutalist:hover,
+  .section-brutalist:hover,
+  .table-brutalist-wrapper:hover {
+    box-shadow: 12px 12px 0 #8B5CF6;
+    transform: translate(-3px, -3px);
+  }
+  
+  /* Better table readability on tablets */
+  .table-brutalist thead th,
+  .table-modern thead th {
+    padding: 1rem 1.25rem;
+    font-size: 0.65rem;
+  }
+  
+  .table-brutalist tbody td,
+  .table-modern tbody td {
+    padding: 1rem 1.25rem;
+  }
+}
+
+/* iPad Landscape (1024px - 1366px) */
+@media (min-width: 1024px) and (max-width: 1366px) {
+  /* Optimize spacing for tablet landscape */
+  .card-brutalist,
+  .section-brutalist,
+  .table-brutalist-wrapper {
+    border-radius: 2.25rem;
+    box-shadow: 10px 10px 0 #1e1e1e;
+  }
+}
+
+/* Safe area support for notched devices */
+@supports (padding: max(0px)) {
+  .safe-area-inset-bottom {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  
+  .safe-area-inset-top {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
+/* Touch-friendly tap targets */
+@media (pointer: coarse) {
+  button,
+  a,
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Larger touch targets for nav items */
+  nav button,
+  nav a {
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Landscape orientation adjustments */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Reduce vertical padding for landscape mobile */
+  header,
+  nav {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .section-brutalist-header {
+    padding: 1rem 1.5rem;
+  }
+}
+
+/* High-DPI display optimizations */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  /* Ensure crisp borders on retina displays */
+  .card-brutalist,
+  .section-brutalist,
+  .table-brutalist-wrapper {
+    border-width: 3px;
+  }
+}
+
+/* Dashboard grid responsive layout */
+.dashboard-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Stat card grid responsive */
+.stat-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 768px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stat-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+/* Table responsive wrapper */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+  .table-responsive {
+    margin: 0 -1rem;
+    padding: 0 1rem;
+  }
+}
+
+/* Modal responsive adjustments */
+.modal-content {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+
+@media (min-width: 640px) {
+  .modal-content {
+    max-width: 28rem;
+    margin: auto;
+    border-radius: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .modal-content {
+    max-width: 32rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .modal-content {
+    max-width: 36rem;
+  }
+}
+
+/* Form input responsive sizing */
+.input-responsive {
+  font-size: 16px; /* Prevents zoom on iOS */
+  padding: 0.875rem 1rem;
+}
+
+@media (min-width: 768px) {
+  .input-responsive {
+    font-size: 0.875rem;
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Typography responsive scaling */
+.heading-responsive {
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.subheading-responsive {
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  line-height: 1.3;
+}
+
+/* Bottom navigation safe area */
+.bottom-nav-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* Sidebar transition for tablets */
+.sidebar-tablet {
+  transition: transform 0.3s ease-in-out;
+}
+
+@media (max-width: 1023px) {
+  .sidebar-tablet {
+    transform: translateX(-100%);
+  }
+  
+  .sidebar-tablet.open {
+    transform: translateX(0);
+  }
+}
+

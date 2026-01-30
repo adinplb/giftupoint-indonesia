@@ -16,7 +16,7 @@ const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
 
 export default function AdminBottomNav({ currentView, onViewChange, onLogout }) {
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 safe-area-inset-bottom">
+    <nav className="xl:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-30 safe-area-inset-bottom">
       <div className="flex justify-around items-center h-16">
         <NavItem
           icon={BarChart3}

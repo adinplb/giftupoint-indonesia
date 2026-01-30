@@ -3,31 +3,31 @@ import { LogOut, Store, User } from 'lucide-react';
 export default function CashierAccountView({ businessName, onLogout, onOpenSupport }) {
   return (
     <div className="max-w-md mx-auto animate-in fade-in duration-500">
-      <div className="rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-white overflow-hidden">
+      <div className="rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] bg-white overflow-hidden">
         {/* Header */}
-        <div className="section-brutalist-header p-6">
-          <div className="flex items-center gap-4">
-            <div className="h-14 w-14 bg-brand-teal rounded-2xl flex items-center justify-center border-2 border-white/20">
-              <Store className="w-7 h-7 text-slate-900" />
+        <div className="section-brutalist-header p-4 sm:p-6">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="h-12 w-12 sm:h-14 sm:w-14 bg-brand-teal rounded-xl sm:rounded-2xl flex items-center justify-center border-2 border-white/20">
+              <Store className="w-6 h-6 sm:w-7 sm:h-7 text-slate-900" />
             </div>
             <div>
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-widest">Logged in as Cashier</p>
-              <h3 className="font-black text-white text-xl uppercase tracking-tight">{businessName}</h3>
+              <p className="text-[10px] sm:text-xs text-slate-400 font-bold uppercase tracking-widest">Logged in as Cashier</p>
+              <h3 className="font-black text-white text-lg sm:text-xl uppercase tracking-tight">{businessName}</h3>
             </div>
           </div>
         </div>
 
         {/* Menu Items */}
-        <div className="p-6 space-y-4">
+        <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
           {/* Profile Info */}
-          <div className="p-5 bg-slate-50 rounded-2xl border-4 border-slate-200">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 bg-brand-purple rounded-xl flex items-center justify-center">
-                <User className="w-6 h-6 text-white" />
+          <div className="p-4 sm:p-5 bg-slate-50 rounded-xl sm:rounded-2xl border-4 border-slate-200">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <div className="h-10 w-10 sm:h-12 sm:w-12 bg-brand-purple rounded-lg sm:rounded-xl flex items-center justify-center">
+                <User className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
               <div className="text-left">
-                <p className="font-black text-slate-800 uppercase">Cashier Terminal</p>
-                <p className="text-xs text-slate-500 font-bold">Anda login sebagai kasir</p>
+                <p className="font-black text-slate-800 uppercase text-sm sm:text-base">Cashier Terminal</p>
+                <p className="text-[10px] sm:text-xs text-slate-500 font-bold">Anda login sebagai kasir</p>
               </div>
             </div>
           </div>

@@ -349,14 +349,14 @@ export default function CashierDashboard() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex">
       <CashierSidebar currentView={view} setView={setView} />
-      <div className="flex-1 flex flex-col overflow-hidden md:ml-[250px]">
+      <div className="flex-1 flex flex-col overflow-hidden xl:ml-[250px]">
         <CashierHeader 
           businessName={businessName}
           cashierName={user?.full_name || 'Cashier'}
           onOpenSupport={() => setView('support')}
           onLogout={logout}
         />
-        <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
+        <main className="flex-1 p-4 md:p-6 pb-24 xl:pb-8 overflow-y-auto">
           {renderContent()}
         </main>
       </div>
