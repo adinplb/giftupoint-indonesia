@@ -304,12 +304,6 @@ export default function RewardsView({ ownerId, stores = [] }) {
           </div>
         </div>
       </div>
-            <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-              <Clock className="w-8 h-8" />
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Add/Edit Reward Form */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
