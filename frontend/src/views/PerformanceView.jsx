@@ -167,17 +167,17 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
   return (
     <div className="space-y-8">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
         <div className="relative">
-          <h1 className="text-2xl font-black tracking-tight">Performance Dashboard</h1>
-          <p className="mt-1 text-purple-100">Monitor your business metrics in real-time</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">Performance Dashboard</h1>
+          <p className="mt-1 text-sm sm:text-base text-purple-100">Monitor your business metrics in real-time</p>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon;
           // Map colors for v2.0 design
@@ -195,13 +195,13 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
               className="stat-card group"
               style={{'--stat-color': stat.color.replace('bg-', '').includes('blue') ? '#3B82F6' : stat.color.includes('green') ? '#22C55E' : stat.color.includes('purple') ? '#8B5CF6' : stat.color.includes('pink') ? '#EC4899' : '#6366F1'}}
             >
-              <div className={`w-12 h-12 ${colors.bg} rounded-xl flex items-center justify-center mb-4 shadow-sm transition-transform group-hover:scale-110`}>
-                <Icon className={`w-6 h-6 ${colors.icon}`} />
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 ${colors.bg} rounded-xl flex items-center justify-center mb-3 sm:mb-4 shadow-sm transition-transform group-hover:scale-110`}>
+                <Icon className={`w-5 h-5 sm:w-6 sm:h-6 ${colors.icon}`} />
               </div>
-              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+              <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400 tracking-wider">
                 {stat.name}
               </p>
-              <p className="text-3xl font-black text-slate-800 mt-1">
+              <p className="text-xl sm:text-3xl font-black text-slate-800 mt-1">
                 {stat.value.toLocaleString('id-ID')}
               </p>
             </div>
@@ -210,8 +210,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
       </div>
 
       {/* Transaction Trend Chart */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl">
             <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800">
               📊 Transaksi
@@ -267,17 +267,17 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
         </div>
 
         {/* Summary Metrics */}
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
-            <p className="text-[10px] font-bold uppercase text-slate-400">TOTAL VOLUME</p>
-            <p className="text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
-            <p className="text-xs text-slate-400 font-semibold">Last {period} days</p>
+        <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="p-3 sm:p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
+            <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">TOTAL VOLUME</p>
+            <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
+            <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">Last {period} days</p>
           </div>
-          <div className="p-4 border border-slate-100 rounded-xl">
-            <p className="text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
-            <p className="text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
-            <p className={`text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
-              {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}% from last period
+          <div className="p-3 sm:p-4 border border-slate-100 rounded-xl">
+            <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
+            <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
+            <p className={`text-[10px] sm:text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
+              {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}%
             </p>
           </div>
         </div>
@@ -293,7 +293,38 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
         <div className="overflow-x-auto">
           {transactions && transactions.length > 0 ? (
             <>
-              <table className="w-full table-brutalist">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {paginatedTransactions.map((tx, index) => (
+                  <div key={tx.id || index} className="p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <div>
+                        {tx.customer_name ? (
+                          <p className="font-bold text-slate-800">{tx.customer_name}</p>
+                        ) : (
+                          <p className="font-medium text-slate-400 italic">Deleted Customer</p>
+                        )}
+                        <p className="text-xs text-slate-400">
+                          {new Date(tx.created_at || tx.date).toLocaleDateString('id-ID', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+                      <span className="badge-modern badge-purple text-xs">
+                        +{tx.points_earned || 0} pts
+                      </span>
+                    </div>
+                    <p className="font-bold text-slate-800 text-sm">
+                      Rp {(tx.transaction_amount || 0).toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <table className="w-full table-brutalist hidden md:table">
                 <thead>
                   <tr>
                     <th className="text-left">Date</th>

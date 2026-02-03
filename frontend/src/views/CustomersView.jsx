@@ -347,17 +347,17 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
   }, [transformedCustomers]);
 
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="space-y-4 sm:space-y-6 md:space-y-8">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-600 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
         <div className="relative flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Customer Management</h1>
-            <p className="mt-1 text-purple-100">Track and manage your loyal customers</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">Customer Management</h1>
+            <p className="mt-1 text-sm sm:text-base text-purple-100">Track and manage your loyal customers</p>
           </div>
-          <Users className="w-12 h-12 text-white/30" />
+          <Users className="w-10 h-10 sm:w-12 sm:h-12 text-white/30" />
         </div>
       </div>
 
