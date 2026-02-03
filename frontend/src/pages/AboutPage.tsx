@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift, ChevronDown } from 'lucide-react';
+import { MessageCircle, Mail, Phone, MapPin, Calendar, Send, Instagram, Linkedin, Youtube, Twitter, CheckCircle, Gift, ChevronDown, Menu, X } from 'lucide-react';
 
 // Declare Calendly on window
 declare global {
@@ -15,6 +15,7 @@ const AboutPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'about' | 'terms' | 'support'>('about');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [contactForm, setContactForm] = useState({
     name: '',
     email: '',
@@ -101,10 +102,10 @@ const AboutPage: React.FC = () => {
   return (
     <div className="min-h-screen font-sans text-slate-800 bg-[#F8FAFC]">
       {/* Header - Floating Pill Navbar matching LandingPage */}
-      <div className="fixed top-6 left-0 w-full z-50 px-4 flex justify-center">
-        <nav className="max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-8 h-16 flex justify-between items-center shadow-lg">
+      <div className="fixed top-2 sm:top-6 left-0 w-full z-50 px-2 sm:px-4 flex justify-center">
+        <nav className="max-w-5xl w-full bg-white/90 backdrop-blur-md border border-slate-100 rounded-full px-4 sm:px-8 h-14 sm:h-16 flex justify-between items-center shadow-lg">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => { window.location.href = '/'; }}>
-            <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-9 w-auto" />
+            <img src="/img/logo-full-light.png" alt="GiftuPoint" className="h-7 sm:h-9 w-auto" />
           </div>
           <div className="hidden md:flex items-center space-x-8">
             <a href="/#features" className="text-[11px] font-bold tracking-widest text-slate-400 hover:text-brand-purple transition-colors uppercase">
@@ -155,22 +156,99 @@ const AboutPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
             </button>
-            <button onClick={() => navigate('/get-started')} className="bg-slate-900 text-white px-6 py-2.5 rounded-full text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
+            <button onClick={() => navigate('/get-started')} className="hidden sm:block bg-slate-900 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
+            </button>
+            {/* Mobile Menu Button */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
+              className="md:hidden p-2 text-slate-700 hover:text-brand-purple transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </nav>
       </div>
 
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
+          <div className="absolute top-20 left-2 right-2 bg-white rounded-3xl shadow-2xl border border-slate-100 p-6 animate-fade-in">
+            <div className="space-y-4">
+              <a 
+                href="/#features" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                Features
+              </a>
+              <a 
+                href="/#pricing" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                Pricing
+              </a>
+              <a 
+                href="/#roi-calculator" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                ROI Calculator
+              </a>
+              <button 
+                onClick={() => { setActiveTab('about'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} 
+                className="block w-full text-left py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                About Us
+              </button>
+              <button 
+                onClick={() => { navigate('/panduan'); setMobileMenuOpen(false); }} 
+                className="block w-full text-left py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                User Guide
+              </button>
+              <button 
+                onClick={() => { setActiveTab('terms'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} 
+                className="block w-full text-left py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                Terms & Conditions
+              </button>
+              <button 
+                onClick={() => { setActiveTab('support'); setMobileMenuOpen(false); window.scrollTo(0, 0); }} 
+                className="block w-full text-left py-3 text-sm font-bold text-slate-700 hover:text-brand-purple transition-colors border-b border-slate-100"
+              >
+                Support & Contact
+              </button>
+              <div className="pt-4 space-y-3">
+                <button 
+                  onClick={() => { navigate('/login'); setMobileMenuOpen(false); }} 
+                  className="w-full py-3 text-sm font-bold text-slate-900 border-2 border-slate-900 rounded-full hover:bg-slate-50 transition-colors"
+                >
+                  Login
+                </button>
+                <button 
+                  onClick={() => { navigate('/get-started'); setMobileMenuOpen(false); }} 
+                  className="w-full py-3 text-sm font-bold text-white bg-brand-purple rounded-full hover:bg-brand-purple/90 transition-colors"
+                >
+                  Get Started
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Spacer for fixed navbar */}
-      <div className="h-28"></div>
+      <div className="h-20 sm:h-28"></div>
 
       {/* Mobile Tab Navigation */}
-      <div className="md:hidden bg-white border-b border-slate-200 sticky top-0 z-40">
+      <div className="md:hidden bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="flex">
           <button 
             onClick={() => setActiveTab('about')} 

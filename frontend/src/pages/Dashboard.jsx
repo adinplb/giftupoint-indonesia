@@ -220,6 +220,8 @@ export default function Dashboard() {
             businessName={businessName}
             onLogout={logout}
             onUpdateUser={updateUser}
+            onOpenCashierManagement={() => setAccountView('cashier')}
+            onOpenSupport={() => setShowSupport(true)}
           />
         );
       default:

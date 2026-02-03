@@ -345,13 +345,13 @@ export default function BillingView() {
   return (
     <div className="space-y-6">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-400/20 blur-2xl"></div>
-        <div className="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+        <div className="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-4">
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Billing & Invoice</h1>
-            <p className="mt-1 text-indigo-100">Manage your monthly fees and payments</p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">Billing & Invoice</h1>
+            <p className="mt-1 text-sm sm:text-base text-indigo-100">Manage your monthly fees and payments</p>
           </div>
           
           {/* Month/Year Selector */}
@@ -359,7 +359,7 @@ export default function BillingView() {
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="px-4 py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 border-2 border-white/20 rounded-xl bg-white/10 backdrop-blur text-sm font-semibold text-white focus:border-white/40 transition-all cursor-pointer flex-1 sm:flex-none"
             >
               {availableMonths.map((monthNum) => (
                 <option key={monthNum} value={monthNum} className="text-slate-900">{months[monthNum - 1]}</option>
@@ -379,11 +379,11 @@ export default function BillingView() {
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {/* Total Fee Due */}
-        <div className="stat-card" style={{'--stat-color': '#6366F1'}}>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
-          <p className="text-2xl font-black text-slate-900 mt-2">
+        <div className="stat-card sm:col-span-2 md:col-span-1" style={{'--stat-color': '#6366F1'}}>
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
             Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
           </p>
           {/* Unique Code Display */}
@@ -412,12 +412,12 @@ export default function BillingView() {
 
         {/* Gross Revenue */}
         <div className="stat-card" style={{'--stat-color': '#22C55E'}}>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Merchant Revenue</h3>
-          <p className="text-2xl font-black text-slate-900 mt-2">
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Gross Revenue</h3>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
             Rp {(invoice?.total_transaction_amount || 0).toLocaleString('id-ID')}
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100">
-            <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
+            <p className="text-[10px] sm:text-xs text-slate-500 font-medium flex items-center gap-1.5">
               <span className="w-2 h-2 bg-green-500 rounded-full"></span>
               {invoice?.total_transactions || 0} transactions
             </p>
@@ -426,8 +426,8 @@ export default function BillingView() {
 
         {/* System Status */}
         <div className="stat-card" style={{'--stat-color': '#3B82F6'}}>
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">System Status</h3>
-          <p className="text-2xl font-black text-green-600 mt-2 flex items-center gap-2">
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">System Status</h3>
+          <p className="text-xl sm:text-2xl font-black text-green-600 mt-2 flex items-center gap-2">
             <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
             {invoice?.system_status || 'ACTIVE'}
           </p>
@@ -503,54 +503,97 @@ export default function BillingView() {
 
       {/* Transactions Table */}
       <div className="table-brutalist-wrapper">
-        <div className="section-brutalist-header flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-          <h2 className="text-lg font-black">Customer Transactions</h2>
-          <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={generatePDFReport}
-              className="btn-modern px-4 py-2.5 bg-white text-slate-800 rounded-xl hover:bg-slate-100 transition text-sm font-semibold shadow-sm border-2 border-slate-300"
-            >
-              📄 PDF Report
-            </button>
-            {/* Show pay button only if payment is available AND status allows */}
-            {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && canMakePayment() && (
+        <div className="section-brutalist-header flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            <h2 className="text-base sm:text-lg font-black">Customer Transactions</h2>
+            <div className="flex gap-2 flex-wrap">
               <button
-                onClick={() => setShowPaymentModal(true)}
-                className={`btn-modern px-4 py-2.5 text-white rounded-xl transition text-sm font-bold shadow-md ${
-                  invoice?.invoice_status === 'rejected' 
-                    ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-red-500/20' 
-                    : invoice?.invoice_status === 'overdue'
-                    ? 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-orange-500/20'
-                    : 'bg-gradient-to-r from-brand-teal to-teal-500 hover:from-teal-500 hover:to-teal-600 shadow-teal-500/20'
-                }`}
+                onClick={generatePDFReport}
+                className="btn-modern px-3 sm:px-4 py-2 sm:py-2.5 bg-white text-slate-800 rounded-xl hover:bg-slate-100 transition text-xs sm:text-sm font-semibold shadow-sm border-2 border-slate-300"
               >
-                {invoice?.invoice_status === 'rejected' ? '🔄 Re-upload Proof' : '💳 Pay Success Fee'}
+                📄 PDF
               </button>
-            )}
-            {/* Show disabled button with info if billing period hasn't ended */}
-            {(invoice?.invoice_status === 'pending') && !canMakePayment() && (
-              <button
-                disabled
-                className="btn-modern px-4 py-2.5 bg-slate-200 text-slate-400 rounded-xl text-sm font-bold cursor-not-allowed"
-                title={`Payment available from ${getPaymentAvailableDate()}`}
-              >
-                🔒 Payment available {getPaymentAvailableDate()}
-              </button>
-            )}
-            {invoice?.invoice_status === 'paid' && (
-              <span className="badge-modern badge-info">
-                ⏳ Waiting for verification
-              </span>
-            )}
-            {invoice?.invoice_status === 'verified' && (
-              <span className="badge-modern badge-success">
-                ✅ Payment verified
-              </span>
-            )}
+              {/* Show pay button only if payment is available AND status allows */}
+              {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && canMakePayment() && (
+                <button
+                  onClick={() => setShowPaymentModal(true)}
+                  className={`btn-modern px-3 sm:px-4 py-2 sm:py-2.5 text-white rounded-xl transition text-xs sm:text-sm font-bold shadow-md ${
+                    invoice?.invoice_status === 'rejected' 
+                      ? 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-red-500/20' 
+                      : invoice?.invoice_status === 'overdue'
+                      ? 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-orange-500/20'
+                      : 'bg-gradient-to-r from-brand-teal to-teal-500 hover:from-teal-500 hover:to-teal-600 shadow-teal-500/20'
+                  }`}
+                >
+                  {invoice?.invoice_status === 'rejected' ? '🔄 Re-upload' : '💳 Pay Fee'}
+                </button>
+              )}
+              {/* Show disabled button with info if billing period hasn't ended */}
+              {(invoice?.invoice_status === 'pending') && !canMakePayment() && (
+                <button
+                  disabled
+                  className="btn-modern px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-200 text-slate-400 rounded-xl text-xs sm:text-sm font-bold cursor-not-allowed hidden sm:block"
+                  title={`Payment available from ${getPaymentAvailableDate()}`}
+                >
+                  🔒 {getPaymentAvailableDate()}
+                </button>
+              )}
+              {invoice?.invoice_status === 'paid' && (
+                <span className="badge-modern badge-info text-xs">
+                  ⏳ Verifying
+                </span>
+              )}
+              {invoice?.invoice_status === 'verified' && (
+                <span className="badge-modern badge-success text-xs">
+                  ✅ Verified
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {currentTransactions.length === 0 ? (
+            <div className="p-8 text-center">
+              <p className="text-slate-400 font-medium">No transactions found</p>
+            </div>
+          ) : (
+            currentTransactions.map((transaction, idx) => (
+              <div key={idx} className="p-4">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex-1 min-w-0">
+                    {transaction.customer_name ? (
+                      <p className="font-bold text-slate-900 text-sm truncate">{transaction.customer_name}</p>
+                    ) : (
+                      <p className="font-medium text-slate-400 italic text-sm">Deleted Customer</p>
+                    )}
+                    <p className="text-xs text-slate-400">{transaction.customer_phone || '-'}</p>
+                  </div>
+                  <span className={`badge-modern text-[10px] ${invoice?.invoice_status === 'verified' ? 'badge-success' : 'badge-warning'}`}>
+                    {invoice?.invoice_status === 'verified' ? '✓' : '⏳'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="text-xs text-slate-500">
+                      {new Date(transaction.order_date).toLocaleDateString('id-ID')}
+                    </p>
+                    <p className="font-bold text-slate-900 text-sm">
+                      Rp {transaction.order_amount.toLocaleString('id-ID')}
+                    </p>
+                  </div>
+                  <span className="text-sm font-black text-violet-600 bg-violet-50 px-2 py-1 rounded-lg">
+                    Fee: Rp {transaction.success_fee.toLocaleString('id-ID')}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="overflow-x-auto hidden md:block">
           <table className="min-w-full table-brutalist">
             <thead>
               <tr>
@@ -619,11 +662,11 @@ export default function BillingView() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-sm text-slate-500">
-              Showing {startIndex + 1} to {Math.min(endIndex, transactions.length)} of {transactions.length} transactions
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+            <p className="text-xs sm:text-sm text-slate-500 order-2 sm:order-1">
+              {startIndex + 1}-{Math.min(endIndex, transactions.length)} of {transactions.length}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 order-1 sm:order-2">
               <button
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
