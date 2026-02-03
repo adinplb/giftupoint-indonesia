@@ -12,7 +12,7 @@ export default function AdminDashboard() {
   
   // Use URL search params to persist current view on refresh
   const [searchParams, setSearchParams] = useSearchParams();
-  const validViews = ['dashboard', 'invoices', 'support'];
+  const validViews = ['dashboard', 'merchants', 'settings', 'invoices', 'support'];
   const viewFromUrl = searchParams.get('view');
   const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'dashboard';
   
