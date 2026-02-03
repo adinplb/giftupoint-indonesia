@@ -4,7 +4,7 @@ Tests for customers API endpoints.
 import pytest
 from unittest.mock import AsyncMock, patch
 from datetime import datetime
-from tests.conftest import generate_phone_number, generate_customer_data
+from conftest import generate_phone_number, generate_customer_data
 
 
 class TestCustomerCreate:

@@ -4,7 +4,7 @@ Tests for transactions API endpoints.
 import pytest
 from unittest.mock import AsyncMock, patch
 from datetime import datetime
-from tests.conftest import generate_transaction_data
+from conftest import generate_transaction_data
 
 
 class TestTransactionCreate:
