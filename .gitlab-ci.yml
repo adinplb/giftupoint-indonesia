@@ -11,11 +11,55 @@
 # =============================================================================
 
 stages:
+  - test
   - build
   - deploy
 
 variables:
   PROJECT_DIR: "/home/gitlab-runner/giftupoint-indonesia"
+
+# =============================================================================
+# TEST STAGE - Backend (pytest) & Frontend (vitest)
+# =============================================================================
+test-backend:
+  stage: test
+  image: python:3.11-slim
+  before_script:
+    - cd backend
+    - pip install --no-cache-dir -r requirements.txt -r requirements-test.txt
+  script:
+    - echo "🧪 Running backend tests..."
+    - pytest --tb=short -v
+    - echo "✅ Backend tests passed"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
+      changes:
+        - backend/**/*
+    - if: $CI_MERGE_REQUEST_ID
+      changes:
+        - backend/**/*
+  tags:
+    - docker
+
+test-frontend:
+  stage: test
+  image: node:20-alpine
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - echo "🧪 Running frontend tests..."
+    - npm run test:run
+    - echo "✅ Frontend tests passed"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
+      changes:
+        - frontend/**/*
+    - if: $CI_MERGE_REQUEST_ID
+      changes:
+        - frontend/**/*
+  tags:
+    - docker
 
 # =============================================================================
 # BUILD TEMPLATES
