@@ -29,10 +29,12 @@ test-backend:
     - |
       docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app -e PYTHONPATH=/app python:3.11-slim bash -c "
         pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
-        pytest --tb=short -v &&
-        rm -rf /app/.pytest_cache /app/tests/__pycache__
+        pytest --tb=short -v
       "
     - echo "✅ Backend tests passed"
+  after_script:
+    # Cleanup cache files created by root inside Docker to prevent permission issues
+    - docker run --rm -v "$CI_PROJECT_DIR/backend:/app" alpine sh -c "rm -rf /app/.pytest_cache /app/tests/__pycache__ /app/**/__pycache__"
   tags:
     - docker
 
@@ -46,6 +48,9 @@ test-frontend:
         npm run test:run
       "
     - echo "✅ Frontend tests passed"
+  after_script:
+    # Cleanup node_modules and cache created by root
+    - docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" alpine sh -c "rm -rf /app/node_modules /app/.vite"
   tags:
     - docker
 
