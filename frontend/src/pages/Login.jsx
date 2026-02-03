@@ -106,9 +106,10 @@ export default function Login() {
 
     const fakeToken = `demo-jwt-token-${role}-123`;
 
-    localStorage.setItem('token', fakeToken);
-    localStorage.setItem('user', JSON.stringify(fakeUser));
-    localStorage.setItem('accessCode', 'DEMO-88');
+    // Use sessionStorage for per-tab isolated sessions
+    sessionStorage.setItem('token', fakeToken);
+    sessionStorage.setItem('user', JSON.stringify(fakeUser));
+    sessionStorage.setItem('accessCode', 'DEMO-88');
 
     useAuthStore.setState({
       user: fakeUser,
@@ -144,10 +145,11 @@ export default function Login() {
       // Clear error on success
       setError('');
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
+      // Use sessionStorage for per-tab isolated sessions
+      sessionStorage.setItem('token', access_token);
+      sessionStorage.setItem('user', JSON.stringify(user));
       if (access_code) {
-        localStorage.setItem('accessCode', access_code);
+        sessionStorage.setItem('accessCode', access_code);
       }
 
       useAuthStore.setState({
@@ -213,9 +215,10 @@ export default function Login() {
       // Clear error on success
       setError('');
 
-      localStorage.setItem('token', access_token);
-      localStorage.setItem('user', JSON.stringify(user));
-      localStorage.setItem('accessCode', token);
+      // Use sessionStorage for per-tab isolated sessions
+      sessionStorage.setItem('token', access_token);
+      sessionStorage.setItem('user', JSON.stringify(user));
+      sessionStorage.setItem('accessCode', token);
 
       useAuthStore.setState({
         user: user,
