@@ -147,8 +147,8 @@ export default function BillingView() {
     const invoice = billingData?.invoice;
     
     // Merchant details from user
-    const merchantName = user?.full_name || user?.store_name || 'N/A';
-    const businessName = user?.store_name || user?.business_name || merchantName;
+    const merchantName = user?.full_name || 'N/A';
+    const businessName = user?.business_name || merchantName; // business_name is the correct field
     const merchantEmail = user?.email || 'N/A';
     const merchantPhone = user?.phone || user?.whatsapp_number || 'N/A';
     const merchantAddress = user?.address || 'N/A';
