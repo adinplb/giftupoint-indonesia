@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useToast } from '../components/Toast';
 import { authAPI, storesAPI } from '../services/api';
-import { User, LogOut, Store, MapPin, Phone } from 'lucide-react';
+import { User, LogOut, Store, MapPin, Phone, Key, HelpCircle } from 'lucide-react';
 
-export default function AccountView({ user, businessName, onLogout, onUpdateUser }) {
+export default function AccountView({ user, businessName, onLogout, onUpdateUser, onOpenCashierManagement, onOpenSupport }) {
   const toast = useToast();
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState(user?.whatsapp_number || user?.phone || '');
@@ -299,7 +299,29 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </div>
       )}
 
-      {/* Logout Button */}
+      {/* Cashier Management Button - visible on mobile */}
+      {onOpenCashierManagement && (
+        <button
+          onClick={onOpenCashierManagement}
+          className="w-full flex items-center justify-center gap-3 p-4 bg-violet-50 hover:bg-violet-100 text-violet-700 rounded-2xl border-2 border-violet-200 transition-all font-bold"
+        >
+          <Key className="w-5 h-5" />
+          Cashier Management
+        </button>
+      )}
+
+      {/* Support Button - visible on mobile */}
+      {onOpenSupport && (
+        <button
+          onClick={onOpenSupport}
+          className="w-full flex items-center justify-center gap-3 p-4 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-2xl border-2 border-teal-200 transition-all font-bold"
+        >
+          <HelpCircle className="w-5 h-5" />
+          Support Center
+        </button>
+      )}
+
+      {/* Logout Button */}}
       <button
         onClick={onLogout}
         className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border-2 border-red-200 transition-all font-bold"
