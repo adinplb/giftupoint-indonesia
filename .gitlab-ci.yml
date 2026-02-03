@@ -32,13 +32,6 @@ test-backend:
         pytest --tb=short -v
       "
     - echo "✅ Backend tests passed"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
-      changes:
-        - backend/**/*
-    - if: $CI_MERGE_REQUEST_ID
-      changes:
-        - backend/**/*
   tags:
     - docker
 
@@ -52,13 +45,6 @@ test-frontend:
         npm run test:run
       "
     - echo "✅ Frontend tests passed"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
-      changes:
-        - frontend/**/*
-    - if: $CI_MERGE_REQUEST_ID
-      changes:
-        - frontend/**/*
   tags:
     - docker
 
