@@ -41,7 +41,7 @@ test-frontend:
     - echo "🧪 Running frontend tests..."
     - |
       docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:20-alpine sh -c "
-        npm ci &&
+        npm install &&
         npm run test:run
       "
     - echo "✅ Frontend tests passed"
