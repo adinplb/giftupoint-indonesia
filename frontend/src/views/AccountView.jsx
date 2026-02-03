@@ -321,7 +321,7 @@ export default function AccountView({ user, businessName, onLogout, onUpdateUser
         </button>
       )}
 
-      {/* Logout Button */}}
+      {/* Logout Button */}
       <button
         onClick={onLogout}
         className="w-full flex items-center justify-center gap-3 p-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-2xl border-2 border-red-200 transition-all font-bold"
