@@ -33,8 +33,8 @@ test-backend:
       "
     - echo "✅ Backend tests passed"
   after_script:
-    # Cleanup cache files created by root inside Docker to prevent permission issues
-    - docker run --rm -v "$CI_PROJECT_DIR/backend:/app" alpine sh -c "rm -rf /app/.pytest_cache /app/tests/__pycache__ /app/**/__pycache__"
+    - sudo find "$CI_PROJECT_DIR/backend" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
+    - sudo rm -rf "$CI_PROJECT_DIR/backend/.pytest_cache" 2>/dev/null || true
   tags:
     - docker
 
@@ -49,8 +49,7 @@ test-frontend:
       "
     - echo "✅ Frontend tests passed"
   after_script:
-    # Cleanup node_modules and cache created by root
-    - docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" alpine sh -c "rm -rf /app/node_modules /app/.vite"
+    - sudo rm -rf "$CI_PROJECT_DIR/frontend/node_modules" "$CI_PROJECT_DIR/frontend/.vite" 2>/dev/null || true
   tags:
     - docker
 
