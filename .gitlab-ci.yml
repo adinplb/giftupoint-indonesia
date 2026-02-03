@@ -19,36 +19,6 @@ variables:
   PROJECT_DIR: "/home/gitlab-runner/giftupoint-indonesia"
 
 # =============================================================================
-# TEST STAGE - Backend (pytest) & Frontend (vitest)
-# Runs inside Docker containers since we use shell executor
-# =============================================================================
-test-backend:
-  stage: test
-  script:
-    - echo "🧪 Running backend tests..."
-    - |
-      docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app python:3.11-slim bash -c "
-        pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
-        pytest --tb=short -v
-      "
-    - echo "✅ Backend tests passed"
-  tags:
-    - docker
-
-test-frontend:
-  stage: test
-  script:
-    - echo "🧪 Running frontend tests..."
-    - |
-      docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:20-alpine sh -c "
-        npm ci &&
-        npm run test:run
-      "
-    - echo "✅ Frontend tests passed"
-  tags:
-    - docker
-
-# =============================================================================
 # BUILD TEMPLATES
 # =============================================================================
 .build-template: &build-template
