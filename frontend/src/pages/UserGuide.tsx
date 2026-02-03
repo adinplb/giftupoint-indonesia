@@ -876,7 +876,7 @@ const Footer = () => {
   return (
     <footer id="footer" className="bg-[#0F172A] pt-32 pb-16 px-6 text-white border-t border-white/5 mt-16">
       <div className="max-w-7xl mx-auto">
-        <div className="grid md:grid-cols-4 gap-12 md:gap-20 mb-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 lg:gap-20 mb-24">
           <div className="col-span-1">
             <div className="flex items-center gap-3 mb-8">
               <img 
@@ -908,9 +908,9 @@ const Footer = () => {
           <div>
             <h4 className="text-xs font-black uppercase tracking-[0.3em] text-slate-600 mb-8">Newsletter</h4>
             <p className="text-slate-500 font-bold text-xs mb-6">Dapatkan tips loyalitas dan update produk terbaru.</p>
-            <div className="flex gap-2 p-2 bg-slate-800 rounded-2xl border border-slate-700">
-              <input type="email" placeholder="Email" className="bg-transparent border-none outline-none px-4 flex-grow text-sm font-bold placeholder:text-slate-600 text-white" />
-              <button className="p-3 bg-brand-teal text-slate-900 rounded-xl hover:opacity-90 transition-colors"><Send className="w-4 h-4" /></button>
+            <div className="flex gap-2 p-2 bg-slate-800 rounded-2xl border border-slate-700 w-full">
+              <input type="email" placeholder="Email" className="bg-transparent border-none outline-none px-4 flex-grow min-w-0 text-sm font-bold placeholder:text-slate-600 text-white" />
+              <button className="p-3 bg-brand-teal text-slate-900 rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Send className="w-4 h-4" /></button>
             </div>
           </div>
         </div>

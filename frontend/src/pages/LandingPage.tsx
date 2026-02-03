@@ -298,12 +298,12 @@ const LandingPage: React.FC = () => {
                 <div className="border border-slate-200 rounded-lg sm:rounded-xl p-4 sm:p-6">
                   <h4 className="font-bold text-sm sm:text-base text-slate-800 mb-2">Dengan GiftuPoint</h4>
                   <p className="text-xs sm:text-sm text-slate-500 mb-3 sm:mb-4">Retensi naik hingga 45% dengan sistem point & reward. Pelanggan punya alasan untuk kembali.</p>
-                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 sm:p-4 space-y-2 text-xs sm:text-sm">
-                    <div className="flex justify-between items-center text-slate-600">
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 sm:p-4 space-y-3 text-xs sm:text-sm">
+                    <div className="flex flex-row md:flex-col xl:flex-row justify-between items-center md:items-start xl:items-center gap-0 md:gap-1 xl:gap-0 text-slate-600">
                       <span>Repeat Rate (~45%)</span>
                       <span className="font-bold text-slate-800">{formatIDR(retainedOmzetDengan)}</span>
                     </div>
-                    <div className="flex justify-between items-center text-brand-purple">
+                    <div className="flex flex-row md:flex-col xl:flex-row justify-between items-center md:items-start xl:items-center gap-0 md:gap-1 xl:gap-0 text-brand-purple">
                       <span className="font-bold">TAMBAHAN OMZET</span>
                       <span className="font-black">+ {formatIDR(tambahanOmzet)}</span>
                     </div>
