@@ -129,74 +129,74 @@ export default function ManualRedeemView({
   return (
     <div className="max-w-7xl mx-auto animate-in fade-in duration-500">
       {/* Header */}
-      <div className="mb-8">
-        <h2 className="text-3xl font-black text-slate-900 uppercase tracking-tight">Member List</h2>
-        <p className="text-slate-500 text-sm mt-1 font-bold">Kelola dan lihat semua member terdaftar</p>
+      <div className="mb-4 sm:mb-8">
+        <h2 className="text-xl sm:text-3xl font-black text-slate-900 uppercase tracking-tight">Member List</h2>
+        <p className="text-slate-500 text-xs sm:text-sm mt-1 font-bold">Kelola dan lihat semua member terdaftar</p>
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4 mb-4 sm:mb-8">
         {/* Total Customers */}
-        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-[10px] font-black uppercase tracking-widest">Total</p>
-              <p className="text-3xl font-black mt-1">{tierStats.total}</p>
+              <p className="text-purple-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Total</p>
+              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.total}</p>
             </div>
-            <div className="bg-white/20 p-3 rounded-xl">
-              <Users className="w-6 h-6" />
+            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Users className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>
 
         {/* Bronze */}
-        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-orange-100 text-[10px] font-black uppercase tracking-widest">Bronze</p>
-              <p className="text-3xl font-black mt-1">{tierStats.bronze}</p>
+              <p className="text-orange-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Bronze</p>
+              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.bronze}</p>
             </div>
-            <div className="bg-white/20 p-3 rounded-xl">
-              <Medal className="w-6 h-6" />
+            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>
 
-        {/* Silver */}
-        <div className="bg-gradient-to-br from-slate-400 to-slate-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+        {/* Silver - Hidden on very small screens */}
+        <div className="hidden sm:block bg-gradient-to-br from-slate-400 to-slate-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-slate-100 text-[10px] font-black uppercase tracking-widest">Silver</p>
-              <p className="text-3xl font-black mt-1">{tierStats.silver}</p>
+              <p className="text-slate-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Silver</p>
+              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.silver}</p>
             </div>
-            <div className="bg-white/20 p-3 rounded-xl">
-              <Medal className="w-6 h-6" />
+            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>
 
         {/* Gold */}
-        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-amber-100 text-[10px] font-black uppercase tracking-widest">Gold</p>
-              <p className="text-3xl font-black mt-1">{tierStats.gold}</p>
+              <p className="text-amber-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Gold</p>
+              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.gold}</p>
             </div>
-            <div className="bg-white/20 p-3 rounded-xl">
-              <Award className="w-6 h-6" />
+            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Award className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>
 
-        {/* Platinum */}
-        <div className="bg-gradient-to-br from-violet-500 to-purple-600 rounded-2xl p-5 text-white border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e]">
+        {/* Platinum - Hidden on very small screens */}
+        <div className="hidden sm:block bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-violet-100 text-[10px] font-black uppercase tracking-widest">Platinum</p>
-              <p className="text-3xl font-black mt-1">{tierStats.platinum}</p>
+              <p className="text-violet-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Platinum</p>
+              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.platinum}</p>
             </div>
-            <div className="bg-white/20 p-3 rounded-xl">
-              <Crown className="w-6 h-6" />
+            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Crown className="w-4 h-4 sm:w-6 sm:h-6" />
             </div>
           </div>
         </div>

@@ -10,9 +10,11 @@ const api = axios.create({
 });
 
 // Request interceptor to add token
+// Uses sessionStorage (per-tab isolated sessions)
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    // Get token from sessionStorage (per-tab session)
+    const token = sessionStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -35,8 +37,9 @@ api.interceptors.response.use(
       
       // Don't redirect if it's a login request or already on login page
       if (!isLoginPage && !isLoginRequest) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        // Clear sessionStorage (per-tab session)
+        sessionStorage.removeItem('token');
+        sessionStorage.removeItem('user');
         window.location.href = '/login';
       }
     }

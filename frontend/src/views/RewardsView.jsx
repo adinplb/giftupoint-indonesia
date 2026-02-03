@@ -260,46 +260,46 @@ export default function RewardsView({ ownerId, stores = [] }) {
   return (
     <div className="space-y-6">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 p-6 text-white shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
         <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-teal-400/20 blur-2xl"></div>
         <div className="relative flex justify-between items-center">
           <div>
-            <h2 className="text-2xl font-black tracking-tight">Reward & Promo</h2>
-            <p className="text-emerald-100 mt-1">Kelola promo dan reward untuk pelanggan setia</p>
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight">Reward & Promo</h2>
+            <p className="text-emerald-100 mt-1 text-sm sm:text-base">Kelola promo dan reward untuk pelanggan setia</p>
           </div>
-          <Gift className="w-12 h-12 text-white/30" />
+          <Gift className="w-10 h-10 sm:w-12 sm:h-12 text-white/30" />
         </div>
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {/* Active Rewards */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-6 text-white shadow-lg shadow-emerald-500/20">
+        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-2xl p-4 sm:p-6 text-white shadow-lg shadow-emerald-500/20">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-emerald-100 text-xs font-bold uppercase tracking-wider">ACTIVE</p>
-              <p className="text-4xl font-black mt-1">{activeRewardsCount}</p>
-              <p className="text-emerald-100 text-xs mt-2 font-medium">Dapat ditukar pelanggan</p>
+              <p className="text-emerald-100 text-[10px] sm:text-xs font-bold uppercase tracking-wider">ACTIVE</p>
+              <p className="text-2xl sm:text-4xl font-black mt-1">{activeRewardsCount}</p>
+              <p className="text-emerald-100 text-[10px] sm:text-xs mt-1 sm:mt-2 font-medium">Dapat ditukar</p>
             </div>
-            <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-              <CheckCircle className="w-8 h-8" />
+            <div className="bg-white/20 p-2 sm:p-4 rounded-xl sm:rounded-2xl backdrop-blur-sm">
+              <CheckCircle className="w-5 h-5 sm:w-8 sm:h-8" />
             </div>
           </div>
         </div>
 
         {/* Expired Rewards */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-slate-500 to-slate-600 rounded-2xl p-6 text-white shadow-lg">
+        <div className="relative overflow-hidden bg-gradient-to-br from-slate-500 to-slate-600 rounded-2xl p-4 sm:p-6 text-white shadow-lg">
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative flex items-center justify-between">
             <div>
-              <p className="text-slate-300 text-xs font-bold uppercase tracking-wider">EXPIRED</p>
-              <p className="text-4xl font-black mt-1">{expiredRewardsCount}</p>
-              <p className="text-slate-300 text-xs mt-2 font-medium">Sudah tidak berlaku</p>
+              <p className="text-slate-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider">EXPIRED</p>
+              <p className="text-2xl sm:text-4xl font-black mt-1">{expiredRewardsCount}</p>
+              <p className="text-slate-300 text-[10px] sm:text-xs mt-1 sm:mt-2 font-medium">Tidak berlaku</p>
             </div>
-            <div className="bg-white/20 p-4 rounded-2xl backdrop-blur-sm">
-              <Clock className="w-8 h-8" />
+            <div className="bg-white/20 p-2 sm:p-4 rounded-xl sm:rounded-2xl backdrop-blur-sm">
+              <Clock className="w-5 h-5 sm:w-8 sm:h-8" />
             </div>
           </div>
         </div>
@@ -307,15 +307,15 @@ export default function RewardsView({ ownerId, stores = [] }) {
 
       {/* Add/Edit Reward Form */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div className={`p-5 ${editingRewardId ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-brand-purple to-violet-600'}`}>
+        <div className={`p-4 sm:p-5 ${editingRewardId ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-brand-purple to-violet-600'}`}>
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-white">
-              {editingRewardId ? <Pencil className="w-5 h-5" /> : <Gift className="w-5 h-5" />}
+            <div className="flex items-center gap-2 sm:gap-3 text-white">
+              {editingRewardId ? <Pencil className="w-4 h-4 sm:w-5 sm:h-5" /> : <Gift className="w-4 h-4 sm:w-5 sm:h-5" />}
               <div>
-                <h3 className="font-bold">
+                <h3 className="font-bold text-sm sm:text-base">
                   {editingRewardId ? 'Edit' : 'Tambah Baru'}
                 </h3>
-                <p className="text-xs opacity-80">
+                <p className="text-[10px] sm:text-xs opacity-80 hidden sm:block">
                   {editingRewardId ? 'Perbarui detail reward' : 'Buat reward untuk pelanggan setia'}
                 </p>
               </div>
@@ -326,14 +326,14 @@ export default function RewardsView({ ownerId, stores = [] }) {
                 onClick={handleCancelEditReward}
                 className="p-2 hover:bg-white/20 rounded-xl transition-colors text-white"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
             {/* Reward Name */}
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
@@ -386,7 +386,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
           </div>
 
           {/* Date Range Row */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
             {/* Valid From */}
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
@@ -429,7 +429,7 @@ export default function RewardsView({ ownerId, stores = [] }) {
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className={`px-8 py-3 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`w-full sm:w-auto px-6 sm:px-8 py-3 text-white font-bold rounded-xl transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
                 editingRewardId 
                   ? 'bg-amber-500 hover:bg-amber-600' 
                   : 'bg-brand-purple hover:bg-brand-purple/90'
@@ -465,7 +465,76 @@ export default function RewardsView({ ownerId, stores = [] }) {
             </div>
           ) : rewardsList.length > 0 ? (
             <>
-              <table className="w-full table-brutalist">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {paginatedRewards.map((reward) => {
+                  const status = getStatus(reward.valid_from, reward.valid_until, reward.is_active !== false);
+                  const isExpired = status.text === 'Expired';
+                  const formatDate = (dateStr) => {
+                    if (!dateStr) return null;
+                    return new Date(dateStr).toLocaleDateString('id-ID', {
+                      day: '2-digit',
+                      month: 'short',
+                    });
+                  };
+                  const validFrom = formatDate(reward.valid_from);
+                  const validUntil = formatDate(reward.valid_until);
+                  
+                  return (
+                    <div key={reward.id} className={`p-4 ${isExpired ? 'opacity-60' : ''}`}>
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-slate-800 truncate">{reward.name}</p>
+                          {reward.description && (
+                            <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{reward.description}</p>
+                          )}
+                        </div>
+                        <span className={`ml-2 px-2 py-1 rounded-full text-[10px] font-bold border flex-shrink-0 ${status.color}`}>
+                          {status.text}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1 px-2 py-1 bg-brand-purple/10 text-brand-purple rounded-lg font-bold text-xs">
+                            <Gift className="w-3 h-3" />
+                            {reward.points_required} pts
+                          </span>
+                          {(validFrom || validUntil) && (
+                            <span className="text-[10px] text-slate-400">
+                              {validFrom && validUntil ? `${validFrom} - ${validUntil}` : validFrom ? `From ${validFrom}` : ''}
+                            </span>
+                          )}
+                        </div>
+                        {!isExpired && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleToggleReward(reward.id, reward.is_active === false)}
+                              className={`p-1.5 rounded-lg transition-all ${reward.is_active !== false ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}
+                            >
+                              {reward.is_active !== false ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                            </button>
+                            <button
+                              onClick={() => handleEditReward(reward)}
+                              className="p-1.5 rounded-lg bg-amber-50 text-amber-600"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(reward.id)}
+                              className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <table className="w-full table-brutalist hidden md:table">
                 <thead>
                   <tr>
                     <th className="text-left">
