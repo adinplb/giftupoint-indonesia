@@ -20,16 +20,17 @@ variables:
 
 # =============================================================================
 # TEST STAGE - Backend (pytest) & Frontend (vitest)
+# Runs inside Docker containers since we use shell executor
 # =============================================================================
 test-backend:
   stage: test
-  image: python:3.11-slim
-  before_script:
-    - cd backend
-    - pip install --no-cache-dir -r requirements.txt -r requirements-test.txt
   script:
     - echo "🧪 Running backend tests..."
-    - pytest --tb=short -v
+    - |
+      docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app python:3.11-slim bash -c "
+        pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
+        pytest --tb=short -v
+      "
     - echo "✅ Backend tests passed"
   rules:
     - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
@@ -43,13 +44,13 @@ test-backend:
 
 test-frontend:
   stage: test
-  image: node:20-alpine
-  before_script:
-    - cd frontend
-    - npm ci
   script:
     - echo "🧪 Running frontend tests..."
-    - npm run test:run
+    - |
+      docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:20-alpine sh -c "
+        npm ci &&
+        npm run test:run
+      "
     - echo "✅ Frontend tests passed"
   rules:
     - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "master"
