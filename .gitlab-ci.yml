@@ -27,7 +27,7 @@ test-backend:
   script:
     - echo "🧪 Running backend tests..."
     - |
-      docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app python:3.11-slim bash -c "
+      docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app -e PYTHONPATH=/app python:3.11-slim bash -c "
         pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
         pytest --tb=short -v &&
         rm -rf /app/.pytest_cache /app/tests/__pycache__
