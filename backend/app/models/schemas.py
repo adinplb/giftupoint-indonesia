@@ -17,6 +17,13 @@ class TransactionType(str, Enum):
     ADJUST = "adjust"  # Manual adjustment by owner
 
 
+class BillingStatus(str, Enum):
+    TRIAL = "trial"  # 14-day free trial, 0% fee
+    TRIAL_EXPIRED = "trial_expired"  # Trial ended, awaiting activation
+    SUSPENDED = "suspended"  # Account suspended (trial expired or manual)
+    ACTIVE = "active"  # Fully activated by admin, 5% fee applies
+
+
 # ============= USER SCHEMAS =============
 
 class UserBase(BaseModel):
@@ -46,6 +53,9 @@ class UserResponse(UserBase):
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
     business_name: Optional[str] = None
+    billing_status: Optional[str] = None  # trial, trial_expired, suspended, active
+    trial_expires_at: Optional[datetime] = None  # When trial ends
+    activated_at: Optional[datetime] = None  # When admin activated billing
     created_at: datetime
     updated_at: datetime
 

@@ -107,15 +107,16 @@ async def create_transaction(
     # Get the transaction_id from the created transaction
     transaction_id = created_transaction.get("transaction_id")
 
-    # Calculate and create 5% transaction fee
-    fee_amount = await db.calculate_transaction_fee(transaction_data.transaction_amount)
-    await db.create_transaction_fee(
+    # Calculate and create transaction fee (based on billing status: 0% for trial, 5% for active)
+    fee_result = await db.create_transaction_fee(
         transaction_id=transaction_id,
         transaction_amount=transaction_data.transaction_amount,
         owner_id=owner_id,
         store_id=transaction_data.store_id
     )
-    created_transaction["fee_amount"] = fee_amount
+    created_transaction["fee_amount"] = fee_result.get("fee_amount", 0)
+    created_transaction["fee_percentage"] = fee_result.get("fee_percentage", 0)
+    created_transaction["billing_status"] = fee_result.get("billing_status", "trial")
 
     # Get updated customer
     updated_customer = await db.get("customers", transaction_data.customer_id)

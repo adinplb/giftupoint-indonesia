@@ -34,8 +34,10 @@ export default function AdminDashboard() {
   // Merchant management states
   const [suspendingMerchant, setSuspendingMerchant] = useState(null);
   const [deletingMerchant, setDeletingMerchant] = useState(null);
+  const [activatingMerchant, setActivatingMerchant] = useState(null);
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showActivateModal, setShowActivateModal] = useState(false);
   const [selectedMerchantForAction, setSelectedMerchantForAction] = useState(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
@@ -244,6 +246,67 @@ export default function AdminDashboard() {
     }
   };
 
+  // Merchant activate billing handler
+  const openActivateModal = (merchant) => {
+    setSelectedMerchantForAction(merchant);
+    setShowActivateModal(true);
+  };
+
+  const handleActivateMerchant = async () => {
+    if (!selectedMerchantForAction) return;
+    
+    const ownerId = selectedMerchantForAction.merchant_id;
+    
+    try {
+      setActivatingMerchant(ownerId);
+      await api.post(`/billing/admin/merchant/${ownerId}/activate`);
+      alert('Merchant billing berhasil diaktifkan! Fee 5% sekarang berlaku.');
+      setShowActivateModal(false);
+      setSelectedMerchantForAction(null);
+      fetchAdminData();
+    } catch (error) {
+      alert(`Gagal mengaktifkan billing: ${error.response?.data?.detail || 'Error'}`);
+    } finally {
+      setActivatingMerchant(null);
+    }
+  };
+
+  // Get billing status badge
+  const getBillingStatusBadge = (status, trialDaysRemaining) => {
+    switch (status) {
+      case 'trial':
+        return (
+          <span className="badge-modern bg-blue-100 text-blue-700 flex items-center gap-1">
+            🎁 Trial {trialDaysRemaining !== null && trialDaysRemaining !== undefined ? `(${trialDaysRemaining} hari)` : ''}
+          </span>
+        );
+      case 'trial_expired':
+        return (
+          <span className="badge-modern bg-orange-100 text-orange-700 flex items-center gap-1">
+            ⏰ Trial Expired
+          </span>
+        );
+      case 'suspended':
+        return (
+          <span className="badge-modern bg-red-100 text-red-700 flex items-center gap-1">
+            🚫 Suspended
+          </span>
+        );
+      case 'active':
+        return (
+          <span className="badge-modern bg-green-100 text-green-700 flex items-center gap-1">
+            ✅ Active (5%)
+          </span>
+        );
+      default:
+        return (
+          <span className="badge-modern bg-gray-100 text-gray-700">
+            {status || 'Unknown'}
+          </span>
+        );
+    }
+  };
+
   // Dashboard View
   const renderDashboardView = () => (
     <div className="space-y-8">
@@ -393,10 +456,9 @@ export default function AdminDashboard() {
               <tr>
                 <th className="text-left">Merchant ID</th>
                 <th className="text-left">Merchant Name</th>
-                <th className="text-left">Customers</th>
+                <th className="text-left">Billing Status</th>
                 <th className="text-left">Revenue (Month)</th>
-                <th className="text-left">Fee Due (5%)</th>
-                <th className="text-left">Account</th>
+                <th className="text-left">Fee Due</th>
                 <th className="text-left">Payment</th>
                 <th className="text-left">Actions</th>
               </tr>
@@ -404,13 +466,13 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-100">
               {merchants.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center">
+                  <td colSpan="7" className="px-6 py-12 text-center">
                     <div className="text-slate-400 text-sm font-medium">No merchants found</div>
                   </td>
                 </tr>
               ) : (
                 merchants.map((merchant) => (
-                  <tr key={merchant.merchant_id} className={`group ${merchant.is_suspended ? 'bg-red-50/50' : ''}`}>
+                  <tr key={merchant.merchant_id} className={`group ${merchant.is_suspended ? 'bg-red-50/50' : merchant.billing_status === 'trial' ? 'bg-blue-50/30' : ''}`}>
                     <td className="whitespace-nowrap font-mono text-slate-600 text-sm" title={merchant.merchant_id}>
                       <span className="bg-slate-100 px-2 py-1 rounded-lg">{truncateText(merchant.merchant_id, 12)}</span>
                     </td>
@@ -423,18 +485,21 @@ export default function AdminDashboard() {
                       </div>
                     </td>
                     <td className="whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                        <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        {merchant.total_customers}
-                      </span>
+                      {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
                     </td>
                     <td className="whitespace-nowrap text-sm font-bold text-slate-900">
-                      Rp {merchant.month_revenue.toLocaleString('id-ID')}
+                      Rp {(merchant.month_revenue || 0).toLocaleString('id-ID')}
                     </td>
                     <td className="whitespace-nowrap">
-                      <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
+                      {merchant.billing_status === 'active' ? (
+                        <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
+                          Rp {(merchant.month_fee_due || 0).toLocaleString('id-ID')} (5%)
+                        </span>
+                      ) : (
+                        <span className="text-sm font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg">
+                          Rp 0 (Trial)
+                        </span>
+                      )}
                         Rp {merchant.month_fee_due.toLocaleString('id-ID')}
                       </span>
                     </td>
@@ -456,25 +521,22 @@ export default function AdminDashboard() {
                         </span>
                       )}
                     </td>
-                    {/* Payment Status */}
-                    <td className="whitespace-nowrap">
-                      <span className={`badge-modern ${
-                        merchant.invoice_status === 'verified' ? 'badge-success' :
-                        merchant.invoice_status === 'paid' ? 'badge-info' :
-                        merchant.invoice_status === 'pending' ? 'badge-warning' :
-                        merchant.invoice_status === 'rejected' ? 'badge-danger' :
-                        merchant.invoice_status === 'overdue' ? 'badge-danger' : 'bg-slate-100 text-slate-600'
-                      }`}>
-                        {merchant.invoice_status === 'verified' && '✓ '}
-                        {merchant.invoice_status === 'rejected' && '✕ '}
-                        {merchant.invoice_status === 'overdue' && '⚠ '}
-                        {merchant.invoice_status}
-                      </span>
-                    </td>
                     <td className="whitespace-nowrap">
                       <div className="flex gap-2 flex-wrap items-center">
+                        {/* Activate Billing Button - Only show for trial/trial_expired */}
+                        {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && (
+                          <button
+                            onClick={() => openActivateModal(merchant)}
+                            disabled={activatingMerchant === merchant.merchant_id}
+                            className="btn-modern px-2.5 py-1 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 transition disabled:opacity-50 font-semibold"
+                            title="Aktifkan Billing (5%)"
+                          >
+                            {activatingMerchant === merchant.merchant_id ? '⏳' : '🚀 Activate'}
+                          </button>
+                        )}
+                        
                         {/* Payment Actions */}
-                        {merchant.payment_proof && merchant.invoice_status === 'paid' && (
+                        {merchant.billing_status === 'active' && merchant.payment_proof && merchant.invoice_status === 'paid' && (
                           <>
                             <button
                               onClick={() => handleDownloadProof(merchant.invoice_id)}
@@ -783,6 +845,60 @@ export default function AdminDashboard() {
                 className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition disabled:opacity-50 disabled:cursor-not-allowed font-bold text-sm"
               >
                 {deletingMerchant ? 'Menghapus...' : 'Hapus Permanen'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Activate Billing Modal */}
+      {showActivateModal && selectedMerchantForAction && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h2 className="text-xl font-bold mb-4 text-green-600">🚀 Aktifkan Billing Merchant</h2>
+            
+            <div className="mb-6">
+              <div className="bg-green-50 rounded-xl p-4 mb-4 border border-green-200">
+                <p className="text-sm font-bold text-green-700">{selectedMerchantForAction.merchant_name}</p>
+                <p className="text-xs text-green-600">{selectedMerchantForAction.email || selectedMerchantForAction.business_name}</p>
+                <div className="mt-2">
+                  {getBillingStatusBadge(selectedMerchantForAction.billing_status, selectedMerchantForAction.trial_days_remaining)}
+                </div>
+              </div>
+              
+              <div className="text-slate-600 text-sm space-y-3">
+                <p className="font-semibold">Setelah diaktifkan:</p>
+                <ul className="list-disc list-inside ml-2 text-slate-500 space-y-1">
+                  <li>Status berubah menjadi <span className="font-bold text-green-600">ACTIVE</span></li>
+                  <li>Fee <span className="font-bold text-violet-600">5%</span> mulai berlaku untuk semua transaksi</li>
+                  <li>Billing bulanan akan aktif</li>
+                  <li>Trial period selesai</li>
+                </ul>
+                <div className="bg-violet-50 rounded-lg p-3 mt-4 border border-violet-200">
+                  <p className="text-xs text-violet-700">
+                    💡 <span className="font-semibold">Catatan:</span> Aktivasi tidak bisa dibatalkan. Pastikan merchant sudah siap untuk billing aktif.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowActivateModal(false);
+                  setSelectedMerchantForAction(null);
+                }}
+                className="flex-1 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition font-medium text-sm"
+                disabled={activatingMerchant}
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleActivateMerchant}
+                disabled={activatingMerchant}
+                className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed font-bold text-sm"
+              >
+                {activatingMerchant ? 'Mengaktifkan...' : '✓ Aktifkan Billing'}
               </button>
             </div>
           </div>

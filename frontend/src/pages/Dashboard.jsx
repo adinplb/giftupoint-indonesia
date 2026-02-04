@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
+import api from '../services/api';
 import useAuthStore from '../stores/authStore';
 import ConfirmationModal from '../components/ConfirmationModal';
 import OwnerSidebar from '../components/OwnerSidebar';
@@ -89,6 +90,13 @@ export default function Dashboard() {
   const { data: rewards } = useQuery({
     queryKey: ['rewards', { is_active: true }],
     queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
+  });
+
+  // Fetch billing status for owner
+  const { data: billingStatus } = useQuery({
+    queryKey: ['billingStatus'],
+    queryFn: () => api.get('/billing/owner/billing-status').then(res => res.data),
+    enabled: user?.role === 'owner',
   });
 
   const businessName = user?.store_name || stores?.[0]?.store_name || stores?.[0]?.name || 'My Business';
@@ -190,6 +198,7 @@ export default function Dashboard() {
             stats={stats}
             transactions={transactions}
             stores={stores}
+            billingStatus={billingStatus}
           />
         );
       case 'customers':

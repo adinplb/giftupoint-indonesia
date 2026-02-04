@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from .core.config import settings
 from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp, billing
 from .services.mongodb import db
+from .services.scheduler import billing_scheduler
 
 # Create uploads directory for store images
 UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
@@ -14,11 +15,14 @@ os.makedirs(os.path.join(UPLOADS_DIR, "stores"), exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context manager for MongoDB connection"""
+    """Lifespan context manager for MongoDB connection and scheduler"""
     # Startup: Connect to MongoDB
     await db.connect()
+    # Start billing scheduler for auto trial expiry
+    await billing_scheduler.start(db)
     yield
-    # Shutdown: Disconnect from MongoDB
+    # Shutdown: Stop scheduler and disconnect from MongoDB
+    await billing_scheduler.stop()
     await db.disconnect()
 
 

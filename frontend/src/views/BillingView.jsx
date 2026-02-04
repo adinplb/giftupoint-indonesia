@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 export default function BillingView() {
   const user = useAuthStore((state) => state.user);
   const [billingData, setBillingData] = useState(null);
+  const [billingStatus, setBillingStatus] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -85,12 +86,14 @@ export default function BillingView() {
   const fetchBillingData = async () => {
     try {
       setLoading(true);
-      const [invoiceRes, transactionsRes] = await Promise.all([
+      const [invoiceRes, transactionsRes, billingStatusRes] = await Promise.all([
         api.get(`/billing/owner/invoice?month=${selectedMonth}&year=${selectedYear}`),
-        api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`)
+        api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`),
+        api.get('/billing/owner/billing-status')
       ]);
       setBillingData(invoiceRes.data);
       setTransactions(transactionsRes.data);
+      setBillingStatus(billingStatusRes.data);
     } catch (error) {
       // Silent fail
     } finally {
@@ -341,9 +344,95 @@ export default function BillingView() {
   }
 
   const invoice = billingData?.invoice;
+  
+  // Get fee percentage based on billing status
+  const feePercentage = billingStatus?.billing_status === 'active' ? 5 : 0;
+  const isTrialActive = billingStatus?.billing_status === 'trial';
+  const isTrialExpired = billingStatus?.billing_status === 'trial_expired';
+  const isSuspended = billingStatus?.billing_status === 'suspended';
+  const trialDaysRemaining = billingStatus?.trial_days_remaining;
 
   return (
     <div className="space-y-6">
+      {/* Billing Status Banner */}
+      {isTrialActive && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <span className="text-2xl">🎁</span>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Gratis Aktif</h3>
+              <p className="text-blue-100 text-sm">
+                Anda dalam masa trial gratis. {trialDaysRemaining !== null && trialDaysRemaining !== undefined ? (
+                  <span className="font-bold">{trialDaysRemaining} hari tersisa</span>
+                ) : null}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-black">0%</p>
+              <p className="text-xs text-blue-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isTrialExpired && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <span className="text-2xl">⏰</span>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Berakhir</h3>
+              <p className="text-orange-100 text-sm">
+                Masa trial telah berakhir. Hubungi admin untuk mengaktifkan akun Anda.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isSuspended && !isTrialExpired && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 to-red-700 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <span className="text-2xl">🚫</span>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Akun Suspended</h3>
+              <p className="text-red-100 text-sm">
+                Akun Anda sedang di-suspend. Hubungi admin untuk informasi lebih lanjut.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {billingStatus?.billing_status === 'active' && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <span className="text-2xl">✅</span>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Billing Aktif</h3>
+              <p className="text-green-100 text-sm">
+                Akun Anda aktif dengan fee 5% per transaksi.
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-black">5%</p>
+              <p className="text-xs text-green-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hero Header */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
@@ -382,12 +471,16 @@ export default function BillingView() {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {/* Total Fee Due */}
         <div className="stat-card sm:col-span-2 md:col-span-1" style={{'--stat-color': '#6366F1'}}>
-          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due ({feePercentage}%)</h3>
           <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-            Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
+            {isTrialActive ? (
+              <span className="text-green-600">Rp 0 (Trial)</span>
+            ) : (
+              <>Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}</>
+            )}
           </p>
           {/* Unique Code Display */}
-          {invoice?.unique_code > 0 && (
+          {!isTrialActive && invoice?.unique_code > 0 && (
             <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-xs font-bold text-amber-800">
                 + Kode Unik: <span className="text-amber-600">{invoice.unique_code}</span>
