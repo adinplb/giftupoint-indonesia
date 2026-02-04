@@ -528,7 +528,7 @@ export default function UserGuide() {
                 <div className="p-4 bg-slate-50 rounded-xl">
                   <h5 className="font-bold text-slate-900 mb-2">💰 Biaya Layanan</h5>
                   <p className="text-sm text-slate-600">
-                    GiftuPoint mengenakan biaya <strong>2% per transaksi</strong>. Biaya ini dihitung otomatis dari setiap transaksi yang tercatat.
+                    GiftuPoint mengenakan biaya <strong>5% per transaksi</strong>. Biaya ini dihitung otomatis dari setiap transaksi yang tercatat.
                   </p>
                 </div>
                 

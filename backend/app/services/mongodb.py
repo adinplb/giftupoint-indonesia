@@ -704,8 +704,8 @@ class MongoDB:
         return (max(0, points), None)
     
     async def calculate_transaction_fee(self, transaction_amount: float) -> float:
-        """Calculate 2% transaction fee"""
-        return round(transaction_amount * 0.02, 2)
+        """Calculate 5% transaction fee"""
+        return round(transaction_amount * 0.05, 2)
     
     async def create_transaction_fee(
         self,
@@ -722,7 +722,7 @@ class MongoDB:
             'transaction_id': transaction_id,
             'transaction_amount': transaction_amount,
             'fee_amount': fee_amount,
-            'fee_percentage': 2.0,
+            'fee_percentage': 5.0,
             'owner_id': owner_id,
             'store_id': store_id,
             'status': 'pending',
