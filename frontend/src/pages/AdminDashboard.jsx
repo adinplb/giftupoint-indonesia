@@ -500,26 +500,6 @@ export default function AdminDashboard() {
                           Rp 0 (Trial)
                         </span>
                       )}
-                        Rp {merchant.month_fee_due.toLocaleString('id-ID')}
-                      </span>
-                    </td>
-                    {/* Account Status */}
-                    <td className="whitespace-nowrap">
-                      {merchant.is_suspended ? (
-                        <span className="badge-modern badge-danger flex items-center gap-1">
-                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z" clipRule="evenodd" />
-                          </svg>
-                          Suspended
-                        </span>
-                      ) : (
-                        <span className="badge-modern badge-success flex items-center gap-1">
-                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                          </svg>
-                          Active
-                        </span>
-                      )}
                     </td>
                     <td className="whitespace-nowrap">
                       <div className="flex gap-2 flex-wrap items-center">
