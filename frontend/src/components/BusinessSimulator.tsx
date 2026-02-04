@@ -259,7 +259,7 @@ const BusinessSimulator: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between items-center text-lg">
-                <span className="opacity-90">(B) Biaya GiftuPoint/Tahun (2% model)</span>
+                <span className="opacity-90">(B) Biaya GiftuPoint/Tahun (5% model)</span>
                 <span className="font-bold text-2xl">
                   - {formatCurrency(result.withGiftupoint.giftuPointCost)}
                 </span>
@@ -363,7 +363,7 @@ const BusinessSimulator: React.FC = () => {
             <div className="mt-6 bg-gradient-to-r from-expressive-green/20 to-accent-mint/20 border-l-4 border-expressive-green p-4 rounded">
               <p className="text-sm text-gray-700 font-body">
                 <span className="font-bold">Catatan:</span> GiftuPoint adalah customer retention tool dengan model pay-per-success.
-                Anda hanya bayar 2% saat ada transaksi repeat customer. Tidak ada biaya tetap bulanan, tidak ada risiko kerugian.
+                Anda hanya bayar 5% saat ada transaksi repeat customer. Tidak ada biaya tetap bulanan, tidak ada risiko kerugian.
               </p>
             </div>
           </div>

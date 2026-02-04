@@ -107,7 +107,7 @@ async def create_transaction(
     # Get the transaction_id from the created transaction
     transaction_id = created_transaction.get("transaction_id")
 
-    # Calculate and create 2% transaction fee
+    # Calculate and create 5% transaction fee
     fee_amount = await db.calculate_transaction_fee(transaction_data.transaction_amount)
     await db.create_transaction_fee(
         transaction_id=transaction_id,
