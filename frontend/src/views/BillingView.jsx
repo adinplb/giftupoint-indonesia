@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import api from '../services/api';
+import api, { storesAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -7,6 +7,7 @@ export default function BillingView() {
   const user = useAuthStore((state) => state.user);
   const [billingData, setBillingData] = useState(null);
   const [billingStatus, setBillingStatus] = useState(null);
+  const [stores, setStores] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -86,14 +87,16 @@ export default function BillingView() {
   const fetchBillingData = async () => {
     try {
       setLoading(true);
-      const [invoiceRes, transactionsRes, billingStatusRes] = await Promise.all([
+      const [invoiceRes, transactionsRes, billingStatusRes, storesRes] = await Promise.all([
         api.get(`/billing/owner/invoice?month=${selectedMonth}&year=${selectedYear}`),
         api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`),
-        api.get('/billing/owner/billing-status')
+        api.get('/billing/owner/billing-status'),
+        storesAPI.getAll()
       ]);
       setBillingData(invoiceRes.data);
       setTransactions(transactionsRes.data);
       setBillingStatus(billingStatusRes.data);
+      setStores(storesRes.data || []);
     } catch (error) {
       // Silent fail
     } finally {
@@ -149,12 +152,13 @@ export default function BillingView() {
     const printWindow = window.open('', '_blank');
     const invoice = billingData?.invoice;
     
-    // Merchant details from user
+    // Merchant details from user and store
     const merchantName = user?.full_name || 'N/A';
-    const businessName = user?.business_name || merchantName; // business_name is the correct field
+    // Business name should be the store/coffee shop name, not owner name
+    const businessName = stores?.[0]?.name || user?.store_name || user?.business_name || merchantName;
     const merchantEmail = user?.email || 'N/A';
     const merchantPhone = user?.phone || user?.whatsapp_number || 'N/A';
-    const merchantAddress = user?.address || 'N/A';
+    const merchantAddress = stores?.[0]?.address || user?.address || 'N/A';
     
     const htmlContent = `
       <!DOCTYPE html>

@@ -848,3 +848,43 @@ async def get_owner_billing_status(
         "is_suspended": owner.get("is_suspended", False),
         "suspension_reason": owner.get("suspension_reason")
     }
+
+
+@router.get("/cashier/billing-status")
+async def get_cashier_billing_status(
+    current_user: dict = Depends(require_role(["cashier"]))
+):
+    """
+    Get billing status for cashier's owner (for trial banner display)
+    Returns: billing_status, trial_days_remaining
+    """
+    owner_id = current_user.get("owner_id")
+    if not owner_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cashier has no associated owner"
+        )
+    
+    owner = await db.get("users", owner_id)
+    
+    if not owner:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owner not found"
+        )
+    
+    billing_status = owner.get("billing_status", "trial")
+    
+    # Calculate trial days remaining
+    trial_days_remaining = None
+    if billing_status == "trial" and owner.get("trial_expires_at"):
+        trial_expires_at = owner.get("trial_expires_at")
+        if isinstance(trial_expires_at, str):
+            trial_expires_at = datetime.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+        remaining = (trial_expires_at - datetime.utcnow()).days
+        trial_days_remaining = max(0, remaining)
+    
+    return {
+        "billing_status": billing_status,
+        "trial_days_remaining": trial_days_remaining
+    }
