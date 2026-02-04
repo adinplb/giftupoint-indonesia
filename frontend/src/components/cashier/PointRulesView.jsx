@@ -1,4 +1,4 @@
-import { Info, Clock, Gift, Shield } from 'lucide-react';
+import { Info, Clock, Gift, Shield, Check } from 'lucide-react';
 
 export default function PointRulesView() {
   return (
@@ -56,7 +56,7 @@ export default function PointRulesView() {
             </li>
           </ul>
           <div className="mt-3 sm:mt-4 pl-3 sm:pl-4 p-2 sm:p-3 bg-emerald-50 rounded-xl border-2 border-emerald-200">
-            <p className="text-[10px] sm:text-xs font-bold text-emerald-700 uppercase">✓ Point Aman!</p>
+            <p className="text-[10px] sm:text-xs font-bold text-emerald-700 uppercase flex items-center gap-1"><Check className="w-3 h-3" /> Point Aman!</p>
             <p className="text-[10px] sm:text-xs text-emerald-600">Selama akun aktif, point Anda aman tersimpan</p>
           </div>
         </div>

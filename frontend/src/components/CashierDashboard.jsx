@@ -17,6 +17,7 @@ import NotificationModal from './cashier/NotificationModal';
 import CashierSupportView from './cashier/CashierSupportView';
 import CashierAccountView from './cashier/CashierAccountView';
 import CashierRewardsView from './cashier/CashierRewardsView';
+import { Gift, Clock, Smartphone, XCircle, Check } from 'lucide-react';
 
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -377,7 +378,7 @@ export default function CashierDashboard() {
               <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
               <div className="relative flex items-center gap-3">
                 <div className="flex-shrink-0 bg-white/20 rounded-lg p-2">
-                  <span className="text-xl">🎁</span>
+                  <Gift className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <h3 className="font-bold text-sm">Trial Gratis Aktif</h3>
@@ -396,7 +397,7 @@ export default function CashierDashboard() {
               <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
               <div className="relative flex items-center gap-3">
                 <div className="flex-shrink-0 bg-white/20 rounded-lg p-2">
-                  <span className="text-xl">⏰</span>
+                  <Clock className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
                   <h3 className="font-bold text-sm">Trial Berakhir</h3>
@@ -747,7 +748,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
             <div className="space-y-6">
               {/* Pending Redemption Info */}
               <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center">
-                <p className="text-amber-600 font-bold text-sm">📱 Kode Telah Dikirim!</p>
+                <p className="text-amber-600 font-bold text-sm flex items-center justify-center gap-1.5"><Smartphone className="w-4 h-4" /> Kode Telah Dikirim!</p>
                 <p className="text-amber-500 text-xs mt-1">
                   Minta customer menunjukkan kode dari WhatsApp
                 </p>
@@ -787,7 +788,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
               {/* Error Message */}
               {error && (
                 <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
-                  <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+                  <p className="text-red-600 font-bold text-sm flex items-center justify-center gap-1.5"><XCircle className="w-4 h-4" /> {error}</p>
                 </div>
               )}
 
@@ -797,7 +798,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
                 disabled={isValidating || !redemptionCode.trim()}
                 className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all disabled:bg-slate-300 shadow-lg shadow-emerald-200"
               >
-                {isValidating ? 'Memvalidasi...' : '✓ Validasi & Selesaikan'}
+                {isValidating ? 'Memvalidasi...' : <><Check className="w-4 h-4 inline" /> Validasi & Selesaikan</>}
               </button>
             </div>
           )}
@@ -805,7 +806,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
           {/* Error for Step 1 */}
           {step === 1 && error && (
             <div className="mt-4 bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
-              <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+              <p className="text-red-600 font-bold text-sm flex items-center justify-center gap-1.5"><XCircle className="w-4 h-4" /> {error}</p>
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { Gift } from 'lucide-react';
+import { Gift, Lightbulb } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import { authAPI, registrationAPI } from '../services/api';
 
@@ -288,8 +288,8 @@ export default function Login() {
                 <div>
                   {isDemo && (
                     <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl mb-4">
-                      <p className="text-xs text-blue-700 font-bold text-center">
-                        💡 Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
+                      <p className="text-xs text-blue-700 font-bold text-center flex items-center justify-center gap-1.5">
+                        <Lightbulb className="w-4 h-4" /> Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
                       </p>
                     </div>
                   )}
@@ -327,8 +327,8 @@ export default function Login() {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 {isDemo && (
                   <div className="bg-blue-50 border-2 border-blue-200 p-4 rounded-2xl mb-4">
-                    <p className="text-xs text-blue-700 font-bold text-center">
-                      💡 Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
+                    <p className="text-xs text-blue-700 font-bold text-center flex items-center justify-center gap-1.5">
+                      <Lightbulb className="w-4 h-4" /> Mode Demo: Bisa isi apapun atau kosongkan, langsung masuk!
                     </p>
                   </div>
                 )}

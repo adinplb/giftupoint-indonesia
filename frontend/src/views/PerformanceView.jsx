@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History } from 'lucide-react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3 } from 'lucide-react';
 import { redemptionsAPI } from '../services/api';
 
 // Period options
@@ -177,7 +177,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
           <div className="relative flex items-center gap-4">
             <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
-              <span className="text-2xl">🎁</span>
+              <Gift className="w-6 h-6" />
             </div>
             <div className="flex-1">
               <h3 className="font-bold text-lg">Trial Gratis Aktif</h3>
@@ -201,7 +201,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
           <div className="relative flex items-center gap-4">
             <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
-              <span className="text-2xl">⏰</span>
+              <Clock className="w-6 h-6" />
             </div>
             <div className="flex-1">
               <h3 className="font-bold text-lg">Trial Berakhir</h3>
@@ -218,7 +218,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
           <div className="relative flex items-center gap-4">
             <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
-              <span className="text-2xl">✅</span>
+              <CheckCircle className="w-6 h-6" />
             </div>
             <div className="flex-1">
               <h3 className="font-bold text-lg">Akun Aktif</h3>
@@ -281,8 +281,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl">
-            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800">
-              📊 Transaksi
+            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800 flex items-center gap-1.5">
+              <BarChart3 className="w-4 h-4" /> Transaksi
             </button>
           </div>
           <div className="flex items-center gap-1 p-1.5 border-2 border-slate-200 rounded-xl bg-white">
