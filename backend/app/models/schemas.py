@@ -300,7 +300,7 @@ class TransactionResponse(TransactionBase):
     customer_whatsapp: Optional[str] = None
     store_id: str
     created_by: str  # User ID who created the transaction
-    fee_amount: Optional[int] = None  # 2% fee calculated (only for "earn" transactions)
+    fee_amount: Optional[int] = None  # 5% fee calculated (only for "earn" transactions)
     created_at: datetime
 
     class Config:
