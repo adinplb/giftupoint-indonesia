@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp, billing
+from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing
 from .services.mongodb import db
 from .services.scheduler import billing_scheduler
 
@@ -53,7 +53,6 @@ app.include_router(customers.router, prefix=settings.API_V1_PREFIX)
 app.include_router(point_rules.router, prefix=settings.API_V1_PREFIX)  # Point rules
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(rewards.router, prefix=settings.API_V1_PREFIX)
-app.include_router(broadcasts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
