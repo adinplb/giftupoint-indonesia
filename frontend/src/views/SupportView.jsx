@@ -1,3 +1,5 @@
+import { MessageCircle } from 'lucide-react';
+
 export default function SupportView() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -24,7 +26,7 @@ export default function SupportView() {
           <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-2xl"></div>
           <div className="relative">
             <h4 className="font-bold text-lg mb-2">Chat via WhatsApp</h4>
-            <p className="text-sm text-teal-50 mb-4">Respon cepat dalam hitungan menit! 💬</p>
+            <p className="text-sm text-teal-50 mb-4 flex items-center gap-1.5">Respon cepat dalam hitungan menit! <MessageCircle className="w-4 h-4" /></p>
             <a
               href="https://wa.me/6281255411444"
               target="_blank"

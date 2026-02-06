@@ -1,9 +1,9 @@
 """
-WhatsApp Broadcast API
+WhatsApp API
 Handles sending WhatsApp notifications to customers
 
 Endpoints (UTILITY messages only):
-1. POST /broadcast-rewards - Send rewards catalog to all store customers
+1. POST /send-reward-to-customer - Send reward promo to a single customer
 2. POST /send-multi-merchant - Send multi-merchant info to specific customer
 3. POST /send-deactivation - Send deactivation notice to specific customer
 4. POST /webhook - Handle Twilio webhook callbacks for button interactions
@@ -23,16 +23,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Rate limiting settings for broadcasts
-BROADCAST_BATCH_SIZE = 10  # Messages per batch
-BROADCAST_BATCH_DELAY = 1.0  # Seconds to wait between batches
-
 router = APIRouter(prefix="/whatsapp", tags=["WhatsApp"])
-
-
-class BroadcastRewardsRequest(BaseModel):
-    store_id: str
-    business_name: str
 
 
 class SendRewardToCustomerRequest(BaseModel):
@@ -50,15 +41,6 @@ class SendDeactivationRequest(BaseModel):
     customer_phone: str
     customer_name: str
     business_name: str
-
-
-class BroadcastPointRuleRequest(BaseModel):
-    store_id: str
-    business_name: str
-    rule_description: str
-    multiplier: float
-    start_date: str
-    end_date: str
 
 
 @router.post("/send-reward-to-customer", status_code=status.HTTP_200_OK)
@@ -197,253 +179,6 @@ async def send_reward_to_customer(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Gagal mengirim promo via WhatsApp"
         )
-
-
-@router.post("/broadcast-point-rule", status_code=status.HTTP_200_OK)
-async def broadcast_point_rule(
-    request: BroadcastPointRuleRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """
-    Broadcast new point rule to all customers of a store (UTILITY message)
-    
-    This sends a WhatsApp message informing customers about a new point rule
-    (e.g., double points promotion).
-    """
-    
-    # Verify access
-    if current_user["role"] == "owner":
-        store = await db.get("stores", request.store_id)
-        if not store or store.get("owner_id") != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-    elif current_user["role"] == "cashier":
-        user = await db.get("users", current_user["user_id"])
-        if not user or user.get("store_id") != request.store_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-    
-    # Get all customers for this store
-    store_customers = await db.get_customers_by_store(request.store_id)
-    
-    if not store_customers:
-        return {
-            "message": "No customers found for this store",
-            "success_count": 0,
-            "total_count": 0
-        }
-    
-    # Send WhatsApp messages
-    success_count = 0
-    failed_customers = []
-    
-    # Prepare the message
-    multiplier_text = f"{int(request.multiplier)}x" if request.multiplier > 1 else "normal"
-    message = f"""🎉 *Promo Poin Spesial!*
-
-Halo dari *{request.business_name}*!
-
-📣 *{request.rule_description}*
-
-✨ Poin: *{multiplier_text}* lipat
-📅 Periode: {request.start_date} - {request.end_date}
-
-Yuk belanja dan kumpulkan poin lebih banyak! 🛍️
-
-_Pesan ini dikirim otomatis oleh GiftuPoint_"""
-    
-    # Send with rate limiting to avoid hitting Twilio rate limits
-    for i, customer in enumerate(store_customers):
-        phone = customer.get("phone") or customer.get("whatsapp_number")
-        if not phone:
-            continue
-            
-        try:
-            result = await whatsapp_service.send_text_message(
-                to=phone,
-                message=message
-            )
-            
-            if result:
-                success_count += 1
-            else:
-                failed_customers.append(customer.get("name", "Unknown"))
-            
-            # Rate limiting: pause after every batch
-            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
-                await asyncio.sleep(BROADCAST_BATCH_DELAY)
-                
-        except Exception as e:
-            logger.error(f"Failed to send point rule to {customer.get('name', 'Unknown')}: {str(e)}")
-            failed_customers.append(customer.get("name", "Unknown"))
-    
-    return {
-        "message": f"Point rule broadcast sent to {success_count}/{len(store_customers)} customers",
-        "success_count": success_count,
-        "total_count": len(store_customers),
-        "failed_customers": failed_customers if failed_customers else []
-    }
-
-
-@router.post("/broadcast-rewards", status_code=status.HTTP_200_OK)
-async def broadcast_rewards_catalog(
-    request: BroadcastRewardsRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """
-    Broadcast rewards catalog to all customers of a store (UTILITY message)
-
-    This sends a WhatsApp message with the current ACTIVE rewards catalog
-    to all registered customers of the specified store.
-    Only rewards that are currently valid (within date range) are included.
-    """
-
-    # Verify access and get owner_id
-    owner_id = None
-    if current_user["role"] == "owner":
-        store = await db.get("stores", request.store_id)
-        if not store or store.get("owner_id") != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-        owner_id = current_user["user_id"]
-    elif current_user["role"] == "cashier":
-        user = await db.get("users", current_user["user_id"])
-        if not user or user.get("store_id") != request.store_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-        owner_id = user.get("owner_id")
-
-    # Get all customers for this store
-    all_customers = await db.query("customers", {})
-    store_customers = []
-
-    for customer in all_customers:
-        # Check if customer has membership with this store
-        for membership in customer.get("memberships", []):
-            if membership.get("store_id") == request.store_id:
-                store_customers.append({
-                    "customer": customer,
-                    "membership": membership
-                })
-                break
-
-    if not store_customers:
-        return {
-            "message": "No customers found for this store",
-            "success_count": 0,
-            "total_count": 0
-        }
-
-    # Get all active rewards for this store/owner (filter by date range too)
-    all_rewards = await db.query("rewards", {})
-    now = datetime.utcnow()
-    
-    store_rewards = []
-    for r in all_rewards:
-        # Must belong to this store OR be owner-level (no store_id) for the same owner
-        reward_store_id = r.get("store_id")
-        reward_owner_id = r.get("owner_id")
-        
-        # Include if: store-specific for this store, or owner-level for this owner
-        if reward_store_id and reward_store_id != request.store_id:
-            continue
-        if not reward_store_id and reward_owner_id != owner_id:
-            continue
-        
-        if not r.get("is_active", True):
-            continue
-        
-        # Check date validity
-        valid_from = r.get("valid_from")
-        valid_until = r.get("valid_until")
-        
-        # Handle both datetime objects and strings
-        if valid_from:
-            if isinstance(valid_from, str):
-                try:
-                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
-                    if 'T' in valid_from:
-                        valid_from = datetime.fromisoformat(valid_from)
-                    else:
-                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
-                except Exception:
-                    valid_from = None
-            elif not isinstance(valid_from, datetime):
-                valid_from = None
-        
-        if valid_until:
-            if isinstance(valid_until, str):
-                try:
-                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
-                    if 'T' in valid_until:
-                        valid_until = datetime.fromisoformat(valid_until)
-                    else:
-                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
-                except Exception:
-                    valid_until = None
-            elif not isinstance(valid_until, datetime):
-                valid_until = None
-        
-        # Skip if not yet started
-        if valid_from and now < valid_from:
-            continue
-        
-        # Skip if expired (compare date only, end of day)
-        if valid_until:
-            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
-            if now > end_of_day:
-                continue
-        
-        store_rewards.append({
-            "name": r["name"],
-            "points_required": r["points_required"],
-            "description": r.get("description", "")
-        })
-
-    # Send WhatsApp messages with rate limiting
-    success_count = 0
-    failed_customers = []
-
-    for i, item in enumerate(store_customers):
-        customer = item["customer"]
-        membership = item["membership"]
-
-        try:
-            result = await whatsapp_service.send_rewards_catalog(
-                customer_phone=customer["whatsapp_number"],
-                customer_name=customer["full_name"],
-                business_name=request.business_name,
-                rewards=store_rewards,
-                customer_points=membership.get("total_points", 0)
-            )
-
-            if result:
-                success_count += 1
-            else:
-                failed_customers.append(customer["full_name"])
-            
-            # Rate limiting: pause after every batch
-            if (i + 1) % BROADCAST_BATCH_SIZE == 0:
-                await asyncio.sleep(BROADCAST_BATCH_DELAY)
-
-        except Exception as e:
-            logger.error(f"Failed to send rewards to {customer['full_name']}: {str(e)}")
-            failed_customers.append(customer["full_name"])
-
-    return {
-        "message": f"Rewards catalog sent to {success_count}/{len(store_customers)} customers",
-        "success_count": success_count,
-        "total_count": len(store_customers),
-        "failed_customers": failed_customers if failed_customers else []
-    }
 
 
 @router.post("/send-multi-merchant", status_code=status.HTTP_200_OK)

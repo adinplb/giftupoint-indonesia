@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { whatsappAPI, rewardsAPI } from '../../services/api';
 import useAuthStore from '../../stores/authStore';
 import { useToast } from '../Toast';
+import { Smartphone, Gem, Trophy, Gift, AlertTriangle } from 'lucide-react';
 
 // Helper to get the currently active reward (first found)
 const getActiveReward = (rewards) => {
@@ -74,7 +75,7 @@ export default function NotificationModal({ customer, onClose }) {
         <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-6 rounded-t-2xl text-white">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-2xl font-black">📱 Kirim Promo WhatsApp</h3>
+              <h3 className="text-2xl font-black flex items-center gap-2"><Smartphone className="w-6 h-6" /> Kirim Promo WhatsApp</h3>
               <p className="text-sm text-blue-100 mt-1">
                 Kirim reward aktif ke pelanggan via WhatsApp
               </p>
@@ -104,8 +105,8 @@ export default function NotificationModal({ customer, onClose }) {
                 </svg>
                 {customer.whatsapp}
               </p>
-              <p className="text-xs text-slate-500 mt-1">
-                💎 {customer.totalPoints} poin • 🏆 {customer.tier}
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
+                <span className="flex items-center gap-1"><Gem className="w-3.5 h-3.5" /> {customer.totalPoints} poin</span> <span className="flex items-center gap-1"><Trophy className="w-3.5 h-3.5" /> {customer.tier}</span>
               </p>
             </div>
           </div>
@@ -120,7 +121,7 @@ export default function NotificationModal({ customer, onClose }) {
             </div>
           ) : activeReward ? (
             <div className="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-xl p-5">
-              <p className="text-xs font-black text-emerald-600 uppercase mb-2">🎁 Aktif</p>
+              <p className="text-xs font-black text-emerald-600 uppercase mb-2 flex items-center gap-1"><Gift className="w-3.5 h-3.5" /> Aktif</p>
               <p className="text-xl font-black text-slate-800">{activeReward.name}</p>
               <p className="text-sm text-slate-600 mt-1">{activeReward.points_required} poin</p>
               {activeReward.description && (
@@ -129,7 +130,7 @@ export default function NotificationModal({ customer, onClose }) {
             </div>
           ) : (
             <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl p-5 text-center">
-              <p className="text-sm font-bold text-slate-500">⚠️ Tidak ada reward aktif saat ini</p>
+              <p className="text-sm font-bold text-slate-500 flex items-center justify-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Tidak ada reward aktif saat ini</p>
               <p className="text-xs text-slate-400 mt-1">Buat reward terlebih dahulu di menu Reward & Promo</p>
             </div>
           )}

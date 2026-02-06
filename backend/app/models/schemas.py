@@ -17,6 +17,13 @@ class TransactionType(str, Enum):
     ADJUST = "adjust"  # Manual adjustment by owner
 
 
+class BillingStatus(str, Enum):
+    TRIAL = "trial"  # 14-day free trial, 0% fee
+    TRIAL_EXPIRED = "trial_expired"  # Trial ended, awaiting activation
+    SUSPENDED = "suspended"  # Account suspended (trial expired or manual)
+    ACTIVE = "active"  # Fully activated by admin, 5% fee applies
+
+
 # ============= USER SCHEMAS =============
 
 class UserBase(BaseModel):
@@ -46,6 +53,9 @@ class UserResponse(UserBase):
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
     business_name: Optional[str] = None
+    billing_status: Optional[str] = None  # trial, trial_expired, suspended, active
+    trial_expires_at: Optional[datetime] = None  # When trial ends
+    activated_at: Optional[datetime] = None  # When admin activated billing
     created_at: datetime
     updated_at: datetime
 
@@ -221,7 +231,7 @@ class CustomerPointsPerStore(BaseModel):
     points: int
 
 
-# ============= POINT RULES SCHEMAS =============
+# ============= POINT RULES SCHEMAS (Read-Only) =============
 
 class PointRuleType(str, Enum):
     FIXED = "fixed"  # Fixed points per transaction (e.g., 10 points per transaction)
@@ -229,34 +239,17 @@ class PointRuleType(str, Enum):
     TIERED = "tiered"  # Minimum amount threshold (e.g., spend 30k = 30 points)
 
 
-class PointRuleBase(BaseModel):
+class PointRuleResponse(BaseModel):
+    """Point rule response schema (read-only, platform-controlled)"""
+    id: str
     name: str
     rule_type: PointRuleType
     min_transaction_amount: int = Field(0, description="Minimum transaction amount in IDR")
     points_awarded: int = Field(..., gt=0, description="Points awarded when rule applies")
     is_active: bool = True
     priority: int = Field(1, description="Rule priority (higher number = higher priority)")
-    valid_from: Optional[datetime] = None  # Start date of rule validity
-    valid_until: Optional[datetime] = None  # End date of rule validity
-
-
-class PointRuleCreate(PointRuleBase):
-    store_id: Optional[str] = None  # None means global rule for all stores
-
-
-class PointRuleUpdate(BaseModel):
-    name: Optional[str] = None
-    rule_type: Optional[PointRuleType] = None
-    min_transaction_amount: Optional[int] = None
-    points_awarded: Optional[int] = None
-    is_active: Optional[bool] = None
-    priority: Optional[int] = None
     valid_from: Optional[datetime] = None
     valid_until: Optional[datetime] = None
-
-
-class PointRuleResponse(PointRuleBase):
-    id: str
     store_id: Optional[str] = None
     owner_id: str
     created_at: datetime
@@ -405,32 +398,6 @@ class RedemptionValidateResponse(BaseModel):
     success: bool
     error: Optional[str] = None
     data: Optional[RedemptionResponse] = None
-
-
-# ============= BROADCAST SCHEMAS =============
-
-class BroadcastCreate(BaseModel):
-    title: Optional[str] = None  # Title for the broadcast (used in WhatsApp "Pesan & Penawaran")
-    message: str
-    target_store_ids: Optional[List[str]] = None  # None means all stores
-    customer_ids: Optional[List[str]] = None  # None means all customers
-    image_url: Optional[str] = None
-
-
-class BroadcastResponse(BaseModel):
-    id: str
-    title: Optional[str] = None  # Title for the broadcast
-    message: str
-    owner_id: Optional[str] = None  # Critical for webhook filtering by merchant
-    target_store_ids: Optional[List[str]] = None
-    sent_count: int = 0
-    failed_count: int = 0
-    status: str  # pending, sending, sent, failed
-    created_by: str
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 # ============= PAGINATION =============

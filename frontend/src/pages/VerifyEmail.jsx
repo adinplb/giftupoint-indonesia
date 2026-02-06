@@ -69,7 +69,7 @@ export default function VerifyEmail() {
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-100 rounded-2xl mb-4">
                   <Check className="h-8 w-8 text-brand-purple" />
                 </div>
-                <h2 className="text-xl font-black text-slate-800">Email Terverifikasi! 🎉</h2>
+                <h2 className="text-xl font-black text-slate-800">Email Terverifikasi!</h2>
               </div>
               <div className="p-6">
                 <div className="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 text-center">

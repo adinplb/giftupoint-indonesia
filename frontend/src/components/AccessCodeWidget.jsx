@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Copy, Eye, EyeOff, RefreshCw, Key } from 'lucide-react';
+import { Copy, Eye, EyeOff, RefreshCw, Key, AlertTriangle, Lightbulb } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
 import { storesAPI } from '../services/api';
@@ -101,9 +101,10 @@ export default function AccessCodeWidget({ storeId }) {
 
       <div className="space-y-3">
         <div className="bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded">
-          <p className="text-xs text-yellow-800">
-            <strong>⚠️ Important:</strong> Jangan bagikan kode ini kepada siapa pun selain kasir yang Anda percaya.
-            Kasir dapat mengakses dashboard dengan kode ini.
+          <p className="text-xs text-yellow-800 flex items-start gap-1.5">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span><strong>Important:</strong> Jangan bagikan kode ini kepada siapa pun selain kasir yang Anda percaya.
+            Kasir dapat mengakses dashboard dengan kode ini.</span>
           </p>
         </div>
 
@@ -121,8 +122,9 @@ export default function AccessCodeWidget({ storeId }) {
       </div>
 
       <div className="mt-4 pt-4 border-t border-emerald-100">
-        <p className="text-xs text-gray-500">
-          💡 <strong>How Cashiers Login:</strong> Buka halaman login GiftuPoint → Pilih tab "Cashier" → Masukkan kode akses ini
+        <p className="text-xs text-gray-500 flex items-start gap-1.5">
+          <Lightbulb className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span><strong>How Cashiers Login:</strong> Buka halaman login GiftuPoint → Pilih tab "Cashier" → Masukkan kode akses ini</span>
         </p>
       </div>
 

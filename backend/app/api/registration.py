@@ -80,7 +80,9 @@ async def register_owner(data: OwnerRegistration):
     elif not whatsapp.startswith('62'):
         whatsapp = '62' + whatsapp
 
-    # Create owner user
+    # Create owner user with TRIAL billing status (14-day free trial)
+    trial_expires_at = datetime.utcnow() + timedelta(days=14)
+    
     user_data = {
         "email": data.email.lower(),
         "full_name": data.full_name,
@@ -89,7 +91,10 @@ async def register_owner(data: OwnerRegistration):
         "is_active": True,
         "email_verified": False,  # Must verify email first
         "hashed_password": hashed_password,
-        "owner_id": None  # Owner has no owner_id
+        "owner_id": None,  # Owner has no owner_id
+        "billing_status": "trial",  # New: start with TRIAL status
+        "trial_expires_at": trial_expires_at,  # New: 14-day trial
+        "activated_at": None  # New: set when admin activates
     }
 
     user = await db.create_user(user_data)
