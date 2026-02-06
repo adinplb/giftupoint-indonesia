@@ -73,7 +73,7 @@ class TestOwnerRegistration:
     async def test_register_owner_creates_default_point_rule(self):
         """Test new owner gets default point rule."""
         with patch('app.services.mongodb.db') as mock_db:
-            mock_db.create = AsyncMock(side_effect=["user_123", "store_123", "rule_123"])
+            mock_db.create = AsyncMock(return_value="rule_123")
             
             # Create default point rule
             rule_id = await mock_db.create("point_rules", {
@@ -85,6 +85,13 @@ class TestOwnerRegistration:
             })
             
             assert rule_id == "rule_123"
+            mock_db.create.assert_called_once_with("point_rules", {
+                "name": "Default - 10k = 1 point",
+                "rule_type": "tiered",
+                "min_transaction_amount": 10000,
+                "points_awarded": 1,
+                "owner_id": "user_123"
+            })
     
     @pytest.mark.asyncio
     async def test_register_owner_generates_access_code(self):
