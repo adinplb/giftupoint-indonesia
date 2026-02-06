@@ -703,8 +703,25 @@ class MongoDB:
         points = int(transaction_amount // 10000)
         return (max(0, points), None)
     
-    async def calculate_transaction_fee(self, transaction_amount: float) -> float:
-        """Calculate 5% transaction fee"""
+    async def get_owner_billing_status(self, owner_id: str) -> str:
+        """Get owner's billing status (trial, trial_expired, suspended, active)"""
+        owner = await self.get_user_by_id(owner_id)
+        if not owner:
+            return "trial"  # Default to trial if not found
+        return owner.get("billing_status", "trial")
+    
+    async def calculate_transaction_fee(self, transaction_amount: float, owner_id: str = None) -> float:
+        """
+        Calculate transaction fee based on billing status
+        - TRIAL: 0% fee (free trial)
+        - ACTIVE: 5% fee
+        - TRIAL_EXPIRED/SUSPENDED: 0% (no fee during suspended state)
+        """
+        if owner_id:
+            billing_status = await self.get_owner_billing_status(owner_id)
+            if billing_status != "active":
+                return 0.0  # No fee for trial or suspended accounts
+        
         return round(transaction_amount * 0.05, 2)
     
     async def create_transaction_fee(
@@ -714,15 +731,25 @@ class MongoDB:
         owner_id: str,
         store_id: str
     ) -> Dict:
-        """Create a transaction fee record"""
-        fee_amount = await self.calculate_transaction_fee(transaction_amount)
+        """Create a transaction fee record based on billing status"""
+        # Get billing status and calculate fee accordingly
+        billing_status = await self.get_owner_billing_status(owner_id)
+        
+        if billing_status == "active":
+            fee_amount = round(transaction_amount * 0.05, 2)
+            fee_percentage = 5.0
+        else:
+            # Trial or suspended - no fee
+            fee_amount = 0.0
+            fee_percentage = 0.0
         
         fee_data = {
             'fee_id': self._generate_id('fee_'),
             'transaction_id': transaction_id,
             'transaction_amount': transaction_amount,
             'fee_amount': fee_amount,
-            'fee_percentage': 5.0,
+            'fee_percentage': fee_percentage,
+            'billing_status': billing_status,  # Track which status was used
             'owner_id': owner_id,
             'store_id': store_id,
             'status': 'pending',
@@ -731,6 +758,86 @@ class MongoDB:
         
         await self.db.transaction_fees.insert_one(fee_data)
         return fee_data
+    
+    # ==================== BILLING STATUS MANAGEMENT ====================
+    
+    async def activate_merchant_billing(self, owner_id: str, admin_id: str) -> Dict:
+        """
+        Admin activates merchant billing - changes status from TRIAL/TRIAL_EXPIRED to ACTIVE
+        After activation, 5% fee applies to all transactions
+        """
+        update_data = {
+            'billing_status': 'active',
+            'activated_at': datetime.utcnow(),
+            'activated_by': admin_id,
+            'is_suspended': False,
+            'suspended_at': None,
+            'suspended_by': None,
+            'updated_at': datetime.utcnow()
+        }
+        
+        await self.db.users.update_one(
+            {'user_id': owner_id},
+            {'$set': update_data}
+        )
+        
+        return await self.get_user_by_id(owner_id)
+    
+    async def suspend_merchant_billing(self, owner_id: str, admin_id: str = None, reason: str = "trial_expired") -> Dict:
+        """
+        Suspend merchant - can be called by admin or auto-expiry
+        """
+        update_data = {
+            'billing_status': 'suspended',
+            'is_suspended': True,
+            'suspended_at': datetime.utcnow(),
+            'updated_at': datetime.utcnow()
+        }
+        
+        if admin_id:
+            update_data['suspended_by'] = admin_id
+        if reason:
+            update_data['suspension_reason'] = reason
+        
+        await self.db.users.update_one(
+            {'user_id': owner_id},
+            {'$set': update_data}
+        )
+        
+        return await self.get_user_by_id(owner_id)
+    
+    async def expire_trial(self, owner_id: str) -> Dict:
+        """Mark trial as expired (auto-called after 14 days)"""
+        update_data = {
+            'billing_status': 'trial_expired',
+            'is_suspended': True,
+            'suspended_at': datetime.utcnow(),
+            'suspension_reason': 'trial_expired',
+            'updated_at': datetime.utcnow()
+        }
+        
+        await self.db.users.update_one(
+            {'user_id': owner_id},
+            {'$set': update_data}
+        )
+        
+        return await self.get_user_by_id(owner_id)
+    
+    async def get_expired_trials(self) -> List[Dict]:
+        """Get all owners with expired trials that need to be suspended"""
+        now = datetime.utcnow()
+        cursor = self.db.users.find({
+            'role': 'owner',
+            'billing_status': 'trial',
+            'trial_expires_at': {'$lte': now}
+        })
+        return await cursor.to_list(length=1000)
+    
+    async def get_all_owners_with_billing_info(self) -> List[Dict]:
+        """Get all owners with their billing status for admin dashboard"""
+        cursor = self.db.users.find({'role': 'owner'}).sort('created_at', -1)
+        owners = await cursor.to_list(length=1000)
+        return [self._serialize_doc(o) for o in owners]
     
     # ==================== REWARDS ====================
     
@@ -1522,6 +1629,22 @@ class MongoDB:
                 'year': year
             })
             
+            # Get billing status and calculate fee accordingly
+            billing_status = owner.get('billing_status', 'trial')
+            trial_expires_at = owner.get('trial_expires_at')
+            
+            # Calculate trial days remaining
+            trial_days_remaining = None
+            if billing_status == 'trial' and trial_expires_at:
+                if isinstance(trial_expires_at, str):
+                    from datetime import datetime as dt
+                    trial_expires_at = dt.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+                remaining = (trial_expires_at - datetime.utcnow()).days
+                trial_days_remaining = max(0, remaining)
+            
+            # Fee is 0 for trial, 5% for active
+            actual_month_fee_due = month_fee_due if billing_status == 'active' else 0
+            
             merchant_info = {
                 'merchant_id': owner_id,
                 'merchant_name': owner.get('full_name', 'Unknown'),
@@ -1530,7 +1653,11 @@ class MongoDB:
                 'total_customers': customers_count,
                 'total_stores': stores_count,
                 'month_revenue': month_revenue,
-                'month_fee_due': month_fee_due,
+                'month_fee_due': actual_month_fee_due,
+                'billing_status': billing_status,
+                'trial_expires_at': trial_expires_at,
+                'trial_days_remaining': trial_days_remaining,
+                'activated_at': owner.get('activated_at'),
                 'invoice_status': invoice.get('invoice_status', 'pending') if invoice else 'pending',
                 'payment_proof': invoice.get('payment_proof') if invoice else None,
                 'invoice_id': invoice.get('invoice_id') if invoice else None,

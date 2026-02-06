@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History } from 'lucide-react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3 } from 'lucide-react';
 import { redemptionsAPI } from '../services/api';
 
 // Period options
@@ -12,9 +12,14 @@ const PERIOD_OPTIONS = [
 const ITEMS_PER_PAGE = 5;
 const REDEMPTION_ITEMS_PER_PAGE = 5;
 
-export default function PerformanceView({ stats, transactions = [], stores = [] }) {
+export default function PerformanceView({ stats, transactions = [], stores = [], billingStatus }) {
   const [period, setPeriod] = useState(7);
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // Billing status helpers
+  const isTrialActive = billingStatus?.billing_status === 'trial';
+  const isTrialExpired = billingStatus?.billing_status === 'trial_expired';
+  const trialDaysRemaining = billingStatus?.trial_days_remaining;
   
   // Redemption history state
   const [redemptions, setRedemptions] = useState([]);
@@ -166,6 +171,69 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
 
   return (
     <div className="space-y-8">
+      {/* Billing Status Banner */}
+      {isTrialActive && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <Gift className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Gratis Aktif</h3>
+              <p className="text-blue-100 text-sm">
+                Anda dalam masa trial gratis. Fee 0% untuk semua transaksi.
+                {trialDaysRemaining !== null && trialDaysRemaining !== undefined && (
+                  <span className="font-bold ml-1">{trialDaysRemaining} hari tersisa</span>
+                )}
+              </p>
+            </div>
+            <div className="text-right hidden sm:block">
+              <p className="text-3xl font-black">0%</p>
+              <p className="text-xs text-blue-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isTrialExpired && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <Clock className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Berakhir</h3>
+              <p className="text-orange-100 text-sm">
+                Masa trial telah berakhir. Hubungi admin untuk mengaktifkan billing.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {billingStatus?.billing_status === 'active' && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <CheckCircle className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Akun Aktif</h3>
+              <p className="text-green-100 text-sm">
+                Billing aktif dengan fee 5% per transaksi.
+              </p>
+            </div>
+            <div className="text-right hidden sm:block">
+              <p className="text-3xl font-black">5%</p>
+              <p className="text-xs text-green-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hero Header */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-purple via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
@@ -213,8 +281,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [] 
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl">
-            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800">
-              📊 Transaksi
+            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800 flex items-center gap-1.5">
+              <BarChart3 className="w-4 h-4" /> Transaksi
             </button>
           </div>
           <div className="flex items-center gap-1 p-1.5 border-2 border-slate-200 rounded-xl bg-white">

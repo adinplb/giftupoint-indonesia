@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin } from 'lucide-react';
+import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin, Lightbulb, AlertTriangle } from 'lucide-react';
 import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
+import api from '../services/api';
 import useAuthStore from '../stores/authStore';
 import ConfirmationModal from '../components/ConfirmationModal';
 import OwnerSidebar from '../components/OwnerSidebar';
@@ -89,6 +90,13 @@ export default function Dashboard() {
   const { data: rewards } = useQuery({
     queryKey: ['rewards', { is_active: true }],
     queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
+  });
+
+  // Fetch billing status for owner
+  const { data: billingStatus } = useQuery({
+    queryKey: ['billingStatus'],
+    queryFn: () => api.get('/billing/owner/billing-status').then(res => res.data),
+    enabled: user?.role === 'owner',
   });
 
   const businessName = user?.store_name || stores?.[0]?.store_name || stores?.[0]?.name || 'My Business';
@@ -190,6 +198,7 @@ export default function Dashboard() {
             stats={stats}
             transactions={transactions}
             stores={stores}
+            billingStatus={billingStatus}
           />
         );
       case 'customers':
@@ -635,8 +644,9 @@ export default function Dashboard() {
 
                   {/* Instructions */}
                   <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200">
-                    <p className="text-sm text-blue-800 font-medium">
-                      💡 Bagikan kode ini ke kasir Anda untuk login ke sistem.
+                    <p className="text-sm text-blue-800 font-medium flex items-start gap-1.5">
+                      <Lightbulb className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <span>Bagikan kode ini ke kasir Anda untuk login ke sistem.</span>
                     </p>
                   </div>
 
@@ -650,8 +660,8 @@ export default function Dashboard() {
                     {isRegenerating ? 'Membuat Kode Baru...' : 'Buat Kode Baru'}
                   </button>
 
-                  <p className="text-xs text-slate-500 text-center">
-                    ⚠️ Membuat kode baru akan menonaktifkan kode lama
+                  <p className="text-xs text-slate-500 text-center flex items-center justify-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Membuat kode baru akan menonaktifkan kode lama
                   </p>
                 </>
               ) : (

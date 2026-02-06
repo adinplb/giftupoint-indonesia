@@ -4,8 +4,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, broadcasts, point_rules, ai_tools, registration, invoices, whatsapp, billing
+from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing
 from .services.mongodb import db
+from .services.scheduler import billing_scheduler
 
 # Create uploads directory for store images
 UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
@@ -14,11 +15,14 @@ os.makedirs(os.path.join(UPLOADS_DIR, "stores"), exist_ok=True)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context manager for MongoDB connection"""
+    """Lifespan context manager for MongoDB connection and scheduler"""
     # Startup: Connect to MongoDB
     await db.connect()
+    # Start billing scheduler for auto trial expiry
+    await billing_scheduler.start(db)
     yield
-    # Shutdown: Disconnect from MongoDB
+    # Shutdown: Stop scheduler and disconnect from MongoDB
+    await billing_scheduler.stop()
     await db.disconnect()
 
 
@@ -49,7 +53,6 @@ app.include_router(customers.router, prefix=settings.API_V1_PREFIX)
 app.include_router(point_rules.router, prefix=settings.API_V1_PREFIX)  # Point rules
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(rewards.router, prefix=settings.API_V1_PREFIX)
-app.include_router(broadcasts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)

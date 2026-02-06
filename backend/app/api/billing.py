@@ -9,6 +9,7 @@ from ..models.schemas import (
 from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.email_service import send_invoice_verified_email, send_invoice_rejected_email
+from ..services.scheduler import billing_scheduler
 import logging
 from calendar import monthrange
 
@@ -644,12 +645,246 @@ async def get_merchant_status(
     
     stores = await db.get_stores_by_owner(owner_id)
     
+    # Calculate trial days remaining
+    trial_days_remaining = None
+    if owner.get("billing_status") == "trial" and owner.get("trial_expires_at"):
+        trial_expires_at = owner.get("trial_expires_at")
+        if isinstance(trial_expires_at, str):
+            trial_expires_at = datetime.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+        remaining = (trial_expires_at - datetime.utcnow()).days
+        trial_days_remaining = max(0, remaining)
+    
     return {
         "owner_id": owner_id,
         "email": owner.get("email"),
         "full_name": owner.get("full_name"),
         "is_suspended": owner.get("is_suspended", False),
         "suspended_at": owner.get("suspended_at"),
+        "billing_status": owner.get("billing_status", "trial"),
+        "trial_expires_at": owner.get("trial_expires_at"),
+        "trial_days_remaining": trial_days_remaining,
+        "activated_at": owner.get("activated_at"),
         "stores_count": len(stores),
         "created_at": owner.get("created_at")
+    }
+
+
+@router.post("/admin/merchant/{owner_id}/activate")
+async def activate_merchant_billing(
+    owner_id: str,
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """
+    Activate merchant billing - changes status from TRIAL/TRIAL_EXPIRED to ACTIVE
+    After activation, 5% fee applies to all future transactions
+    """
+    admin_id = current_user["user_id"]
+    
+    # Get owner user
+    owner = await db.get("users", owner_id)
+    if not owner:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Merchant not found"
+        )
+    
+    if owner.get("role") != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User is not a merchant owner"
+        )
+    
+    current_status = owner.get("billing_status", "trial")
+    if current_status == "active":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Merchant is already active"
+        )
+    
+    # Activate billing
+    updated_owner = await db.activate_merchant_billing(owner_id, admin_id)
+    
+    # Also unsuspend all stores and cashiers if they were suspended
+    stores = await db.get_stores_by_owner(owner_id)
+    for store in stores:
+        store_id = store.get("id") or store.get("store_id")
+        if store_id:
+            await db.update("stores", store_id, {
+                "is_suspended": False,
+                "suspended_at": None
+            })
+            
+            # Unsuspend all cashiers for this store
+            cashiers = await db.query("users", {
+                "store_id": store_id, 
+                "role": "cashier"
+            })
+            for cashier in cashiers:
+                cashier_id = cashier.get("user_id") or cashier.get("id")
+                if cashier_id:
+                    await db.update("users", cashier_id, {
+                        "is_suspended": False,
+                        "suspended_at": None
+                    })
+    
+    logger.info(f"Admin {admin_id} activated merchant billing for {owner_id}")
+    
+    return {
+        "message": "Merchant billing activated successfully. 5% fee now applies.",
+        "owner_id": owner_id,
+        "billing_status": "active",
+        "activated_at": updated_owner.get("activated_at"),
+        "stores_activated": len(stores)
+    }
+
+
+@router.get("/admin/merchants/billing-status")
+async def get_all_merchants_billing_status(
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """
+    Get all merchants with their billing status for admin management
+    Shows: trial, trial_expired, suspended, active counts and list
+    """
+    owners = await db.get_all_owners_with_billing_info()
+    
+    # Categorize by billing status
+    summary = {
+        "trial": 0,
+        "trial_expired": 0,
+        "suspended": 0,
+        "active": 0
+    }
+    
+    merchants_list = []
+    for owner in owners:
+        status = owner.get("billing_status", "trial")
+        summary[status] = summary.get(status, 0) + 1
+        
+        # Calculate trial days remaining
+        trial_days_remaining = None
+        if status == "trial" and owner.get("trial_expires_at"):
+            trial_expires_at = owner.get("trial_expires_at")
+            if isinstance(trial_expires_at, str):
+                trial_expires_at = datetime.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+            remaining = (trial_expires_at - datetime.utcnow()).days
+            trial_days_remaining = max(0, remaining)
+        
+        merchants_list.append({
+            "owner_id": owner.get("user_id"),
+            "email": owner.get("email"),
+            "full_name": owner.get("full_name"),
+            "billing_status": status,
+            "trial_expires_at": owner.get("trial_expires_at"),
+            "trial_days_remaining": trial_days_remaining,
+            "activated_at": owner.get("activated_at"),
+            "is_suspended": owner.get("is_suspended", False),
+            "created_at": owner.get("created_at")
+        })
+    
+    return {
+        "summary": summary,
+        "total_merchants": len(owners),
+        "merchants": merchants_list
+    }
+
+
+@router.post("/admin/check-expired-trials")
+async def check_expired_trials(
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """
+    Manually trigger check for expired trials
+    This is automatically run every hour, but can be triggered manually
+    """
+    await billing_scheduler.run_manual_check(db)
+    
+    # Get updated stats
+    expired_count = len(await db.get_expired_trials())
+    
+    return {
+        "message": "Trial expiry check completed",
+        "remaining_expired_trials": expired_count
+    }
+
+
+@router.get("/owner/billing-status")
+async def get_owner_billing_status(
+    current_user: dict = Depends(require_role(["owner"]))
+):
+    """
+    Get current owner's billing status for dashboard display
+    Returns: billing_status, trial_days_remaining, fee_percentage
+    """
+    owner_id = current_user["user_id"]
+    owner = await db.get("users", owner_id)
+    
+    if not owner:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owner not found"
+        )
+    
+    billing_status = owner.get("billing_status", "trial")
+    
+    # Calculate trial days remaining
+    trial_days_remaining = None
+    if billing_status == "trial" and owner.get("trial_expires_at"):
+        trial_expires_at = owner.get("trial_expires_at")
+        if isinstance(trial_expires_at, str):
+            trial_expires_at = datetime.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+        remaining = (trial_expires_at - datetime.utcnow()).days
+        trial_days_remaining = max(0, remaining)
+    
+    # Determine fee percentage
+    fee_percentage = 5.0 if billing_status == "active" else 0.0
+    
+    return {
+        "billing_status": billing_status,
+        "trial_expires_at": owner.get("trial_expires_at"),
+        "trial_days_remaining": trial_days_remaining,
+        "activated_at": owner.get("activated_at"),
+        "fee_percentage": fee_percentage,
+        "is_suspended": owner.get("is_suspended", False),
+        "suspension_reason": owner.get("suspension_reason")
+    }
+
+
+@router.get("/cashier/billing-status")
+async def get_cashier_billing_status(
+    current_user: dict = Depends(require_role(["cashier"]))
+):
+    """
+    Get billing status for cashier's owner (for trial banner display)
+    Returns: billing_status, trial_days_remaining
+    """
+    owner_id = current_user.get("owner_id")
+    if not owner_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cashier has no associated owner"
+        )
+    
+    owner = await db.get("users", owner_id)
+    
+    if not owner:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Owner not found"
+        )
+    
+    billing_status = owner.get("billing_status", "trial")
+    
+    # Calculate trial days remaining
+    trial_days_remaining = None
+    if billing_status == "trial" and owner.get("trial_expires_at"):
+        trial_expires_at = owner.get("trial_expires_at")
+        if isinstance(trial_expires_at, str):
+            trial_expires_at = datetime.fromisoformat(trial_expires_at.replace("Z", "+00:00"))
+        remaining = (trial_expires_at - datetime.utcnow()).days
+        trial_days_remaining = max(0, remaining)
+    
+    return {
+        "billing_status": billing_status,
+        "trial_days_remaining": trial_days_remaining
     }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
-import { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI } from '../services/api';
+import api, { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -17,6 +17,7 @@ import NotificationModal from './cashier/NotificationModal';
 import CashierSupportView from './cashier/CashierSupportView';
 import CashierAccountView from './cashier/CashierAccountView';
 import CashierRewardsView from './cashier/CashierRewardsView';
+import { Gift, Clock, Smartphone, XCircle, Check } from 'lucide-react';
 
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -37,6 +38,7 @@ export default function CashierDashboard() {
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);
   const [storeData, setStoreData] = useState(null); // Store data including image_url
+  const [billingStatus, setBillingStatus] = useState(null); // Owner billing status for trial banner
   const [isScannerOpen, setScannerOpen] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -94,6 +96,19 @@ export default function CashierDashboard() {
     };
     fetchStoreData();
   }, [user?.store_id]);
+
+  // Fetch billing status for trial banner (using cashier endpoint)
+  useEffect(() => {
+    const fetchBillingStatus = async () => {
+      try {
+        const response = await api.get('/billing/cashier/billing-status');
+        setBillingStatus(response.data);
+      } catch (error) {
+        // Silent fail - billing status not critical for cashier
+      }
+    };
+    fetchBillingStatus();
+  }, []);
 
   const businessName = user?.store_name || storeData?.name || 'Kopi Kenangan Demo';
   const ownerId = user?.user_id || 'owner-123';
@@ -357,6 +372,41 @@ export default function CashierDashboard() {
           onLogout={logout}
         />
         <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
+          {/* Trial Status Banner */}
+          {billingStatus?.billing_status === 'trial' && (
+            <div className="mb-4 relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 p-3 text-white shadow-lg">
+              <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
+              <div className="relative flex items-center gap-3">
+                <div className="flex-shrink-0 bg-white/20 rounded-lg p-2">
+                  <Gift className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-sm">Trial Gratis Aktif</h3>
+                  <p className="text-blue-100 text-xs">
+                    {billingStatus?.trial_days_remaining !== null && billingStatus?.trial_days_remaining !== undefined ? (
+                      <span>{billingStatus.trial_days_remaining} hari tersisa</span>
+                    ) : 'Nikmati layanan gratis selama masa trial'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {billingStatus?.billing_status === 'trial_expired' && (
+            <div className="mb-4 relative overflow-hidden rounded-xl bg-gradient-to-r from-orange-500 to-red-500 p-3 text-white shadow-lg">
+              <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
+              <div className="relative flex items-center gap-3">
+                <div className="flex-shrink-0 bg-white/20 rounded-lg p-2">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-sm">Trial Berakhir</h3>
+                  <p className="text-orange-100 text-xs">Hubungi owner untuk mengaktifkan akun.</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {renderContent()}
         </main>
       </div>
@@ -698,7 +748,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
             <div className="space-y-6">
               {/* Pending Redemption Info */}
               <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center">
-                <p className="text-amber-600 font-bold text-sm">📱 Kode Telah Dikirim!</p>
+                <p className="text-amber-600 font-bold text-sm flex items-center justify-center gap-1.5"><Smartphone className="w-4 h-4" /> Kode Telah Dikirim!</p>
                 <p className="text-amber-500 text-xs mt-1">
                   Minta customer menunjukkan kode dari WhatsApp
                 </p>
@@ -738,7 +788,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
               {/* Error Message */}
               {error && (
                 <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
-                  <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+                  <p className="text-red-600 font-bold text-sm flex items-center justify-center gap-1.5"><XCircle className="w-4 h-4" /> {error}</p>
                 </div>
               )}
 
@@ -748,7 +798,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
                 disabled={isValidating || !redemptionCode.trim()}
                 className="w-full py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all disabled:bg-slate-300 shadow-lg shadow-emerald-200"
               >
-                {isValidating ? 'Memvalidasi...' : '✓ Validasi & Selesaikan'}
+                {isValidating ? 'Memvalidasi...' : <><Check className="w-4 h-4 inline" /> Validasi & Selesaikan</>}
               </button>
             </div>
           )}
@@ -756,7 +806,7 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
           {/* Error for Step 1 */}
           {step === 1 && error && (
             <div className="mt-4 bg-red-50 border-2 border-red-200 rounded-2xl p-4 text-center">
-              <p className="text-red-600 font-bold text-sm">❌ {error}</p>
+              <p className="text-red-600 font-bold text-sm flex items-center justify-center gap-1.5"><XCircle className="w-4 h-4" /> {error}</p>
             </div>
           )}
         </div>

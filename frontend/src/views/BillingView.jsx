@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import api from '../services/api';
+import api, { storesAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { 
+  ChevronLeft, ChevronRight, Gift, Clock, Ban, CheckCircle, 
+  CreditCard, FileText, AlertTriangle, XCircle, Calendar, 
+  Lock, RefreshCw, Loader2, Phone, Sparkles 
+} from 'lucide-react';
 
 export default function BillingView() {
   const user = useAuthStore((state) => state.user);
   const [billingData, setBillingData] = useState(null);
+  const [billingStatus, setBillingStatus] = useState(null);
+  const [stores, setStores] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -85,12 +91,16 @@ export default function BillingView() {
   const fetchBillingData = async () => {
     try {
       setLoading(true);
-      const [invoiceRes, transactionsRes] = await Promise.all([
+      const [invoiceRes, transactionsRes, billingStatusRes, storesRes] = await Promise.all([
         api.get(`/billing/owner/invoice?month=${selectedMonth}&year=${selectedYear}`),
-        api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`)
+        api.get(`/billing/owner/transactions?month=${selectedMonth}&year=${selectedYear}`),
+        api.get('/billing/owner/billing-status'),
+        storesAPI.getAll()
       ]);
       setBillingData(invoiceRes.data);
       setTransactions(transactionsRes.data);
+      setBillingStatus(billingStatusRes.data);
+      setStores(storesRes.data || []);
     } catch (error) {
       // Silent fail
     } finally {
@@ -146,12 +156,13 @@ export default function BillingView() {
     const printWindow = window.open('', '_blank');
     const invoice = billingData?.invoice;
     
-    // Merchant details from user
+    // Merchant details from user and store
     const merchantName = user?.full_name || 'N/A';
-    const businessName = user?.business_name || merchantName; // business_name is the correct field
+    // Business name should be the store/coffee shop name, not owner name
+    const businessName = stores?.[0]?.name || user?.store_name || user?.business_name || merchantName;
     const merchantEmail = user?.email || 'N/A';
     const merchantPhone = user?.phone || user?.whatsapp_number || 'N/A';
-    const merchantAddress = user?.address || 'N/A';
+    const merchantAddress = stores?.[0]?.address || user?.address || 'N/A';
     
     const htmlContent = `
       <!DOCTYPE html>
@@ -185,7 +196,7 @@ export default function BillingView() {
         </style>
       </head>
       <body>
-        <h1>🎁 GiftuPoint Invoice Report</h1>
+        <h1>GiftuPoint Invoice Report</h1>
         <p class="subtitle">Period: ${months[selectedMonth - 1]} ${selectedYear}</p>
         
         <div class="merchant-info">
@@ -312,15 +323,15 @@ export default function BillingView() {
   const getStatusMessage = (status) => {
     switch (status) {
       case 'verified':
-        return '✅ Payment verified by GiftuPoint';
+        return 'Payment verified by GiftuPoint';
       case 'paid':
-        return '⏳ Waiting for admin verification';
+        return 'Waiting for admin verification';
       case 'pending':
-        return '💳 Please pay and upload payment proof';
+        return 'Please pay and upload payment proof';
       case 'rejected':
-        return '❌ Payment rejected - please re-upload';
+        return 'Payment rejected - please re-upload';
       case 'overdue':
-        return '⚠️ Payment overdue - please pay immediately';
+        return 'Payment overdue - please pay immediately';
       default:
         return '';
     }
@@ -341,9 +352,95 @@ export default function BillingView() {
   }
 
   const invoice = billingData?.invoice;
+  
+  // Get fee percentage based on billing status
+  const feePercentage = billingStatus?.billing_status === 'active' ? 5 : 0;
+  const isTrialActive = billingStatus?.billing_status === 'trial';
+  const isTrialExpired = billingStatus?.billing_status === 'trial_expired';
+  const isSuspended = billingStatus?.billing_status === 'suspended';
+  const trialDaysRemaining = billingStatus?.trial_days_remaining;
 
   return (
     <div className="space-y-6">
+      {/* Billing Status Banner */}
+      {isTrialActive && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <Gift className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Gratis Aktif</h3>
+              <p className="text-blue-100 text-sm">
+                Anda dalam masa trial gratis. {trialDaysRemaining !== null && trialDaysRemaining !== undefined ? (
+                  <span className="font-bold">{trialDaysRemaining} hari tersisa</span>
+                ) : null}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-black">0%</p>
+              <p className="text-xs text-blue-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isTrialExpired && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <Clock className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Trial Berakhir</h3>
+              <p className="text-orange-100 text-sm">
+                Masa trial telah berakhir. Hubungi admin untuk mengaktifkan akun Anda.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {isSuspended && !isTrialExpired && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 to-red-700 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <Ban className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Akun Suspended</h3>
+              <p className="text-red-100 text-sm">
+                Akun Anda sedang di-suspend. Hubungi admin untuk informasi lebih lanjut.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {billingStatus?.billing_status === 'active' && (
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-4 text-white shadow-lg">
+          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
+          <div className="relative flex items-center gap-4">
+            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
+              <CheckCircle className="w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-lg">Billing Aktif</h3>
+              <p className="text-green-100 text-sm">
+                Akun Anda aktif dengan fee 5% per transaksi.
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-3xl font-black">5%</p>
+              <p className="text-xs text-green-100">Fee Transaksi</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Hero Header */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl"></div>
@@ -382,12 +479,16 @@ export default function BillingView() {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
         {/* Total Fee Due */}
         <div className="stat-card sm:col-span-2 md:col-span-1" style={{'--stat-color': '#6366F1'}}>
-          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due (5%)</h3>
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">Total Fee Due ({feePercentage}%)</h3>
           <p className="text-xl sm:text-2xl font-black text-slate-900 mt-2">
-            Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}
+            {isTrialActive ? (
+              <span className="text-green-600">Rp 0 (Trial)</span>
+            ) : (
+              <>Rp {(invoice?.total_fee_amount || 0).toLocaleString('id-ID')}</>
+            )}
           </p>
           {/* Unique Code Display */}
-          {invoice?.unique_code > 0 && (
+          {!isTrialActive && invoice?.unique_code > 0 && (
             <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg">
               <p className="text-xs font-bold text-amber-800">
                 + Kode Unik: <span className="text-amber-600">{invoice.unique_code}</span>
@@ -424,35 +525,89 @@ export default function BillingView() {
           </div>
         </div>
 
-        {/* System Status */}
+        {/* System Status / Billing Status */}
         <div className="stat-card" style={{'--stat-color': '#3B82F6'}}>
-          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">System Status</h3>
-          <p className="text-xl sm:text-2xl font-black text-green-600 mt-2 flex items-center gap-2">
-            <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
-            {invoice?.system_status || 'ACTIVE'}
-          </p>
-          <div className="mt-3 pt-3 border-t border-slate-100">
-            <span className={`badge-modern ${
-              invoice?.invoice_status === 'verified' ? 'badge-success' :
-              invoice?.invoice_status === 'paid' ? 'badge-info' :
-              invoice?.invoice_status === 'pending' ? 'badge-warning' :
-              invoice?.invoice_status === 'rejected' ? 'badge-danger' :
-              invoice?.invoice_status === 'overdue' ? 'badge-danger' : 'bg-slate-100 text-slate-600'
-            }`}>
-              Payment: {invoice?.invoice_status || 'pending'}
-            </span>
-            <p className="text-xs text-slate-500 mt-2">
-              {getStatusMessage(invoice?.invoice_status)}
-            </p>
-          </div>
+          <h3 className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+            {isTrialActive ? 'Trial Status' : 'System Status'}
+          </h3>
+          
+          {isTrialActive ? (
+            <>
+              <p className="text-xl sm:text-2xl font-black text-blue-600 mt-2 flex items-center gap-2">
+                <Gift className="w-6 h-6" />
+                FREE TRIAL
+              </p>
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <span className="badge-modern bg-blue-100 text-blue-700">
+                  {trialDaysRemaining !== null && trialDaysRemaining !== undefined 
+                    ? `${trialDaysRemaining} hari tersisa` 
+                    : 'Trial Aktif'}
+                </span>
+                <p className="text-xs text-slate-500 mt-2">
+                  Nikmati semua fitur gratis selama masa trial
+                </p>
+              </div>
+            </>
+          ) : isTrialExpired ? (
+            <>
+              <p className="text-xl sm:text-2xl font-black text-orange-600 mt-2 flex items-center gap-2">
+                <Clock className="w-6 h-6" />
+                EXPIRED
+              </p>
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <span className="badge-modern bg-orange-100 text-orange-700">
+                  Trial Berakhir
+                </span>
+                <p className="text-xs text-slate-500 mt-2">
+                  Hubungi admin untuk mengaktifkan akun
+                </p>
+              </div>
+            </>
+          ) : isSuspended ? (
+            <>
+              <p className="text-xl sm:text-2xl font-black text-red-600 mt-2 flex items-center gap-2">
+                <Ban className="w-6 h-6" />
+                SUSPENDED
+              </p>
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <span className="badge-modern bg-red-100 text-red-700">
+                  Akun Di-suspend
+                </span>
+                <p className="text-xs text-slate-500 mt-2">
+                  Hubungi admin untuk info lebih lanjut
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-xl sm:text-2xl font-black text-green-600 mt-2 flex items-center gap-2">
+                <span className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                ACTIVE
+              </p>
+              <div className="mt-3 pt-3 border-t border-slate-100">
+                <span className={`badge-modern ${
+                  invoice?.invoice_status === 'verified' ? 'badge-success' :
+                  invoice?.invoice_status === 'paid' ? 'badge-info' :
+                  invoice?.invoice_status === 'pending' ? 'badge-warning' :
+                  invoice?.invoice_status === 'rejected' ? 'badge-danger' :
+                  invoice?.invoice_status === 'overdue' ? 'badge-danger' : 'bg-slate-100 text-slate-600'
+                }`}>
+                  Payment: {invoice?.invoice_status || 'pending'}
+                </span>
+                <p className="text-xs text-slate-500 mt-2">
+                  {getStatusMessage(invoice?.invoice_status)}
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Billing Period Active Notice - can't pay yet */}
-      {invoice?.invoice_status === 'pending' && !canMakePayment() && (
+      {/* Billing Period Active Notice - can't pay yet (only show for ACTIVE billing status) */}
+      {billingStatus?.billing_status === 'active' && invoice?.invoice_status === 'pending' && !canMakePayment() && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">📅</span>
+            <Calendar className="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
               <h3 className="font-bold text-blue-800">Billing Period In Progress</h3>
               <p className="text-sm text-blue-700 mt-1">
@@ -467,11 +622,11 @@ export default function BillingView() {
         </div>
       )}
 
-      {/* Rejection Notice */}
-      {invoice?.invoice_status === 'rejected' && invoice?.rejection_reason && (
+      {/* Rejection Notice - only for ACTIVE billing */}
+      {billingStatus?.billing_status === 'active' && invoice?.invoice_status === 'rejected' && invoice?.rejection_reason && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">❌</span>
+            <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
             <div>
               <h3 className="font-bold text-red-800">Payment Rejected</h3>
               <p className="text-sm text-red-700 mt-1">
@@ -485,11 +640,11 @@ export default function BillingView() {
         </div>
       )}
 
-      {/* Overdue Notice */}
-      {invoice?.invoice_status === 'overdue' && (
+      {/* Overdue Notice - only for ACTIVE billing */}
+      {billingStatus?.billing_status === 'active' && invoice?.invoice_status === 'overdue' && (
         <div className="bg-orange-50 border border-orange-200 rounded-xl p-4">
           <div className="flex items-start gap-3">
-            <span className="text-2xl">⚠️</span>
+            <AlertTriangle className="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" />
             <div>
               <h3 className="font-bold text-orange-800">Payment Overdue</h3>
               <p className="text-sm text-orange-700 mt-1">
@@ -509,12 +664,12 @@ export default function BillingView() {
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={generatePDFReport}
-                className="btn-modern px-3 sm:px-4 py-2 sm:py-2.5 bg-white text-slate-800 rounded-xl hover:bg-slate-100 transition text-xs sm:text-sm font-semibold shadow-sm border-2 border-slate-300"
+                className="btn-modern px-3 sm:px-4 py-2 sm:py-2.5 bg-white text-slate-800 rounded-xl hover:bg-slate-100 transition text-xs sm:text-sm font-semibold shadow-sm border-2 border-slate-300 flex items-center gap-1.5"
               >
-                📄 PDF
+                <FileText className="w-4 h-4" /> PDF
               </button>
-              {/* Show pay button only if payment is available AND status allows */}
-              {(invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && canMakePayment() && (
+              {/* Show pay button only if billing is ACTIVE AND payment is available AND status allows */}
+              {billingStatus?.billing_status === 'active' && (invoice?.invoice_status === 'pending' || invoice?.invoice_status === 'rejected' || invoice?.invoice_status === 'overdue') && canMakePayment() && (
                 <button
                   onClick={() => setShowPaymentModal(true)}
                   className={`btn-modern px-3 sm:px-4 py-2 sm:py-2.5 text-white rounded-xl transition text-xs sm:text-sm font-bold shadow-md ${
@@ -525,27 +680,35 @@ export default function BillingView() {
                       : 'bg-gradient-to-r from-brand-teal to-teal-500 hover:from-teal-500 hover:to-teal-600 shadow-teal-500/20'
                   }`}
                 >
-                  {invoice?.invoice_status === 'rejected' ? '🔄 Re-upload' : '💳 Pay Fee'}
+                  <span className="flex items-center gap-1.5">
+                    {invoice?.invoice_status === 'rejected' ? <><RefreshCw className="w-4 h-4" /> Re-upload</> : <><CreditCard className="w-4 h-4" /> Pay Fee</>}
+                  </span>
                 </button>
               )}
-              {/* Show disabled button with info if billing period hasn't ended */}
-              {(invoice?.invoice_status === 'pending') && !canMakePayment() && (
+              {/* Show disabled button with info if billing period hasn't ended (only for ACTIVE billing) */}
+              {billingStatus?.billing_status === 'active' && (invoice?.invoice_status === 'pending') && !canMakePayment() && (
                 <button
                   disabled
                   className="btn-modern px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-200 text-slate-400 rounded-xl text-xs sm:text-sm font-bold cursor-not-allowed hidden sm:block"
                   title={`Payment available from ${getPaymentAvailableDate()}`}
                 >
-                  🔒 {getPaymentAvailableDate()}
+                  <span className="flex items-center gap-1.5"><Lock className="w-4 h-4" /> {getPaymentAvailableDate()}</span>
                 </button>
               )}
-              {invoice?.invoice_status === 'paid' && (
-                <span className="badge-modern badge-info text-xs">
-                  ⏳ Verifying
+              {/* Show trial badge instead of payment buttons during trial */}
+              {isTrialActive && (
+                <span className="badge-modern bg-blue-100 text-blue-700 text-xs px-3 py-2 flex items-center gap-1.5">
+                  <Gift className="w-4 h-4" /> No Payment Required (Trial)
                 </span>
               )}
-              {invoice?.invoice_status === 'verified' && (
-                <span className="badge-modern badge-success text-xs">
-                  ✅ Verified
+              {billingStatus?.billing_status === 'active' && invoice?.invoice_status === 'paid' && (
+                <span className="badge-modern badge-info text-xs flex items-center gap-1">
+                  <Loader2 className="w-3 h-3 animate-spin" /> Verifying
+                </span>
+              )}
+              {billingStatus?.billing_status === 'active' && invoice?.invoice_status === 'verified' && (
+                <span className="badge-modern badge-success text-xs flex items-center gap-1">
+                  <CheckCircle className="w-3 h-3" /> Verified
                 </span>
               )}
             </div>
@@ -570,8 +733,8 @@ export default function BillingView() {
                     )}
                     <p className="text-xs text-slate-400">{transaction.customer_phone || '-'}</p>
                   </div>
-                  <span className={`badge-modern text-[10px] ${invoice?.invoice_status === 'verified' ? 'badge-success' : 'badge-warning'}`}>
-                    {invoice?.invoice_status === 'verified' ? '✓' : '⏳'}
+                  <span className={`badge-modern text-[10px] flex items-center gap-0.5 ${invoice?.invoice_status === 'verified' ? 'badge-success' : 'badge-warning'}`}>
+                    {invoice?.invoice_status === 'verified' ? <CheckCircle className="w-3 h-3" /> : <Loader2 className="w-3 h-3 animate-spin" />}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -645,12 +808,12 @@ export default function BillingView() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap">
-                      <span className={`badge-modern ${
+                      <span className={`badge-modern flex items-center gap-1 ${
                         invoice?.invoice_status === 'verified' 
                           ? 'badge-success' 
                           : 'badge-warning'
                       }`}>
-                        {invoice?.invoice_status === 'verified' ? '✓ Verified' : '⏳ Pending'}
+                        {invoice?.invoice_status === 'verified' ? <><CheckCircle className="w-3 h-3" /> Verified</> : <><Loader2 className="w-3 h-3 animate-spin" /> Pending</>}
                       </span>
                     </td>
                   </tr>
@@ -749,7 +912,7 @@ export default function BillingView() {
                       <p className="font-bold text-amber-600">+ {invoice.unique_code}</p>
                     </div>
                     <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-3 -mx-1">
-                      <span className="text-xs text-amber-700 font-semibold">⚠️ TOTAL YANG HARUS DITRANSFER:</span>
+                      <span className="text-xs text-amber-700 font-semibold flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> TOTAL YANG HARUS DITRANSFER:</span>
                       <p className="font-black text-2xl text-amber-900">
                         Rp {(invoice?.total_with_unique_code || 0).toLocaleString('id-ID')}
                       </p>

@@ -1,41 +1,16 @@
+"""
+Point Rules API (Read-Only)
+Point rules are platform-controlled and not editable by merchants.
+This API provides read access for cashiers to display rules.
+"""
+
 from fastapi import APIRouter, HTTPException, status, Depends
 from typing import List, Optional
-from ..models.schemas import PointRuleCreate, PointRuleUpdate, PointRuleResponse
-from ..core.security import get_current_user, require_role
+from ..models.schemas import PointRuleResponse
+from ..core.security import get_current_user
 from ..services.mongodb import db
 
 router = APIRouter(prefix="/point-rules", tags=["Point Rules"])
-
-
-@router.post("", response_model=PointRuleResponse, status_code=status.HTTP_201_CREATED)
-async def create_point_rule(
-    rule_data: PointRuleCreate,
-    current_user: dict = Depends(require_role(["owner"]))
-):
-    """Create a new point rule (Owner only)"""
-
-    # If store_id is provided, verify it belongs to the owner
-    if rule_data.store_id:
-        store = await db.get("stores", rule_data.store_id)
-        if not store:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Store not found"
-            )
-        if store["owner_id"] != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-
-    # Create rule
-    rule_dict = rule_data.model_dump()
-    rule_dict["owner_id"] = current_user["user_id"]
-
-    rule_id = await db.create("point_rules", rule_dict)
-    created_rule = await db.get("point_rules", rule_id)
-
-    return PointRuleResponse(**created_rule)
 
 
 @router.get("", response_model=List[PointRuleResponse])
@@ -87,93 +62,3 @@ async def get_point_rules(
         rules = await db.query("point_rules", filters=filters, order_by="-priority")
 
     return [PointRuleResponse(**rule) for rule in rules]
-
-
-@router.get("/{rule_id}", response_model=PointRuleResponse)
-async def get_point_rule(
-    rule_id: str,
-    current_user: dict = Depends(get_current_user)
-):
-    """Get point rule by ID"""
-
-    rule = await db.get("point_rules", rule_id)
-    if not rule:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Point rule not found"
-        )
-
-    # Verify access
-    if current_user["role"] == "owner":
-        if rule["owner_id"] != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-    else:
-        # Cashier - verify owner
-        user = await db.get("users", current_user["user_id"])
-        if not user or user.get("owner_id") != rule["owner_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-
-    return PointRuleResponse(**rule)
-
-
-@router.put("/{rule_id}", response_model=PointRuleResponse)
-async def update_point_rule(
-    rule_id: str,
-    rule_data: PointRuleUpdate,
-    current_user: dict = Depends(require_role(["owner"]))
-):
-    """Update point rule (Owner only)"""
-
-    rule = await db.get("point_rules", rule_id)
-    if not rule:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Point rule not found"
-        )
-
-    # Verify access
-    if rule["owner_id"] != current_user["user_id"]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
-        )
-
-    # Update rule
-    update_dict = rule_data.model_dump(exclude_unset=True)
-    await db.update("point_rules", rule_id, update_dict)
-
-    updated_rule = await db.get("point_rules", rule_id)
-    return PointRuleResponse(**updated_rule)
-
-
-@router.delete("/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_point_rule(
-    rule_id: str,
-    current_user: dict = Depends(require_role(["owner"]))
-):
-    """Delete/deactivate point rule (Owner only)"""
-
-    rule = await db.get("point_rules", rule_id)
-    if not rule:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Point rule not found"
-        )
-
-    # Verify access
-    if rule["owner_id"] != current_user["user_id"]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
-        )
-
-    # Soft delete by setting is_active to False
-    await db.update("point_rules", rule_id, {"is_active": False})
-
-    return None

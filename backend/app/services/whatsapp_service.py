@@ -369,25 +369,23 @@ class WhatsAppService:
             to_number = self._format_whatsapp_number(customer_phone)
             formatted_amount = self._format_currency(transaction_amount)
             
-            message_body = f"""🎉 *TRANSAKSI BERHASIL!*
+            message_body = f"""*TRANSAKSI BERHASIL*
 
-Halo *{customer_name}* 👋
+Halo {customer_name},
 
-Terima kasih sudah berbelanja di *{store_name}*!
+Terima kasih sudah berbelanja di *{store_name}*.
 
-🧾 *DETAIL TRANSAKSI*
-
-💵 Belanja: Rp {formatted_amount}
-⭐ Poin Dapat: *+{points_earned:,}*
+*Detail Transaksi*
+Belanja: Rp {formatted_amount}
+Poin: +{points_earned:,}
 
 ━━━━━━━━━━━━━━━━━━
-💰 *TOTAL POIN: {total_points:,}*
+*Total Poin Anda: {total_points:,}*
 ━━━━━━━━━━━━━━━━━━
 
-🎁 _Tukarkan poin dengan reward_
-_menarik di toko kami!_
+Tukarkan poin dengan reward menarik di toko kami.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -416,25 +414,24 @@ _Powered by GiftuPoint_ ✨"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""🎫 *KODE PENUKARAN REWARD*
+            message_body = f"""*KODE PENUKARAN REWARD*
 
-Halo *{customer_name}* 👋
+Halo {customer_name},
 
-Anda akan menukarkan reward di *{store_name}*!
+Anda akan menukarkan reward di *{store_name}*.
 
-🎁 *DETAIL PENUKARAN*
-
-🏷️ Reward: *{reward_name}*
-💰 Poin Diperlukan: *{points_used:,}*
+*Detail Penukaran*
+Reward: {reward_name}
+Poin: {points_used:,}
 
 ━━━━━━━━━━━━━━━━━━
-🔑 *KODE: {redemption_code}*
+*KODE: {redemption_code}*
 ━━━━━━━━━━━━━━━━━━
 
-📌 Tunjukkan kode ini ke kasir
-⏰ Berlaku 24 jam
+Tunjukkan kode ini ke kasir.
+Berlaku 24 jam.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -466,25 +463,23 @@ _Powered by GiftuPoint_ ✨"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""🎉 *PENUKARAN BERHASIL!*
+            message_body = f"""*PENUKARAN BERHASIL*
 
-Halo *{customer_name}* 👋
+Halo {customer_name},
 
-Selamat! Reward Anda berhasil ditukarkan di *{store_name}*!
+Reward Anda berhasil ditukarkan di *{store_name}*.
 
-🎁 *DETAIL PENUKARAN*
-
-🏷️ Reward: *{reward_name}*
-💰 Poin Terpakai: *-{points_used:,}*
+*Detail Penukaran*
+Reward: {reward_name}
+Poin Terpakai: -{points_used:,}
 
 ━━━━━━━━━━━━━━━━━━
-📊 *SISA POIN: {remaining_points:,}*
+*Sisa Poin: {remaining_points:,}*
 ━━━━━━━━━━━━━━━━━━
 
-🛍️ _Terus kumpulkan poin untuk_
-_reward menarik berikutnya!_
+Terus kumpulkan poin untuk reward menarik berikutnya.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -513,20 +508,20 @@ _Powered by GiftuPoint_ ✨"""
         try:
             to_number = self._format_whatsapp_number(customer_phone)
             
-            message_body = f"""*Promo Poin Spesial!*
+            message_body = f"""*Promo Poin Spesial*
 
 Halo {customer_name},
 
-Ada promo dari *{store_name}*!
+Ada promo dari *{store_name}*.
 
 {promo_description}
 
 Periode: {start_date} - {end_date}
 Poin: {multiplier}x lipat
 
-Ayo bertransaksi sekarang!
+Ayo bertransaksi sekarang.
 
-_Powered by GiftuPoint_"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -584,9 +579,9 @@ Halo {customer_name},
 
 Berikut daftar kartu loyalty Anda:
 {cards_text}
-Gunakan poin untuk tukar reward!
+Gunakan poin untuk tukar reward.
 
-_Powered by GiftuPoint_"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
@@ -641,7 +636,7 @@ Anda terdaftar di {len(merchant_cards)} merchant:
 {merchants_text}
 Tap Cek Poin untuk detail lengkap.
 
-_Powered by GiftuPoint_"""
+_GiftuPoint_"""
 
             message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
@@ -694,7 +689,7 @@ Jika ada pertanyaan, silakan hubungi toko.
 
 Terima kasih atas kesetiaan Anda.
 
-_Powered by GiftuPoint_"""
+_GiftuPoint_"""
 
             message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
@@ -748,32 +743,31 @@ _Powered by GiftuPoint_"""
                 name = r.get("name", "Reward")
                 points = r.get("points_required", 0)
                 if customer_points >= points:
-                    rewards_text += f"\n✅ *{name}*\n    └ {points:,} poin (Bisa ditukar!)\n"
+                    rewards_text += f"\n[v] *{name}*\n    {points:,} poin (Bisa ditukar)\n"
                     redeemable_count += 1
                 else:
                     needed = points - customer_points
-                    rewards_text += f"\n⬜ {name}\n    └ {points:,} poin (kurang {needed:,})\n"
+                    rewards_text += f"\n[ ] {name}\n    {points:,} poin (kurang {needed:,})\n"
             
             if not rewards:
                 rewards_text = "\n_Belum ada reward aktif saat ini_\n"
             
-            message_body = f"""🎁 *PROMO REWARD SPESIAL!*
+            message_body = f"""*PROMO REWARD*
 
-Halo *{customer_name}* 👋
+Halo {customer_name},
 
-Ada promo menarik dari *{business_name}*!
+Ada promo dari *{business_name}*.
 
-💰 *POIN ANDA: {customer_points:,}* ⭐
+*Poin Anda: {customer_points:,}*
 
-🎯 *REWARD TERSEDIA:*
+*Reward Tersedia:*
 {rewards_text}
 ━━━━━━━━━━━━━━━━━━
-✨ *{redeemable_count} reward bisa ditukar!*
+*{redeemable_count} reward bisa ditukar*
 
-📍 Datang ke *{business_name}* untuk
-menukarkan reward Anda sekarang!
+Kunjungi *{business_name}* untuk menukarkan reward Anda.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
             message = self._send_message_with_retry(
                 from_=self.whatsapp_number,
@@ -890,12 +884,12 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"💳 *CEK POIN MEMBER*\n\nHalo *{customer_name}* 👋\n\n🎯 Total: *{total_points:,}* poin\n\nPilih toko:",
+                        "body": f"*CEK POIN MEMBER*\n\nHalo {customer_name},\n\nTotal: *{total_points:,}* poin\n\nPilih toko:",
                         "button": "Pilih Toko",
                         "items": items
                     },
                     "twilio/text": {
-                        "body": f"💳 CEK POIN MEMBER\n\nHalo {customer_name} 👋\n\nTotal: {total_points:,} poin"
+                        "body": f"CEK POIN MEMBER\n\nHalo {customer_name},\n\nTotal: {total_points:,} poin"
                     }
                 }
             }
@@ -1011,12 +1005,12 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"🎁 *LIHAT REWARD*\n\nHalo *{customer_name}* 👋\n\n{stores_with_rewards} toko punya reward untukmu!\n\nPilih toko:",
+                        "body": f"*LIHAT REWARD*\n\nHalo {customer_name},\n\n{stores_with_rewards} toko punya reward untukmu.\n\nPilih toko:",
                         "button": "Pilih Toko",
                         "items": items
                     },
                     "twilio/text": {
-                        "body": f"🎁 LIHAT REWARD\n\nHalo {customer_name} 👋\n\n{stores_with_rewards} toko punya reward untukmu!"
+                        "body": f"LIHAT REWARD\n\nHalo {customer_name},\n\n{stores_with_rewards} toko punya reward untukmu."
                     }
                 }
             }
@@ -1136,12 +1130,12 @@ _Powered by GiftuPoint_ ✨"""
                 "language": "id",
                 "types": {
                     "twilio/list-picker": {
-                        "body": f"🎁 *REWARD {store_name.upper()}*\n\n💰 Poin kamu: *{customer_points:,}*\n✅ *{redeemable_count}* reward bisa ditukar!\n\nPilih reward:",
+                        "body": f"*REWARD {store_name.upper()}*\n\nPoin kamu: *{customer_points:,}*\n*{redeemable_count}* reward bisa ditukar.\n\nPilih reward:",
                         "button": "Pilih Reward",
                         "items": items
                     },
                     "twilio/text": {
-                        "body": f"🎁 REWARD {store_name}\n\n💰 Poin kamu: {customer_points:,}\n✅ {redeemable_count} reward bisa ditukar!"
+                        "body": f"REWARD {store_name}\n\nPoin kamu: {customer_points:,}\n{redeemable_count} reward bisa ditukar."
                     }
                 }
             }
@@ -1226,25 +1220,25 @@ _Powered by GiftuPoint_ ✨"""
                 name = r.get("name", "Reward")
                 points = r.get("points_required", 0)
                 if customer_points >= points:
-                    rewards_text += f"\n✅ *{name}*\n    └ {points:,} poin (Bisa ditukar!)\n"
+                    rewards_text += f"\n[v] *{name}*\n    └ {points:,} poin (Bisa ditukar)\n"
                     redeemable_count += 1
                 else:
                     needed = points - customer_points
-                    rewards_text += f"\n⬜ {name}\n    └ {points:,} poin (kurang {needed:,})\n"
+                    rewards_text += f"\n[ ] {name}\n    └ {points:,} poin (kurang {needed:,})\n"
             
-            message_body = f"""🎁 *REWARD {store_name.upper()}*
+            message_body = f"""*REWARD {store_name.upper()}*
 
-💰 *POIN KAMU: {customer_points:,}* ⭐
+*POIN KAMU: {customer_points:,}*
 
-🎯 *REWARD TERSEDIA:*
+*REWARD TERSEDIA:*
 {rewards_text}
 ━━━━━━━━━━━━━━━━━━
-✨ *{redeemable_count} reward bisa ditukar!*
+*{redeemable_count} reward bisa ditukar*
 
-📍 Datang ke *{store_name}* untuk
-menukarkan reward Anda sekarang!
+Datang ke *{store_name}* untuk
+menukarkan reward Anda.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
             message = self.client.messages.create(
                 from_=self.whatsapp_number,
