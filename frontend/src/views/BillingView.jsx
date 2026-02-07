@@ -373,9 +373,10 @@ export default function BillingView() {
             <div className="flex-1">
               <h3 className="font-bold text-lg">Free Trial</h3>
               <p className="text-blue-100 text-sm">
-                Anda dalam masa trial gratis. {trialDaysRemaining !== null && trialDaysRemaining !== undefined ? (
-                  <span className="font-bold">{trialDaysRemaining} hari tersisa</span>
-                ) : null}
+                Anda dalam masa trial gratis. Fee 0% untuk semua transaksi.
+                {trialDaysRemaining !== null && trialDaysRemaining !== undefined && (
+                  <span className="font-bold ml-1">{trialDaysRemaining} hari tersisa</span>
+                )}
               </p>
             </div>
             <div className="text-right">
