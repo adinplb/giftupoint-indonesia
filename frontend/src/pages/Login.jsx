@@ -170,6 +170,8 @@ export default function Login() {
       if (errorDetail === 'EMAIL_NOT_VERIFIED') {
         setUnverifiedEmail(data.email);
         setShowEmailNotVerified(true);
+      } else if (errorDetail === 'OWNER_EMAIL_NOT_VERIFIED') {
+        setError('Pemilik toko belum memverifikasi email. Hubungi pemilik toko untuk memverifikasi email mereka.');
       } else if (errorDetail === 'ACCOUNT_SUSPENDED') {
         setError('Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.');
       } else {
