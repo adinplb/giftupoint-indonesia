@@ -435,6 +435,25 @@ async def handle_twilio_webhook(request: Request):
                 logger.info("Processing HOW_TO_EARN quick reply button")
                 await handle_how_to_earn(clean_phone)
                 return {"status": "processed", "action": "how_to_earn"}
+            
+            # Handle category-based merchant buttons from welcome carousel
+            # Button IDs: LIHAT_MERCHANT_COFFEE, LIHAT_MERCHANT_RETAIL, etc.
+            elif button_payload.upper().startswith("LIHAT_MERCHANT_"):
+                category_key = button_payload.upper().replace("LIHAT_MERCHANT_", "")
+                # Map button ID suffix to store category value
+                category_map = {
+                    "COFFEE": "coffee_shop",
+                    "RETAIL": "general_retail",
+                    "BARBERSHOP": "salon_barbershop",
+                    "BOOKSTORE": "bookstore",
+                    "GROCERY": "meat_grocery",
+                    "RESTAURANT": "restaurant"
+                }
+                category = category_map.get(category_key)
+                if category:
+                    logger.info(f"Processing LIHAT_MERCHANT for category: {category}")
+                    await handle_lihat_merchant_by_category(clean_phone, category)
+                    return {"status": "processed", "action": f"lihat_merchant_{category}"}
 
         # Handle list picker selections
         if list_id:
@@ -1262,6 +1281,210 @@ _Powered by GiftuPoint_ ✨"""
         )
 
 
+# Category labels in Indonesian
+CATEGORY_LABELS = {
+    "coffee_shop": "Kedai Kopi",
+    "general_retail": "Retail Umum",
+    "salon_barbershop": "Salon & Barbershop",
+    "bookstore": "Toko Buku",
+    "meat_grocery": "Daging & Sembako",
+    "restaurant": "Restoran",
+    "other": "Lainnya"
+}
+
+
+async def handle_lihat_merchant_by_category(phone_number: str, category: str):
+    """
+    Handle LIHAT_MERCHANT_* buttons from welcome carousel.
+    
+    Shows merchants in the specified category that the customer is a member of.
+    If customer has no membership in that category, shows all merchants in that
+    category with 0 points (discovery mode).
+    
+    Args:
+        phone_number: Customer's WhatsApp number
+        category: Store category (coffee_shop, general_retail, etc.)
+    """
+    try:
+        category_label = CATEGORY_LABELS.get(category, category.replace("_", " ").title())
+        
+        # Get customer by phone number
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        
+        if not customer:
+            # Customer not registered at all - show discovery message
+            logger.warning(f"Customer not found for phone: {phone_number}")
+            await _send_category_discovery_message(phone_number, category, category_label)
+            return
+        
+        customer_name = customer.get("full_name", "Pelanggan")
+        memberships = customer.get("memberships", [])
+        
+        # Get all stores in this category that customer is a member of
+        member_stores = []
+        for m in memberships:
+            store_id = m.get("store_id")
+            store = await db.get("stores", store_id)
+            if store and store.get("category") == category:
+                points = m.get("total_points", 0)
+                tier = db.calculate_tier(points)
+                tier_info = {
+                    'BRONZE': ('🥉', 'Bronze'),
+                    'SILVER': ('🥈', 'Silver'),
+                    'GOLD': ('🥇', 'Gold'),
+                    'PLATINUM': ('💎', 'Platinum')
+                }.get(tier, ('🥉', 'Bronze'))
+                
+                member_stores.append({
+                    "store_id": store_id,
+                    "store_name": store.get("name", "Unknown Store"),
+                    "points": points,
+                    "tier": tier_info[1],
+                    "tier_emoji": tier_info[0],
+                    "is_member": True
+                })
+        
+        if member_stores:
+            # Customer has memberships in this category - show their stores with points
+            await _send_member_category_stores(phone_number, customer_name, category_label, member_stores)
+        else:
+            # Customer has no membership in this category
+            # Option 1: Show all available merchants in this category with discovery mode
+            await _send_category_discovery_with_stores(phone_number, customer_name, category, category_label)
+        
+        logger.info(f"Processed LIHAT_MERCHANT_{category.upper()} for {phone_number}: {len(member_stores)} member stores")
+        
+    except Exception as e:
+        logger.error(f"Error handling LIHAT_MERCHANT_{category}: {str(e)}")
+        logger.error(traceback.format_exc())
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+        )
+
+
+async def _send_member_category_stores(
+    phone_number: str, 
+    customer_name: str, 
+    category_label: str, 
+    stores: list
+):
+    """
+    Send message showing stores the customer is a member of in this category.
+    """
+    # Try to send as list-picker first
+    list_picker_success = await whatsapp_service.send_points_list_picker(
+        customer_phone=phone_number,
+        customer_name=customer_name,
+        memberships_data=stores
+    )
+    
+    if list_picker_success:
+        logger.info(f"Sent category stores list-picker to {phone_number}")
+        return
+    
+    # Fallback to text message
+    lines = [f"☕ *MERCHANT {category_label.upper()}*\n"]
+    lines.append(f"Halo *{customer_name}* 👋\n")
+    lines.append(f"Kamu terdaftar di {len(stores)} merchant kategori {category_label}:\n")
+    
+    total_points = 0
+    for store in stores:
+        store_name = store.get("store_name", "Unknown Store")
+        points = store.get("points", 0)
+        tier_emoji = store.get("tier_emoji", "🥉")
+        total_points += points
+        
+        lines.append(f"📍 *{store_name}*")
+        lines.append(f"   {tier_emoji} {points:,} poin\n")
+    
+    lines.append(f"💰 *Total Poin: {total_points:,}*")
+    lines.append("\n📍 Ketik *\"Cek Poin\"* untuk lihat semua merchant")
+    lines.append("🎁 Ketik *\"Lihat Reward\"* untuk tukar poin")
+    lines.append("\n_Powered by GiftuPoint_ ✨")
+    
+    message = "\n".join(lines)
+    await whatsapp_service.send_text_message(to=phone_number, message=message)
+
+
+async def _send_category_discovery_message(phone_number: str, category: str, category_label: str):
+    """
+    Send message when customer is not registered at all.
+    """
+    message = f"""📭 *BELUM TERDAFTAR*
+
+Halo! Kamu belum terdaftar sebagai member GiftuPoint.
+
+🏪 *Kategori: {category_label}*
+
+💡 *Cara Bergabung:*
+1. Kunjungi merchant partner GiftuPoint
+2. Minta kasir untuk mendaftarkan nomor WhatsApp kamu
+3. Mulai kumpulkan poin dari transaksi pertama!
+
+✨ Setiap transaksi akan menghasilkan poin yang bisa ditukarkan dengan reward menarik!
+
+_Powered by GiftuPoint_ ✨"""
+
+    await whatsapp_service.send_text_message(to=phone_number, message=message)
+
+
+async def _send_category_discovery_with_stores(
+    phone_number: str,
+    customer_name: str,
+    category: str,
+    category_label: str
+):
+    """
+    Send message showing all merchants in this category (discovery mode).
+    Customer is registered but not a member of any store in this category.
+    """
+    # Get all active stores in this category
+    all_stores = await db.query("stores", {"category": category, "is_active": True})
+    
+    if not all_stores:
+        # No stores in this category
+        message = f"""📭 *BELUM ADA MERCHANT*
+
+Halo *{customer_name}* 👋
+
+Saat ini belum ada merchant kategori *{category_label}* yang terdaftar di GiftuPoint.
+
+💡 Pantau terus! Merchant baru akan segera bergabung.
+
+📍 Ketik *\"Cek Poin\"* untuk lihat poin di merchant lain
+🎁 Ketik *\"Lihat Reward\"* untuk tukar poin
+
+_Powered by GiftuPoint_ ✨"""
+        await whatsapp_service.send_text_message(to=phone_number, message=message)
+        return
+    
+    # Build discovery message with available stores
+    lines = [f"🔍 *MERCHANT {category_label.upper()}*\n"]
+    lines.append(f"Halo *{customer_name}* 👋\n")
+    lines.append(f"Kamu belum terdaftar di merchant kategori ini.")
+    lines.append(f"Berikut merchant {category_label} yang tersedia:\n")
+    
+    for store in all_stores[:10]:  # Limit to 10 stores
+        store_name = store.get("name", "Unknown Store")
+        address = store.get("address", "")
+        
+        lines.append(f"📍 *{store_name}*")
+        if address and address != "-":
+            lines.append(f"   📌 {address}")
+        lines.append(f"   ⭐ 0 poin (belum terdaftar)\n")
+    
+    if len(all_stores) > 10:
+        lines.append(f"_...dan {len(all_stores) - 10} merchant lainnya_\n")
+    
+    lines.append("\n💡 *Cara Bergabung:*")
+    lines.append("Kunjungi merchant dan minta kasir mendaftarkan kamu!")
+    lines.append("\n_Powered by GiftuPoint_ ✨")
+    
+    message = "\n".join(lines)
+    await whatsapp_service.send_text_message(to=phone_number, message=message)
+
+
 # =========================================================================
 # ADMIN API - Carousel Template Management
 # =========================================================================
@@ -1271,8 +1494,9 @@ async def send_test_carousel(
     phone_number: str, 
     customer_name: str = "Test User",
     store_name: str = "Test Store",
-    initial_points: int = 10,
-    total_points: int = 10
+    transaction_amount: int = 30000,
+    points_earned: int = 2,
+    total_points: int = 100
 ):
     """
     Send a test welcome carousel to a phone number.
@@ -1282,15 +1506,17 @@ async def send_test_carousel(
     Args:
         phone_number: WhatsApp number to send to
         customer_name: Variable {{1}} - Customer name
-        store_name: Variable {{2}} - Store name
-        initial_points: Variable {{3}} - Initial bonus points
-        total_points: Variable {{4}} - Total points
+        store_name: Variable {{2}} - Store name / Merchant location
+        transaction_amount: Variable {{3}} - Transaction amount (Rp)
+        points_earned: Variable {{4}} - Points earned
+        total_points: Variable {{5}} - Total points
     """
     success = await whatsapp_service.send_welcome_carousel(
         customer_phone=phone_number,
         customer_name=customer_name,
         store_name=store_name,
-        initial_points=initial_points,
+        transaction_amount=transaction_amount,
+        points_earned=points_earned,
         total_points=total_points
     )
     

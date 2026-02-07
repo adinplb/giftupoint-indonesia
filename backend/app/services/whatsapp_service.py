@@ -1257,45 +1257,63 @@ _GiftuPoint_"""
     # WELCOME CAROUSEL (for customer onboarding)
     # =========================================================================
     #
-    # Template: giftupoint_welcoming_27012026
-    # Content SID: HX11b51d7655327260998c7298f5dd6bd2
+    # Template: giftupoint_welcoming_07022026 (NEW - 6-card category carousel)
+    # Content SID: Set via TWILIO_TEMPLATE_WELCOME_CAROUSEL env var
     # Language: id (Indonesian)
     # Category: UTILITY
-    # Status: Under Review (WhatsApp approval)
     #
     # Variables:
     #   {{1}} = Customer name
-    #   {{2}} = Store name
-    #   {{3}} = Initial points (bonus pendaftaran)
-    #   {{4}} = Total points
+    #   {{2}} = Store name (merchant location)
+    #   {{3}} = Transaction amount (Rp)
+    #   {{4}} = Points earned
+    #   {{5}} = Total points
     #
     # Body:
-    # 🎉 SELAMAT DATANG!
-    # Halo {{1}} 👋
-    # Selamat bergabung sebagai member {{2}}!
-    # 🎁 BONUS PENDAFTARAN
-    # ⭐ Poin Awal: +{{3}}
-    # 💰 TOTAL POIN: {{4}}
+    # *Selamat Datang di GiftuPoint!*
+    # Halo, {{1}}!
+    # Terima kasih telah bergabung dengan program loyalitas di {{2}}. 
+    # Berikut detail transaksi kamu:
+    # Lokasi Merchant: {{2}}
+    # Jumlah Transaksi: Rp{{3}}
+    # Poin diperoleh: +{{4}}
+    # Total Poin Sekarang: +{{5}}
+    # ...
     #
-    # Cards:
+    # Cards (6 category cards):
     # ┌─────────────────────────────────────────────────────────────────────────┐
-    # │ Card 1: 🎯 Kumpulkan Poin                                               │
-    # │   Body:   "Belanja di toko partner & dapatkan poin setiap transaksi!" │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card1.png │
-    # │   Button: QUICK_REPLY, title="Cara Dapat Poin", id="HOW_TO_EARN"       │
+    # │ Card 1: Coffee Shops                                                    │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/coffee-shop.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_COFFEE" │
     # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 2: 💳 Cek Poin                                                     │
-    # │   Body:   "Pantau saldo poin kamu kapan saja lewat WhatsApp!"         │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card2.png │
-    # │   Button: QUICK_REPLY, title="Cek Poin", id="CEK_POIN"                 │
+    # │ Card 2: General Retail                                                  │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/general-retail.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_RETAIL" │
     # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 3: 🎁 Tukar Reward                                                 │
-    # │   Body:   "Tukarkan poin dengan reward menarik dari toko favorit!"    │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card3.png │
-    # │   Button: QUICK_REPLY, title="Lihat Reward", id="LIHAT_REWARD"         │
+    # │ Card 3: Salon & Barbershop                                              │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/barbershop.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_BARBERSHOP" │
+    # ├─────────────────────────────────────────────────────────────────────────┤
+    # │ Card 4: Bookstore                                                       │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/bookstore.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_BOOKSTORE" │
+    # ├─────────────────────────────────────────────────────────────────────────┤
+    # │ Card 5: Meat & Grocery Shops                                            │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/groceries.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_GROCERY" │
+    # ├─────────────────────────────────────────────────────────────────────────┤
+    # │ Card 6: Restaurant                                                      │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/restaurant.png │
+    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_RESTAURANT" │
     # └─────────────────────────────────────────────────────────────────────────┘
     #
-    # Set in .env: TWILIO_TEMPLATE_WELCOME_CAROUSEL=HX11b51d7655327260998c7298f5dd6bd2
+    # Category to button mapping:
+    #   LIHAT_MERCHANT_COFFEE     -> coffee_shop
+    #   LIHAT_MERCHANT_RETAIL     -> general_retail
+    #   LIHAT_MERCHANT_BARBERSHOP -> salon_barbershop
+    #   LIHAT_MERCHANT_BOOKSTORE  -> bookstore
+    #   LIHAT_MERCHANT_GROCERY    -> meat_grocery
+    #   LIHAT_MERCHANT_RESTAURANT -> restaurant
     #
     # =========================================================================
 
@@ -1304,7 +1322,8 @@ _GiftuPoint_"""
         customer_phone: str,
         customer_name: str,
         store_name: str,
-        initial_points: int,
+        transaction_amount: int,
+        points_earned: int,
         total_points: int
     ) -> bool:
         """
@@ -1312,18 +1331,20 @@ _GiftuPoint_"""
         
         REQUIRES: TWILIO_TEMPLATE_WELCOME_CAROUSEL must be set with an approved template SID.
         
-        Template: giftupoint_welcoming_27012026
+        Template: giftupoint_welcoming_07022026 (6-card category carousel)
         Variables:
             {{1}} = customer_name
-            {{2}} = store_name  
-            {{3}} = initial_points (bonus pendaftaran)
-            {{4}} = total_points
+            {{2}} = store_name (merchant location)
+            {{3}} = transaction_amount (Rp)
+            {{4}} = points_earned
+            {{5}} = total_points
         
         Args:
             customer_phone: Customer WhatsApp number
             customer_name: Customer name for personalization
             store_name: Name of the store customer registered at
-            initial_points: Bonus points given at registration
+            transaction_amount: Initial transaction amount
+            points_earned: Points earned from transaction
             total_points: Customer's total points
             
         Returns:
@@ -1335,19 +1356,18 @@ _GiftuPoint_"""
         
         if not self.template_welcome_carousel:
             logger.warning("Welcome carousel template not configured. Falling back to notification template.")
-            # Fallback to notification template (which MUST be configured for the system to work)
-            # Text messages don't work for new customers without a 24h session window!
+            # Fallback to notification template
             if self.template_notification:
                 return await self.send_notification(
                     customer_phone=customer_phone,
                     customer_name=customer_name,
                     store_name=store_name,
-                    transaction_amount=0,  # No transaction yet
-                    points_earned=initial_points,
+                    transaction_amount=transaction_amount,
+                    points_earned=points_earned,
                     total_points=total_points
                 )
             else:
-                logger.error("No template configured for welcome message. Cannot send to new customers without a 24h session.")
+                logger.error("No template configured for welcome message.")
                 return False
 
         try:
@@ -1361,8 +1381,9 @@ _GiftuPoint_"""
                 content_variables=json.dumps({
                     "1": customer_name,
                     "2": store_name,
-                    "3": str(initial_points),
-                    "4": str(total_points)
+                    "3": f"{transaction_amount:,}".replace(",", "."),
+                    "4": str(points_earned),
+                    "5": str(total_points)
                 })
             )
             
@@ -1376,15 +1397,14 @@ _GiftuPoint_"""
         except TwilioRestException as e:
             logger.error(f"Failed to send welcome carousel: {e.msg}")
             # Fallback to notification template if carousel fails
-            # Text messages don't work for new customers without a 24h session window!
             logger.info("Falling back to notification template for welcome")
             if self.template_notification:
                 return await self.send_notification(
                     customer_phone=customer_phone,
                     customer_name=customer_name,
                     store_name=store_name,
-                    transaction_amount=0,
-                    points_earned=initial_points,
+                    transaction_amount=transaction_amount,
+                    points_earned=points_earned,
                     total_points=total_points
                 )
             return False

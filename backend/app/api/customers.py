@@ -204,7 +204,8 @@ async def create_customer(
             customer_phone=created_customer["whatsapp_number"],
             customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
-            initial_points=initial_points,
+            transaction_amount=initial_transaction_amount,  # Initial purchase amount
+            points_earned=initial_points,  # Points from registration
             total_points=initial_points  # For new members, total = initial
         )
         logger.info(f"Welcome carousel send result: {result}")
