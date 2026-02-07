@@ -190,6 +190,7 @@ const GetStarted: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Row 1: Nama Bisnis + Kategori */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <RequiredLabel>Nama Bisnis Anda</RequiredLabel>
@@ -222,6 +223,8 @@ const GetStarted: React.FC = () => {
               </select>
             </div>
           </div>
+
+          {/* Row 2: Nama Pemilik + WhatsApp */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <RequiredLabel>Nama Lengkap Pemilik</RequiredLabel>
@@ -267,26 +270,32 @@ const GetStarted: React.FC = () => {
                   : 'Tanpa 0 di depan, minimal 9 digit'}
               </p>
             </div>
-            <div>
-              <RequiredLabel>Email (untuk login)</RequiredLabel>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                disabled={isLoading}
-                className={`w-full px-5 py-4 bg-slate-50 border-4 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100 ${
-                  formData.email && !isValidEmail(formData.email) ? 'border-red-300' : 'border-slate-200'
-                }`}
-                placeholder="email@bisnis.com"
-              />
-              {formData.email && !isValidEmail(formData.email) && (
-                <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-widest">
-                  Format email tidak valid
-                </p>
-              )}
-            </div>
+          </div>
+
+          {/* Row 3: Email (full width) */}
+          <div>
+            <RequiredLabel>Email (untuk login)</RequiredLabel>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              disabled={isLoading}
+              className={`w-full px-5 py-4 bg-slate-50 border-4 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100 ${
+                formData.email && !isValidEmail(formData.email) ? 'border-red-300' : 'border-slate-200'
+              }`}
+              placeholder="email@bisnis.com"
+            />
+            {formData.email && !isValidEmail(formData.email) && (
+              <p className="mt-2 text-[10px] font-bold text-red-500 uppercase tracking-widest">
+                Format email tidak valid
+              </p>
+            )}
+          </div>
+
+          {/* Row 4: Password + Konfirmasi Password */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <RequiredLabel>Password</RequiredLabel>
               <div className="relative">
