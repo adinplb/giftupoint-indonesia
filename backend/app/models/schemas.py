@@ -670,6 +670,7 @@ class OwnerRegistration(BaseModel):
     """Owner registration - no login required, instant access"""
     full_name: str = Field(..., min_length=2, description="Owner's full name")
     coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name")
+    store_category: Optional[str] = Field("other", description="Store category (coffee_shop, restaurant, etc.)")
     whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
     email: EmailStr = Field(..., description="Active email address")
     password: Optional[str] = Field(None, min_length=6, description="Password for login (optional, defaults to WhatsApp number)")

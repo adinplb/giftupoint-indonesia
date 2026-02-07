@@ -51,8 +51,20 @@ const GetStarted: React.FC = () => {
     window.scrollTo(0, 0);
   }, []);
 
+  // Store category options
+  const STORE_CATEGORIES = [
+    { value: 'coffee_shop', label: 'Kedai Kopi' },
+    { value: 'restaurant', label: 'Restoran' },
+    { value: 'general_retail', label: 'Retail Umum' },
+    { value: 'salon_barbershop', label: 'Salon & Barbershop' },
+    { value: 'bookstore', label: 'Toko Buku' },
+    { value: 'meat_grocery', label: 'Daging & Sembako' },
+    { value: 'other', label: 'Lainnya' },
+  ];
+
   const [formData, setFormData] = useState({
     coffeeShopName: '',
+    storeCategory: 'coffee_shop',
     whatsappNumber: '',
     email: '',
     ownerName: '',
@@ -99,6 +111,7 @@ const GetStarted: React.FC = () => {
       const result = await registerOwner({
         full_name: formData.ownerName,
         coffee_shop_name: formData.coffeeShopName,
+        store_category: formData.storeCategory,
         whatsapp_number: formattedPhone,
         email: formData.email,
         password: formData.password
@@ -120,6 +133,13 @@ const GetStarted: React.FC = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -184,6 +204,25 @@ const GetStarted: React.FC = () => {
                 placeholder="Misal: Kopi Nusantara"
               />
             </div>
+            <div>
+              <RequiredLabel>Kategori Bisnis</RequiredLabel>
+              <select
+                name="storeCategory"
+                value={formData.storeCategory}
+                onChange={handleSelectChange}
+                required
+                disabled={isLoading}
+                className="w-full px-5 py-4 bg-slate-50 border-4 border-slate-200 rounded-2xl focus:ring-0 focus:border-slate-900 outline-none transition-all font-bold text-slate-900 disabled:bg-gray-100 cursor-pointer"
+              >
+                {STORE_CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <RequiredLabel>Nama Lengkap Pemilik</RequiredLabel>
               <input
