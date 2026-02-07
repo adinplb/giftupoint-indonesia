@@ -794,6 +794,10 @@ class MerchantBillingInfo(BaseModel):
     total_stores: int
     month_revenue: int  # Gross revenue for the month
     month_fee_due: int  # 5% fee due
+    billing_status: str = "trial"  # trial, trial_expired, active, suspended
+    trial_expires_at: Optional[datetime] = None
+    trial_days_remaining: Optional[int] = None
+    activated_at: Optional[datetime] = None
     invoice_status: InvoiceStatus
     payment_proof: Optional[PaymentProof] = None
     invoice_id: Optional[str] = None

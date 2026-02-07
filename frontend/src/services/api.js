@@ -117,13 +117,9 @@ export const rewardsAPI = {
   delete: (id) => api.delete(`/rewards/${id}`),
 };
 
-// Point Rules API
+// Point Rules API (Read-Only)
 export const pointRulesAPI = {
   getAll: (params) => api.get('/point-rules', { params }),
-  getOne: (id) => api.get(`/point-rules/${id}`),
-  create: (data) => api.post('/point-rules', data),
-  update: (id, data) => api.put(`/point-rules/${id}`, data),
-  delete: (id) => api.delete(`/point-rules/${id}`),
 };
 
 // Redemptions API
@@ -138,19 +134,9 @@ export const redemptionsAPI = {
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
 
-// Broadcasts API
-export const broadcastsAPI = {
-  getAll: (params) => api.get('/broadcasts', { params }),
-  getOne: (id) => api.get(`/broadcasts/${id}`),
-  create: (data) => api.post('/broadcasts', data),
-  sendTest: (data) => api.post('/broadcasts/test', data),
-};
-
 // WhatsApp API (UTILITY messages only)
 export const whatsappAPI = {
-  broadcastRewards: (data) => api.post('/whatsapp/broadcast-rewards', data),
   sendRewardToCustomer: (data) => api.post('/whatsapp/send-reward-to-customer', data),
-  broadcastPointRule: (data) => api.post('/whatsapp/broadcast-point-rule', data),
   sendMultiMerchant: (data) => api.post('/whatsapp/send-multi-merchant', data),
   sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),
 };
