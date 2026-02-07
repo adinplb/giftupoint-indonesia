@@ -468,7 +468,7 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-100">
               {merchants.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center">
+                  <td colSpan="7" className="px-6 py-12 text-center">
                     <div className="text-slate-400 text-sm font-medium">No merchants found</div>
                   </td>
                 </tr>
