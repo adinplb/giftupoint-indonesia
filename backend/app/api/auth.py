@@ -118,6 +118,17 @@ async def login(credentials: UserLogin):
             detail="EMAIL_NOT_VERIFIED"
         )
 
+    # For cashiers, check if owner's email is verified
+    if user.get("role") == "cashier":
+        store = await db.get("stores", user.get("store_id"))
+        if store:
+            owner = await db.get_user_by_id(store.get("owner_id"))
+            if owner and not owner.get("email_verified", False):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="OWNER_EMAIL_NOT_VERIFIED"
+                )
+
     # Create access token
     access_token = create_access_token(user["id"])
 
