@@ -180,7 +180,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               <Gift className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg">Trial Gratis Aktif</h3>
+              <h3 className="font-bold text-lg">Free Trial</h3>
               <p className="text-blue-100 text-sm">
                 Anda dalam masa trial gratis. Fee 0% untuk semua transaksi.
                 {trialDaysRemaining !== null && trialDaysRemaining !== undefined && (
