@@ -524,7 +524,7 @@ const AboutPage: React.FC = () => {
                 </p>
                 <p className="text-slate-700 mt-2 font-bold">
                   <span className="text-brand-purple">Email:</span> nexaops.app@gmail.com<br />
-                  <span className="text-brand-purple">WhatsApp:</span> +62 812-3456-7890
+                  <span className="text-brand-purple">WhatsApp:</span> +6281255411444
                 </p>
               </section>
             </div>
@@ -545,7 +545,7 @@ const AboutPage: React.FC = () => {
                 <MessageCircle className="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" />
                 <h3 className="text-2xl font-black uppercase mb-2">WhatsApp Support</h3>
                 <p className="text-green-100 font-medium">Hubungi kami langsung via WhatsApp untuk respon cepat</p>
-                <p className="text-sm mt-4 text-green-200 font-bold">+62 812-3456-7890</p>
+                <p className="text-sm mt-4 text-green-200 font-bold">+6281255411444</p>
               </button>
 
               <button
@@ -682,7 +682,7 @@ const AboutPage: React.FC = () => {
                   <Phone className="w-7 h-7 text-white" />
                 </div>
                 <h4 className="font-black text-slate-800 uppercase mb-1">Phone</h4>
-                <p className="text-slate-600 text-sm font-bold">+62 812-3456-7890</p>
+                <p className="text-slate-600 text-sm font-bold">+6281255411444</p>
                 <p className="text-slate-500 text-xs font-medium">Mon-Fri, 9am-6pm WIB</p>
               </div>
               <div className="p-6 rounded-[1.5rem] border-4 border-slate-200 bg-white text-center hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">

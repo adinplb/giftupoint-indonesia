@@ -457,6 +457,7 @@ export default function AdminDashboard() {
               <tr>
                 <th className="text-left">Merchant ID</th>
                 <th className="text-left">Merchant Name</th>
+                <th className="text-left">Registered</th>
                 <th className="text-left">Billing Status</th>
                 <th className="text-left">Revenue (Month)</th>
                 <th className="text-left">Fee Due</th>
@@ -484,6 +485,9 @@ export default function AdminDashboard() {
                       <div className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
                         {truncateText(merchant.business_name || merchant.email, 22)}
                       </div>
+                    </td>
+                    <td className="whitespace-nowrap text-xs text-slate-500">
+                      {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
                     </td>
                     <td className="whitespace-nowrap">
                       {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
