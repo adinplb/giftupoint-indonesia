@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Users, Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { customersAPI } from '../services/api';
 
