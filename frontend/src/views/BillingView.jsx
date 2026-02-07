@@ -788,13 +788,19 @@ export default function BillingView() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap">
-                      <span className={`badge-modern flex items-center gap-1 ${
-                        invoice?.invoice_status === 'verified' 
-                          ? 'badge-success' 
-                          : 'badge-warning'
-                      }`}>
-                        {invoice?.invoice_status === 'verified' ? <><CheckCircle className="w-3 h-3" /> Verified</> : <><Loader2 className="w-3 h-3 animate-spin" /> Pending</>}
-                      </span>
+                      {billingStatus?.billing_status === 'trial' ? (
+                        <span className="badge-modern flex items-center gap-1 badge-info">
+                          <Gift className="w-3 h-3" /> Free (Trial)
+                        </span>
+                      ) : (
+                        <span className={`badge-modern flex items-center gap-1 ${
+                          invoice?.invoice_status === 'verified' 
+                            ? 'badge-success' 
+                            : 'badge-warning'
+                        }`}>
+                          {invoice?.invoice_status === 'verified' ? <><CheckCircle className="w-3 h-3" /> Verified</> : <><Clock className="w-3 h-3" /> Pending</>}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))
