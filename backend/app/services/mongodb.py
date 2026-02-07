@@ -720,9 +720,9 @@ class MongoDB:
         if owner_id:
             billing_status = await self.get_owner_billing_status(owner_id)
             if billing_status != "active":
-                return 0.0  # No fee for trial or suspended accounts
+                return 0  # No fee for trial or suspended accounts
         
-        return round(transaction_amount * 0.05, 2)
+        return int(transaction_amount * 0.05)
     
     async def create_transaction_fee(
         self,
@@ -736,11 +736,11 @@ class MongoDB:
         billing_status = await self.get_owner_billing_status(owner_id)
         
         if billing_status == "active":
-            fee_amount = round(transaction_amount * 0.05, 2)
+            fee_amount = int(transaction_amount * 0.05)
             fee_percentage = 5.0
         else:
             # Trial or suspended - no fee
-            fee_amount = 0.0
+            fee_amount = 0
             fee_percentage = 0.0
         
         fee_data = {
