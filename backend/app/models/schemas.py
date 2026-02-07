@@ -97,10 +97,33 @@ class ResendVerificationRequest(BaseModel):
 
 # ============= STORE SCHEMAS =============
 
+class StoreCategory(str, Enum):
+    COFFEE_SHOP = "coffee_shop"
+    GENERAL_RETAIL = "general_retail"
+    SALON_BARBERSHOP = "salon_barbershop"
+    BOOKSTORE = "bookstore"
+    MEAT_GROCERY = "meat_grocery"
+    RESTAURANT = "restaurant"
+    OTHER = "other"
+
+
+# Category labels in Indonesian for frontend display
+STORE_CATEGORY_LABELS = {
+    "coffee_shop": "Kedai Kopi",
+    "general_retail": "Retail Umum",
+    "salon_barbershop": "Salon & Barbershop",
+    "bookstore": "Toko Buku",
+    "meat_grocery": "Daging & Sembako",
+    "restaurant": "Restoran",
+    "other": "Lainnya",
+}
+
+
 class StoreBase(BaseModel):
     name: str
     address: Optional[str] = ""
     phone_number: Optional[str] = ""
+    category: Optional[StoreCategory] = StoreCategory.OTHER
     image_url: Optional[str] = None  # Store/merchant image for WhatsApp carousel
     is_active: bool = True
 
@@ -113,6 +136,7 @@ class StoreUpdate(BaseModel):
     name: Optional[str] = None
     address: Optional[str] = None
     phone_number: Optional[str] = None
+    category: Optional[StoreCategory] = None
     image_url: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -792,6 +816,7 @@ class MerchantBillingInfo(BaseModel):
     email: str
     total_customers: int
     total_stores: int
+    store_category: Optional[str] = None  # Primary store category
     month_revenue: int  # Gross revenue for the month
     month_fee_due: int  # 5% fee due
     billing_status: str = "trial"  # trial, trial_expired, active, suspended

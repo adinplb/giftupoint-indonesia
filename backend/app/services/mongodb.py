@@ -1652,6 +1652,7 @@ class MongoDB:
                 'email': owner.get('email', ''),
                 'total_customers': customers_count,
                 'total_stores': stores_count,
+                'store_category': stores[0].get('category') if stores else None,  # Primary store category
                 'month_revenue': month_revenue,
                 'month_fee_due': actual_month_fee_due,
                 'billing_status': billing_status,
