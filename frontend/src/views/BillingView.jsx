@@ -419,27 +419,6 @@ export default function BillingView() {
           </div>
         </div>
       )}
-      
-      {billingStatus?.billing_status === 'active' && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-green-500 to-emerald-500 p-4 text-white shadow-lg">
-          <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
-          <div className="relative flex items-center gap-4">
-            <div className="flex-shrink-0 bg-white/20 rounded-xl p-3">
-              <CheckCircle className="w-6 h-6" />
-            </div>
-            <div className="flex-1">
-              <h3 className="font-bold text-lg">Billing Aktif</h3>
-              <p className="text-green-100 text-sm">
-                Akun Anda aktif dengan fee 5% per transaksi.
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-3xl font-black">5%</p>
-              <p className="text-xs text-green-100">Fee Transaksi</p>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Hero Header */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-700 p-4 sm:p-6 text-white shadow-xl">

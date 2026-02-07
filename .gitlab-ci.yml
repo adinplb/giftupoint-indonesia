@@ -157,6 +157,12 @@ deploy-development:
         docker stack deploy -c docker-stack.dev.yml giftupoint-dev
       fi
     - echo "✅ Development deployment completed!"
+  after_script:
+    - echo "🧹 Cleaning up Docker resources..."
+    - docker container prune -f || true
+    - docker image prune -a -f || true
+    - docker system df
+    - echo "✅ Cleanup completed!"
   environment:
     name: development
     url: https://dev.giftupoint.com
@@ -197,6 +203,12 @@ deploy-production:
         docker stack deploy -c docker-stack.yml giftupoint
       fi
     - echo "✅ Production deployment completed!"
+  after_script:
+    - echo "🧹 Cleaning up Docker resources..."
+    - docker container prune -f || true
+    - docker image prune -a -f || true
+    - docker system df
+    - echo "✅ Cleanup completed!"
   environment:
     name: production
     url: https://giftupoint.com
