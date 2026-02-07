@@ -381,7 +381,7 @@ export default function CashierDashboard() {
                   <Gift className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-sm">Trial Gratis Aktif</h3>
+                  <h3 className="font-bold text-sm">Free Trial</h3>
                   <p className="text-blue-100 text-xs">
                     {billingStatus?.trial_days_remaining !== null && billingStatus?.trial_days_remaining !== undefined ? (
                       <span>{billingStatus.trial_days_remaining} hari tersisa</span>
