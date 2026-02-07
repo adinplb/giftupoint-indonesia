@@ -458,6 +458,7 @@ export default function AdminDashboard() {
                 <th className="text-left">Merchant ID</th>
                 <th className="text-left">Merchant Name</th>
                 <th className="text-left">Registered</th>
+                <th className="text-left">Customers</th>
                 <th className="text-left">Billing Status</th>
                 <th className="text-left">Revenue (Month)</th>
                 <th className="text-left">Fee Due</th>
@@ -468,7 +469,7 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-100">
               {merchants.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-12 text-center">
+                  <td colSpan="9" className="px-6 py-12 text-center">
                     <div className="text-slate-400 text-sm font-medium">No merchants found</div>
                   </td>
                 </tr>
@@ -488,6 +489,9 @@ export default function AdminDashboard() {
                     </td>
                     <td className="whitespace-nowrap text-xs text-slate-500">
                       {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                    </td>
+                    <td className="whitespace-nowrap text-sm font-semibold text-slate-700">
+                      {(merchant.total_customers || 0).toLocaleString('id-ID')}
                     </td>
                     <td className="whitespace-nowrap">
                       {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
