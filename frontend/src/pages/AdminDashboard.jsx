@@ -9,13 +9,13 @@ import { Gift, Clock, Ban, CheckCircle, Loader2, Rocket, Lock, Unlock, Trash2, X
 
 // Store category labels
 const STORE_CATEGORY_LABELS = {
-  coffee_shop: 'Kedai Kopi',
-  general_retail: 'Retail Umum',
+  coffee_shop: 'Coffee Shops',
+  general_retail: 'General Retail',
   salon_barbershop: 'Salon & Barbershop',
-  bookstore: 'Toko Buku',
-  meat_grocery: 'Daging & Sembako',
-  restaurant: 'Restoran',
-  other: 'Lainnya',
+  bookstore: 'Bookstore',
+  meat_grocery: 'Meat & Grocery Shops',
+  restaurant: 'Restaurant',
+  other: 'Other',
 };
 
 export default function AdminDashboard() {

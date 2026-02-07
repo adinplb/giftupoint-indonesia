@@ -6,18 +6,18 @@ import { useToast } from '../components/Toast';
 
 // Store category options
 const STORE_CATEGORIES = [
-  { value: 'coffee_shop', label: 'Kedai Kopi' },
-  { value: 'general_retail', label: 'Retail Umum' },
+  { value: 'coffee_shop', label: 'Coffee Shops' },
+  { value: 'general_retail', label: 'General Retail' },
   { value: 'salon_barbershop', label: 'Salon & Barbershop' },
-  { value: 'bookstore', label: 'Toko Buku' },
-  { value: 'meat_grocery', label: 'Daging & Sembako' },
-  { value: 'restaurant', label: 'Restoran' },
-  { value: 'other', label: 'Lainnya' },
+  { value: 'bookstore', label: 'Bookstore' },
+  { value: 'meat_grocery', label: 'Meat & Grocery Shops' },
+  { value: 'restaurant', label: 'Restaurant' },
+  { value: 'other', label: 'Other' },
 ];
 
 const getCategoryLabel = (value) => {
   const category = STORE_CATEGORIES.find(c => c.value === value);
-  return category ? category.label : 'Lainnya';
+  return category ? category.label : 'Other';
 };
 
 export default function Stores() {

@@ -53,13 +53,13 @@ const GetStarted: React.FC = () => {
 
   // Store category options
   const STORE_CATEGORIES = [
-    { value: 'coffee_shop', label: 'Kedai Kopi' },
-    { value: 'restaurant', label: 'Restoran' },
-    { value: 'general_retail', label: 'Retail Umum' },
+    { value: 'coffee_shop', label: 'Coffee Shops' },
+    { value: 'restaurant', label: 'Restaurant' },
+    { value: 'general_retail', label: 'General Retail' },
     { value: 'salon_barbershop', label: 'Salon & Barbershop' },
-    { value: 'bookstore', label: 'Toko Buku' },
-    { value: 'meat_grocery', label: 'Daging & Sembako' },
-    { value: 'other', label: 'Lainnya' },
+    { value: 'bookstore', label: 'Bookstore' },
+    { value: 'meat_grocery', label: 'Meat & Grocery Shops' },
+    { value: 'other', label: 'Other' },
   ];
 
   const [formData, setFormData] = useState({
