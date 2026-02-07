@@ -508,8 +508,8 @@ export default function AdminDashboard() {
                     </td>
                     <td className="whitespace-nowrap">
                       <div className="flex gap-2 flex-wrap items-center">
-                        {/* Activate Billing Button - Only show for trial/trial_expired */}
-                        {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && (
+                        {/* Activate Billing Button - Only show for trial/trial_expired AND not suspended */}
+                        {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && !merchant.is_suspended && (
                           <button
                             onClick={() => openActivateModal(merchant)}
                             disabled={activatingMerchant === merchant.merchant_id}
