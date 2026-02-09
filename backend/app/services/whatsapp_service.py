@@ -1210,7 +1210,9 @@ _GiftuPoint_"""
         customer_name: str,
         category_label: str,
         stores_data: List[Dict],
-        is_member: bool = False
+        is_member: bool = False,
+        emoji: str = "🎁",
+        total_points: int = 0
     ) -> bool:
         """
         Send an interactive list-picker showing merchants in a category.
@@ -1224,6 +1226,8 @@ _GiftuPoint_"""
             category_label: Category display label (e.g., "Restaurant", "Coffee Shop")
             stores_data: List of dicts with store_id, store_name, points (0 if not member)
             is_member: True if showing stores where customer is a member
+            emoji: Category emoji
+            total_points: Total points in this category (for members)
             
         Returns:
             bool: True if sent successfully
@@ -1243,22 +1247,35 @@ _GiftuPoint_"""
             for s in stores_data[:10]:
                 store_name = s.get("store_name") or s.get("name", "Unknown Store")
                 store_id = s.get("store_id") or s.get("id", "")
+                points = s.get("points", 0)
                 
-                # Item display text (max 24 chars) - merchant name only
-                item_text = store_name[:24] if len(store_name) > 24 else store_name
+                # Item display text (max 24 chars) - merchant name with points if member
+                if is_member and points > 0:
+                    # Show points in item text
+                    display_name = store_name[:16] if len(store_name) > 16 else store_name
+                    item_text = f"{display_name} ({points:,})"
+                    item_text = item_text[:24]
+                else:
+                    item_text = store_name[:24] if len(store_name) > 24 else store_name
                 
                 items.append({
                     "item": item_text,
                     "id": f"POINTS:{store_id}"  # ID for callback handling
                 })
             
+            # Add "Kategori Lainnya" option at the end
+            items.append({
+                "item": "📋 Kategori Lainnya",
+                "id": "KATEGORI_LAINNYA"
+            })
+            
             # Create dynamic content template via Content API
             unique_name = f"category_list_{uuid.uuid4().hex[:8]}"
             
             if is_member:
-                body_text = f"*MERCHANT {category_label.upper()}*\n\nHalo {customer_name},\n\nKamu terdaftar di {len(stores_data)} merchant.\n\nPilih untuk lihat poin:"
+                body_text = f"{emoji} *{category_label.upper()}*\n\nHalo {customer_name}!\n\nKamu terdaftar di *{len(stores_data)}* merchant.\nTotal: *{total_points:,}* poin\n\nPilih toko untuk detail:"
             else:
-                body_text = f"*MERCHANT {category_label.upper()}*\n\nHalo {customer_name},\n\nKamu belum terdaftar di merchant ini.\n\n{len(stores_data)} merchant tersedia.\nPilih untuk info lebih lanjut:"
+                body_text = f"{emoji} *{category_label.upper()}*\n\nHalo {customer_name}!\n\nAda *{len(stores_data)}* merchant tersedia.\nKamu belum jadi member di kategori ini.\n\nPilih untuk info:"
             
             content_payload = {
                 "friendly_name": unique_name,
@@ -1266,7 +1283,7 @@ _GiftuPoint_"""
                 "types": {
                     "twilio/list-picker": {
                         "body": body_text,
-                        "button": "Pilih Merchant",
+                        "button": "Pilih Toko",
                         "items": items
                     },
                     "twilio/text": {
@@ -1326,6 +1343,139 @@ _GiftuPoint_"""
             return False
         except Exception as e:
             logger.error(f"Unexpected error sending category stores list-picker: {str(e)}")
+            return False
+
+    async def send_all_categories_list_picker(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        category_counts: Dict[str, int],
+        total_points: int
+    ) -> bool:
+        """
+        Send an interactive list-picker showing all category options.
+        
+        When user selects a category, the callback ID (LIHAT_MERCHANT_*) triggers
+        showing merchants in that category.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            category_counts: Dict mapping category to count of stores customer is member of
+            total_points: Total points across all merchants
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            import requests
+            import uuid
+            
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Category info for display
+            categories = [
+                {"key": "coffee_shop", "label": "Coffee Shops", "emoji": "☕", "button_id": "LIHAT_MERCHANT_COFFEE"},
+                {"key": "general_retail", "label": "General Retail", "emoji": "🛒", "button_id": "LIHAT_MERCHANT_RETAIL"},
+                {"key": "salon_barbershop", "label": "Salon & Barbershop", "emoji": "💇", "button_id": "LIHAT_MERCHANT_BARBERSHOP"},
+                {"key": "bookstore", "label": "Bookstore", "emoji": "📚", "button_id": "LIHAT_MERCHANT_BOOKSTORE"},
+                {"key": "meat_grocery", "label": "Meat & Grocery", "emoji": "🥩", "button_id": "LIHAT_MERCHANT_GROCERY"},
+                {"key": "restaurant", "label": "Restaurant", "emoji": "🍽️", "button_id": "LIHAT_MERCHANT_RESTAURANT"},
+            ]
+            
+            # Build list items
+            items = []
+            for cat in categories:
+                count = category_counts.get(cat["key"], 0)
+                if count > 0:
+                    item_text = f"{cat['emoji']} {cat['label']} ({count})"
+                else:
+                    item_text = f"{cat['emoji']} {cat['label']}"
+                
+                # Truncate to 24 chars
+                item_text = item_text[:24] if len(item_text) > 24 else item_text
+                
+                items.append({
+                    "item": item_text,
+                    "id": cat["button_id"]
+                })
+            
+            # Create dynamic content template via Content API
+            unique_name = f"all_categories_{uuid.uuid4().hex[:8]}"
+            
+            member_count = sum(category_counts.values())
+            body_text = f"*PILIH KATEGORI MERCHANT*\n\nHalo {customer_name}! 👋\n\nTotal Poin: *{total_points:,}*\nMember di: *{member_count}* merchant\n\nPilih kategori:"
+            
+            content_payload = {
+                "friendly_name": unique_name,
+                "language": "id",
+                "types": {
+                    "twilio/list-picker": {
+                        "body": body_text,
+                        "button": "Pilih Kategori",
+                        "items": items
+                    },
+                    "twilio/text": {
+                        "body": body_text
+                    }
+                }
+            }
+            
+            # Create the content template
+            content_url = "https://content.twilio.com/v1/Content"
+            auth = (self.account_sid, self.auth_token)
+            
+            create_response = requests.post(
+                content_url,
+                json=content_payload,
+                auth=auth
+            )
+            
+            if create_response.status_code not in [200, 201]:
+                logger.error(f"Failed to create all categories template: {create_response.status_code} - {create_response.text}")
+                return False
+            
+            content_data = create_response.json()
+            content_sid = content_data.get("sid")
+            
+            if not content_sid:
+                logger.error("No content SID returned from Content API")
+                return False
+            
+            logger.info(f"Created dynamic all categories list-picker template: {content_sid}")
+            
+            # Send the message using the content template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=content_sid
+            )
+            
+            logger.info(f"All categories list-picker sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "all_categories_list_picker")
+            
+            # Clean up: Delete the temporary template after sending
+            try:
+                delete_url = f"{content_url}/{content_sid}"
+                requests.delete(delete_url, auth=auth)
+                logger.info(f"Cleaned up temporary template: {content_sid}")
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
+            
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send all categories list-picker: {e.msg}")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending all categories list-picker: {str(e)}")
             return False
 
     async def _send_reward_list_fallback(

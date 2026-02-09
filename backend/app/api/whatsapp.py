@@ -454,11 +454,61 @@ async def handle_twilio_webhook(request: Request):
                     logger.info(f"Processing LIHAT_MERCHANT for category: {category}")
                     await handle_lihat_merchant_by_category(clean_phone, category)
                     return {"status": "processed", "action": f"lihat_merchant_{category}"}
+            
+            # Handle "Kategori Lainnya" button - resend the welcome carousel
+            elif button_payload.upper() == "KATEGORI_LAINNYA":
+                logger.info("Processing KATEGORI_LAINNYA button - resending category selection")
+                await handle_show_all_categories(clean_phone)
+                return {"status": "processed", "action": "kategori_lainnya"}
+            
+            # Handle category buttons from all-categories list picker
+            # Button IDs: LIHAT_MERCHANT_COFFEE, LIHAT_MERCHANT_RETAIL, etc.
+            elif button_payload.upper() in ["LIHAT_MERCHANT_COFFEE", "LIHAT_MERCHANT_RETAIL", 
+                                             "LIHAT_MERCHANT_BARBERSHOP", "LIHAT_MERCHANT_BOOKSTORE",
+                                             "LIHAT_MERCHANT_GROCERY", "LIHAT_MERCHANT_RESTAURANT"]:
+                category_key = button_payload.upper().replace("LIHAT_MERCHANT_", "")
+                category_map = {
+                    "COFFEE": "coffee_shop",
+                    "RETAIL": "general_retail",
+                    "BARBERSHOP": "salon_barbershop",
+                    "BOOKSTORE": "bookstore",
+                    "GROCERY": "meat_grocery",
+                    "RESTAURANT": "restaurant"
+                }
+                category = category_map.get(category_key)
+                if category:
+                    logger.info(f"Processing category button from list: {category}")
+                    await handle_lihat_merchant_by_category(clean_phone, category)
+                    return {"status": "processed", "action": f"lihat_merchant_{category}"}
 
         # Handle list picker selections
         if list_id:
             logger.info(f"List picker selection received: {list_id}")
-            if list_id.startswith("REWARD:"):
+            
+            # Handle KATEGORI_LAINNYA from list picker
+            if list_id.upper() == "KATEGORI_LAINNYA":
+                logger.info("Processing KATEGORI_LAINNYA from list picker")
+                await handle_show_all_categories(clean_phone)
+                return {"status": "processed", "action": "kategori_lainnya_list"}
+            
+            # Handle category selection from all-categories list picker
+            elif list_id.upper().startswith("LIHAT_MERCHANT_"):
+                category_key = list_id.upper().replace("LIHAT_MERCHANT_", "")
+                category_map = {
+                    "COFFEE": "coffee_shop",
+                    "RETAIL": "general_retail",
+                    "BARBERSHOP": "salon_barbershop",
+                    "BOOKSTORE": "bookstore",
+                    "GROCERY": "meat_grocery",
+                    "RESTAURANT": "restaurant"
+                }
+                category = category_map.get(category_key)
+                if category:
+                    logger.info(f"Processing category selection from list picker: {category}")
+                    await handle_lihat_merchant_by_category(clean_phone, category)
+                    return {"status": "processed", "action": f"lihat_merchant_{category}_list"}
+            
+            elif list_id.startswith("REWARD:"):
                 # Format: REWARD:reward_id:store_id (store_id may be optional for legacy callbacks)
                 parts = list_id.replace("REWARD:", "").split(":")
                 reward_id = parts[0]
@@ -513,7 +563,7 @@ async def handle_twilio_webhook(request: Request):
             if message_body_stripped.isdigit():
                 await whatsapp_service.send_text_message(
                     to=clean_phone,
-                    message="Untuk menukarkan reward, silakan datang ke toko dan minta kasir untuk membantu penukaran Anda. 🏪"
+                    message="Untuk menukarkan reward, silakan datang ke toko dan minta kasir untuk membantu penukaran Anda."
                 )
                 return {"status": "processed", "action": "redeem_info_sent"}
 
@@ -544,7 +594,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 *Cara Daftar:*\nKunjungi toko partner GiftuPoint dan minta kasir untuk mendaftarkan Anda!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nNomor WhatsApp ini belum terdaftar sebagai member.\n\n*Cara Daftar:*\nKunjungi toko partner GiftuPoint dan minta kasir mendaftarkan Anda.\n\n_GiftuPoint_"
             )
             return
         
@@ -554,7 +604,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         if not memberships:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="📭 *Belum Ada Membership*\n\nAnda belum terdaftar di toko manapun.\n\n💡 *Cara Mendaftar:*\nKunjungi toko partner GiftuPoint dan minta kasir untuk mendaftarkan Anda!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Belum Ada Membership*\n\nAnda belum terdaftar di toko manapun.\n\n*Cara Mendaftar:*\nKunjungi toko partner GiftuPoint dan minta kasir mendaftarkan Anda.\n\n_GiftuPoint_"
             )
             return
         
@@ -607,7 +657,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         logger.error(f"Error handling cek_poin: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan. Silakan coba lagi.\n\n_GiftuPoint_"
         )
 
 
@@ -621,29 +671,26 @@ async def _send_cek_poin_text_fallback(
     Send plain text fallback for cek poin when list-picker fails.
     """
     lines = []
-    lines.append("💳 *CEK POIN MEMBER*")
-    lines.append(f"\nHalo *{customer_name}* 👋")
-    lines.append("\nBerikut ringkasan poin Anda:\n")
+    lines.append("*CEK POIN MEMBER*")
+    lines.append(f"\nHalo {customer_name},")
+    lines.append("\nRingkasan poin Anda:\n")
     
     for m in memberships_data:
         store_name = m.get("store_name", "Unknown Store")
         points = m.get("points", 0)
-        tier_emoji = m.get("tier_emoji", "🥉")
         tier_name = m.get("tier", "Bronze")
         
-        lines.append(f"🏪 *{store_name}*")
-        lines.append(f"     💰 *{points:,}* poin")
-        lines.append(f"     {tier_emoji} Level: {tier_name}")
+        lines.append(f"• *{store_name}*")
+        lines.append(f"  {points:,} poin - {tier_name}")
         lines.append("")
     
     lines.append("━━━━━━━━━━━━━━━━━━")
-    lines.append(f"🎯 *TOTAL: {total_all_points:,} POIN*")
+    lines.append(f"*TOTAL: {total_all_points:,} POIN*")
     lines.append("━━━━━━━━━━━━━━━━━━")
     lines.append("")
-    lines.append("💡 _Tukarkan poin Anda dengan_")
-    lines.append("_reward menarik di toko!_")
+    lines.append("Tukarkan poin dengan reward di toko.")
     lines.append("")
-    lines.append("_Powered by GiftuPoint_ ✨")
+    lines.append("_GiftuPoint_")
     
     message = "\n".join(lines)
     
@@ -669,7 +716,7 @@ async def handle_show_store_points(phone_number: str, store_id: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nNomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar.\n\n_GiftuPoint_"
             )
             return
         
@@ -681,23 +728,31 @@ async def handle_show_store_points(phone_number: str, store_id: str):
             logger.warning(f"Store not found: {store_id}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
+                message="*Toko Tidak Ditemukan*\n\nInformasi toko tidak tersedia.\n\n_GiftuPoint_"
             )
             return
         
         store_name = store.get("name", "Unknown Store")
+        store_category = store.get("category", "other")
+        store_address = store.get("address", "")
+        
+        # Get category info
+        cat_info = CATEGORY_INFO.get(store_category, CATEGORY_INFO.get("other", {}))
+        emoji = cat_info.get("emoji", "🎁")
         
         # Get customer's points at this store from memberships
         customer_points = 0
         tier = "BRONZE"
+        is_member = False
         memberships = customer.get("memberships", [])
         for m in memberships:
-            if m.get("store_id") == store_id:
+            if str(m.get("store_id")) == str(store_id):
                 customer_points = m.get("total_points", 0)
                 tier = db.calculate_tier(customer_points)
+                is_member = True
                 break
         
-        # Tier emoji
+        # Tier name
         tier_info = {
             'BRONZE': ('🥉', 'Bronze'),
             'SILVER': ('🥈', 'Silver'),
@@ -707,35 +762,52 @@ async def handle_show_store_points(phone_number: str, store_id: str):
         
         tier_emoji, tier_name = tier_info
         
-        # Send points summary
-        message = f"""💳 *CEK POIN MEMBER*
+        if is_member:
+            # Customer is a member - show their points
+            message = f"""{emoji} *{store_name.upper()}*
 
-Halo *{customer_name}* 👋
-
-🏪 *{store_name}*
+Halo {customer_name}!
 
 ━━━━━━━━━━━━━━━━━━
-💰 *POIN: {customer_points:,}*
-{tier_emoji} Level: {tier_name}
+{tier_emoji} *Level: {tier_name}*
+*Poin: {customer_points:,}*
 ━━━━━━━━━━━━━━━━━━
 
-💡 _Tukarkan poin Anda dengan_
-_reward menarik di toko!_
+Tukarkan poin dengan reward menarik!
 
-_Powered by GiftuPoint_ ✨"""
+_Ketik "Lihat Reward" untuk tukar poin_
+
+_GiftuPoint_"""
+        else:
+            # Customer is NOT a member - show store info and how to join
+            address_line = f"📍 {store_address}\n" if store_address and store_address != "-" else ""
+            message = f"""{emoji} *{store_name.upper()}*
+
+Halo {customer_name}!
+
+Kamu belum jadi member di toko ini.
+{address_line}
+*Cara Bergabung:*
+1️⃣ Kunjungi {store_name}
+2️⃣ Minta kasir mendaftarkan nomor WhatsApp kamu
+3️⃣ Mulai kumpulkan poin dari transaksi pertama!
+
+Setiap transaksi menghasilkan poin yang bisa ditukar reward menarik.
+
+_GiftuPoint_"""
         
         await whatsapp_service.send_text_message(
             to=phone_number,
             message=message
         )
         
-        logger.info(f"Sent store points to {phone_number} for store {store_id}: {customer_points} points")
+        logger.info(f"Sent store points to {phone_number} for store {store_id}: {customer_points} points, is_member={is_member}")
         
     except Exception as e:
         logger.error(f"Error handling show_store_points: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nSistem sedang mengalami gangguan. Silakan coba lagi.\n\n_GiftuPoint_"
         )
 
 
@@ -757,7 +829,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
             )
             return
         
@@ -767,7 +839,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         if not memberships:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="📭 Anda belum terdaftar di merchant manapun.\n\n✨ Kunjungi toko partner kami untuk mulai mengumpulkan poin!"
+                message="Anda belum terdaftar di merchant manapun.\n\nKunjungi toko partner kami untuk mulai mengumpulkan poin!"
             )
             return
         
@@ -806,7 +878,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         if not memberships_data:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="📭 Tidak ada toko aktif ditemukan.\n\n✨ Silakan hubungi merchant untuk informasi lebih lanjut."
+                message="Tidak ada toko aktif ditemukan.\n\nSilakan hubungi merchant untuk informasi lebih lanjut."
             )
             return
         
@@ -829,7 +901,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         logger.error(f"Error handling lihat_reward: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
@@ -839,30 +911,30 @@ async def _send_lihat_reward_text_fallback(phone_number: str, customer_name: str
     """
     stores_with_rewards = sum(1 for m in memberships_data if m.get("has_rewards", False))
     
-    lines = [f"🎁 *LIHAT REWARD*\n"]
-    lines.append(f"Halo *{customer_name}* 👋\n")
+    lines = [f"*LIHAT REWARD*\n"]
+    lines.append(f"Halo {customer_name},\n")
     
     if stores_with_rewards > 0:
-        lines.append(f"✅ {stores_with_rewards} toko punya reward untukmu!\n")
+        lines.append(f"{stores_with_rewards} toko punya reward untukmu.\n")
     else:
-        lines.append("📭 Belum ada reward tersedia saat ini.\n")
+        lines.append("Belum ada reward tersedia saat ini.\n")
     
     for m in memberships_data:
         store_name = m.get("store_name", "Unknown Store")
         points = m.get("points", 0)
-        tier_emoji = m.get("tier_emoji", "🥉")
+        tier = m.get("tier", "Bronze")
         has_rewards = m.get("has_rewards", False)
         reward_count = m.get("reward_count", 0)
         
         if has_rewards:
-            lines.append(f"📍 *{store_name}*")
-            lines.append(f"   {tier_emoji} {points:,} poin • {reward_count} reward tersedia\n")
+            lines.append(f"• *{store_name}*")
+            lines.append(f"  {tier} - {points:,} poin - {reward_count} reward\n")
         else:
-            lines.append(f"📍 *{store_name}*")
-            lines.append(f"   {tier_emoji} {points:,} poin • Belum ada reward\n")
+            lines.append(f"• *{store_name}*")
+            lines.append(f"  {tier} - {points:,} poin - Belum ada reward\n")
     
-    lines.append("\n_Untuk lihat detail reward, kunjungi toko langsung._")
-    lines.append("\n_Powered by GiftuPoint_ ✨")
+    lines.append("\nUntuk detail reward, kunjungi toko langsung.")
+    lines.append("\n_GiftuPoint_")
     
     message = "\n".join(lines)
     
@@ -888,7 +960,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
             )
             return
         
@@ -898,7 +970,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             logger.warning(f"Store not found: {store_id}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
+                message="*Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_GiftuPoint_"
             )
             return
         
@@ -918,7 +990,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
         if not rewards:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message=f"💰 Poin kamu di *{store_name}*: *{customer_points:,}* poin\n\n📭 Belum ada reward tersedia saat ini.\n\n✨ Nantikan promo menarik!"
+                message=f"Poin kamu di *{store_name}*: *{customer_points:,}* poin\n\nBelum ada reward tersedia saat ini.\n\nNantikan promo menarik!"
             )
             return
         
@@ -937,7 +1009,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
         logger.error(f"Error handling CHECK_REWARDS: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
@@ -955,7 +1027,7 @@ async def handle_view_history(phone_number: str, store_id: str):
             logger.warning(f"Customer not found for phone: {phone_number}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
             )
             return
         
@@ -967,7 +1039,7 @@ async def handle_view_history(phone_number: str, store_id: str):
             logger.warning(f"Store not found: {store_id}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_Powered by GiftuPoint_ ✨"
+                message="*Toko Tidak Ditemukan*\n\nMaaf, informasi toko tidak tersedia.\n\n_GiftuPoint_"
             )
             return
         
@@ -989,7 +1061,7 @@ async def handle_view_history(phone_number: str, store_id: str):
         logger.error(f"Error handling VIEW_HISTORY: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
@@ -1013,7 +1085,7 @@ async def handle_reward_selection(phone_number: str, reward_id: str, passed_stor
         if not reward:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\nKetik *Lihat Reward* untuk opsi lain.\n\n_GiftuPoint_"
             )
             return
         
@@ -1021,7 +1093,7 @@ async def handle_reward_selection(phone_number: str, reward_id: str, passed_stor
         if not reward.get("is_active", True):
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\nKetik *Lihat Reward* untuk opsi lain.\n\n_GiftuPoint_"
             )
             return
         
@@ -1044,7 +1116,7 @@ async def handle_reward_selection(phone_number: str, reward_id: str, passed_stor
                 if now > end_of_day:
                     await whatsapp_service.send_text_message(
                         to=phone_number,
-                        message="😔 *Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                        message="*Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\nCoba lihat reward lainnya!\n\n_GiftuPoint_"
                     )
                     return
         
@@ -1075,28 +1147,28 @@ async def handle_reward_selection(phone_number: str, reward_id: str, passed_stor
         
         # Check if reward is redeemable
         if customer_points >= points_required:
-            status_line = f"✅ *Bisa ditukar!* (Poin kamu: {customer_points:,})"
+            status_line = f"*Bisa ditukar* (Poin kamu: {customer_points:,})"
         else:
             needed = points_required - customer_points
-            status_line = f"⬜ Kurang *{needed:,}* poin (Poin kamu: {customer_points:,})"
+            status_line = f"Kurang {needed:,} poin (Poin kamu: {customer_points:,})"
         
         # Build description section
         desc_section = f"\n{description}\n" if description else ""
         
-        message = f"""🎁 *{reward_name}*
+        message = f"""*{reward_name}*
 
-💰 Poin Dibutuhkan: *{points_required:,}* poin
-🏠 {store_name}
-{status_line}
+Poin Dibutuhkan: *{points_required:,}*
+Merchant: {store_name}
+Status: {status_line}
 {desc_section}
 ━━━━━━━━━━━━━━━━━━
 
-📌 *Cara Menukar Reward:*
+*Cara Menukar Reward:*
 1. Datang ke {store_name}
 2. Tunjukkan pesan ini ke kasir
 3. Kasir akan memproses penukaran
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
         await whatsapp_service.send_text_message(
             to=phone_number,
@@ -1109,7 +1181,7 @@ _Powered by GiftuPoint_ ✨"""
         logger.error(f"Error handling REWARD selection: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan. Silakan coba lagi.\n\n_GiftuPoint_"
         )
 
 async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str):
@@ -1123,7 +1195,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not customer:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\n💡 Kunjungi toko untuk mendaftar!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar.\n\n_GiftuPoint_"
             )
             return
         
@@ -1135,7 +1207,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not reward:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Reward Tidak Ditemukan*\n\nMaaf, reward ini sudah tidak tersedia.\n\nCoba lihat reward lainnya!\n\n_GiftuPoint_"
             )
             return
         
@@ -1146,7 +1218,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not reward.get("is_active", False):
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message="😔 *Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                message="*Reward Tidak Aktif*\n\nMaaf, reward ini sudah tidak tersedia.\n\nCoba lihat reward lainnya!\n\n_GiftuPoint_"
             )
             return
         
@@ -1169,7 +1241,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
                 if now > end_of_day:
                     await whatsapp_service.send_text_message(
                         to=phone_number,
-                        message="😔 *Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\n🎁 Coba lihat reward lainnya!\n\n_Powered by GiftuPoint_ ✨"
+                        message="*Reward Sudah Kadaluarsa*\n\nMaaf, reward ini sudah melewati masa berlaku.\n\nCoba lihat reward lainnya!\n\n_GiftuPoint_"
                     )
                     return
         
@@ -1183,7 +1255,7 @@ async def handle_redeem_reward(phone_number: str, reward_id: str, store_id: str)
         if not redemption:
             await whatsapp_service.send_text_message(
                 to=phone_number,
-                message=f"😔 *Poin Tidak Mencukupi*\n\nMaaf, poin Anda tidak cukup untuk menukar {reward_name}.\n\n🎯 Dibutuhkan: *{points_required:,}* poin\n\n💡 Terus belanja untuk kumpulkan lebih banyak poin!\n\n_Powered by GiftuPoint_ ✨"
+                message=f"*Poin Tidak Mencukupi*\n\nMaaf, poin Anda tidak cukup untuk menukar {reward_name}.\n\nDibutuhkan: *{points_required:,}* poin\n\nTerus belanja untuk kumpulkan lebih banyak poin!\n\n_GiftuPoint_"
             )
             return
         
@@ -1202,8 +1274,8 @@ Halo {customer_name},
 
 Penukaran reward berhasil dibuat!
 
-🎁 Reward: {reward_name}
-💰 Poin Terpakai: *-{points_required:,}*
+Reward: {reward_name}
+Poin Terpakai: *-{points_required:,}*
 📍 Toko: {store_name}
 
 ━━━━━━━━━━━━━━━━
@@ -1219,7 +1291,7 @@ Penukaran reward berhasil dibuat!
 ⏰ Kode berlaku 24 jam
 💳 Sisa Poin: *{remaining_points:,}*
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
         await whatsapp_service.send_text_message(
             to=phone_number,
@@ -1232,7 +1304,7 @@ _Powered by GiftuPoint_ ✨"""
         logger.error(f"Error handling REDEEM: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, penukaran gagal diproses.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, penukaran gagal diproses.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
@@ -1243,7 +1315,7 @@ async def handle_how_to_earn(phone_number: str):
     Explains how customers can earn points at partner stores.
     """
     try:
-        message = """🎯 *CARA KUMPULKAN POIN*
+        message = """*CARA KUMPULKAN POIN*
 
 Ikuti langkah mudah ini untuk mulai mengumpulkan poin:
 
@@ -1256,15 +1328,15 @@ Ikuti langkah mudah ini untuk mulai mengumpulkan poin:
 3️⃣ *Dapatkan Poin Otomatis*
    Poin akan langsung masuk ke akun kamu!
 
-💡 *Tips:*
+*Tips:*
 • Semakin besar transaksi, semakin banyak poin
 • Poin bisa ditukar dengan reward menarik
 • Cek saldo poin kapan saja via WhatsApp
 
 📍 Ketik *"Cek Poin"* untuk lihat saldo
-🎁 Ketik *"Lihat Reward"* untuk tukar poin
+Ketik *"Lihat Reward"* untuk tukar poin
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
         await whatsapp_service.send_text_message(
             to=phone_number,
@@ -1277,11 +1349,11 @@ _Powered by GiftuPoint_ ✨"""
         logger.error(f"Error handling HOW_TO_EARN: {str(e)}")
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
-# Category labels in English
+# Category labels and descriptions
 CATEGORY_LABELS = {
     "coffee_shop": "Coffee Shops",
     "general_retail": "General Retail",
@@ -1290,6 +1362,45 @@ CATEGORY_LABELS = {
     "meat_grocery": "Meat & Grocery Shops",
     "restaurant": "Restaurant",
     "other": "Other"
+}
+
+# Category-specific emoji and descriptions
+CATEGORY_INFO = {
+    "coffee_shop": {
+        "emoji": "☕",
+        "tagline": "Kumpulkan poin dari setiap cangkir kopi favoritmu!",
+        "tips": "Poin bisa ditukar untuk minuman gratis atau diskon spesial."
+    },
+    "general_retail": {
+        "emoji": "🛍️",
+        "tagline": "Belanja hemat, poin bertambah!",
+        "tips": "Tukar poin untuk voucher belanja atau produk gratis."
+    },
+    "salon_barbershop": {
+        "emoji": "💇",
+        "tagline": "Tampil keren, dapat poin!",
+        "tips": "Poin bisa ditukar untuk treatment gratis atau diskon."
+    },
+    "bookstore": {
+        "emoji": "📚",
+        "tagline": "Baca buku, kumpulkan poin!",
+        "tips": "Tukar poin untuk buku gratis atau diskon pembelian."
+    },
+    "meat_grocery": {
+        "emoji": "🥩",
+        "tagline": "Belanja kebutuhan, poin melimpah!",
+        "tips": "Poin bisa ditukar untuk produk gratis atau potongan harga."
+    },
+    "restaurant": {
+        "emoji": "🍽️",
+        "tagline": "Makan enak, poin menambah!",
+        "tips": "Tukar poin untuk makanan gratis atau diskon spesial."
+    },
+    "other": {
+        "emoji": "🎁",
+        "tagline": "Berbagai merchant dengan reward menarik!",
+        "tips": "Cek reward yang tersedia di masing-masing merchant."
+    }
 }
 
 
@@ -1346,7 +1457,7 @@ async def handle_lihat_merchant_by_category(phone_number: str, category: str):
         
         if member_stores:
             # Customer has memberships in this category - show their stores with points
-            await _send_member_category_stores(phone_number, customer_name, category_label, member_stores)
+            await _send_member_category_stores(phone_number, customer_name, category_label, member_stores, category)
         else:
             # Customer has no membership in this category
             # Option 1: Show all available merchants in this category with discovery mode
@@ -1359,7 +1470,7 @@ async def handle_lihat_merchant_by_category(phone_number: str, category: str):
         logger.error(traceback.format_exc())
         await whatsapp_service.send_text_message(
             to=phone_number,
-            message="😔 *Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\n🔄 Silakan coba lagi dalam beberapa saat.\n\n_Powered by GiftuPoint_ ✨"
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
         )
 
 
@@ -1367,41 +1478,58 @@ async def _send_member_category_stores(
     phone_number: str, 
     customer_name: str, 
     category_label: str, 
-    stores: list
+    stores: list,
+    category: str = None
 ):
     """
     Send message showing stores the customer is a member of in this category.
     Uses list picker - when user selects a store, shows their points at that store.
     """
+    # Get category info for emoji and tagline
+    cat_info = CATEGORY_INFO.get(category, CATEGORY_INFO.get("other", {}))
+    emoji = cat_info.get("emoji", "🎁")
+    tagline = cat_info.get("tagline", "Kumpulkan poin dari setiap transaksi!")
+    tips = cat_info.get("tips", "Tukar poin untuk reward menarik.")
+    
+    # Calculate total points in this category
+    total_cat_points = sum(s.get("points", 0) for s in stores)
+    
     # Try to send as list-picker first
     list_picker_success = await whatsapp_service.send_category_stores_list_picker(
         customer_phone=phone_number,
         customer_name=customer_name,
         category_label=category_label,
         stores_data=stores,
-        is_member=True
+        is_member=True,
+        emoji=emoji,
+        total_points=total_cat_points
     )
     
     if list_picker_success:
         logger.info(f"Sent category stores list-picker to {phone_number}")
         return
     
-    # Fallback to text message
-    lines = [f"*MERCHANT {category_label.upper()}*\n"]
-    lines.append(f"Halo {customer_name},\n")
-    lines.append(f"Kamu terdaftar di {len(stores)} merchant:\n")
+    # Fallback to text message with better formatting
+    lines = [f"{emoji} *{category_label.upper()}*\n"]
+    lines.append(f"Halo {customer_name}!\n")
+    lines.append(f"_{tagline}_\n")
+    lines.append(f"Kamu terdaftar di *{len(stores)}* merchant:\n")
     
     for store in stores:
         store_name = store.get("store_name", "Unknown Store")
         points = store.get("points", 0)
         tier = store.get("tier", "Bronze")
+        tier_emoji = store.get("tier_emoji", "🥉")
         
         lines.append(f"• *{store_name}*")
-        lines.append(f"  {tier} - {points:,} poin\n")
+        lines.append(f"  {tier_emoji} {tier} • {points:,} poin\n")
     
-    lines.append("\nKetik *Cek Poin* untuk semua merchant")
-    lines.append("Ketik *Lihat Reward* untuk tukar poin")
-    lines.append("\n_GiftuPoint_")
+    lines.append(f"━━━━━━━━━━━━━━━━━━")
+    lines.append(f"*Total: {total_cat_points:,} poin*")
+    lines.append(f"━━━━━━━━━━━━━━━━━━\n")
+    lines.append(f"💡 _{tips}_")
+    lines.append(f"\n_Tap merchant untuk lihat detail_")
+    lines.append(f"\n_GiftuPoint_")
     
     message = "\n".join(lines)
     await whatsapp_service.send_text_message(to=phone_number, message=message)
@@ -1411,18 +1539,24 @@ async def _send_category_discovery_message(phone_number: str, category: str, cat
     """
     Send message when customer is not registered at all.
     """
-    message = f"""*BELUM TERDAFTAR*
+    cat_info = CATEGORY_INFO.get(category, CATEGORY_INFO.get("other", {}))
+    emoji = cat_info.get("emoji", "🎁")
+    tagline = cat_info.get("tagline", "Kumpulkan poin dari setiap transaksi!")
+    
+    message = f"""{emoji} *{category_label.upper()}*
 
-Halo, kamu belum terdaftar sebagai member GiftuPoint.
+*BELUM TERDAFTAR*
 
-Kategori: {category_label}
+Halo! Kamu belum terdaftar sebagai member GiftuPoint.
+
+_{tagline}_
 
 *Cara Bergabung:*
-1. Kunjungi merchant partner GiftuPoint
-2. Minta kasir mendaftarkan nomor WhatsApp kamu
-3. Mulai kumpulkan poin dari transaksi pertama
+1️⃣ Kunjungi merchant partner GiftuPoint
+2️⃣ Minta kasir mendaftarkan nomor WhatsApp kamu
+3️⃣ Mulai kumpulkan poin dari transaksi pertama!
 
-Setiap transaksi menghasilkan poin yang bisa ditukar reward.
+Setiap transaksi menghasilkan poin yang bisa ditukar reward menarik.
 
 _GiftuPoint_"""
 
@@ -1440,21 +1574,29 @@ async def _send_category_discovery_with_stores(
     Customer is registered but not a member of any store in this category.
     Uses list picker - when user selects a store, shows info about that store.
     """
+    cat_info = CATEGORY_INFO.get(category, CATEGORY_INFO.get("other", {}))
+    emoji = cat_info.get("emoji", "🎁")
+    tagline = cat_info.get("tagline", "Kumpulkan poin dari setiap transaksi!")
+    tips = cat_info.get("tips", "Tukar poin untuk reward menarik.")
+    
     # Get all active stores in this category
     all_stores = await db.query("stores", {"category": category, "is_active": True})
     
     if not all_stores:
         # No stores in this category
-        message = f"""*BELUM ADA MERCHANT*
+        message = f"""{emoji} *{category_label.upper()}*
 
-Halo {customer_name},
+Halo {customer_name}!
 
-Saat ini belum ada merchant kategori {category_label} yang terdaftar.
+Saat ini belum ada merchant {category_label} yang terdaftar di GiftuPoint.
 
-Pantau terus, merchant baru akan segera bergabung.
+Pantau terus ya, merchant baru akan segera bergabung! 🎉
 
-Ketik *Cek Poin* untuk lihat merchant lain
-Ketik *Lihat Reward* untuk tukar poin
+━━━━━━━━━━━━━━━━━━
+*Ketik:*
+• *Cek Poin* - lihat semua poin kamu
+• *Lihat Reward* - tukar poin
+━━━━━━━━━━━━━━━━━━
 
 _GiftuPoint_"""
         await whatsapp_service.send_text_message(to=phone_number, message=message)
@@ -1475,18 +1617,20 @@ _GiftuPoint_"""
         customer_name=customer_name,
         category_label=category_label,
         stores_data=stores_data,
-        is_member=False
+        is_member=False,
+        emoji=emoji
     )
     
     if list_picker_success:
         logger.info(f"Sent category discovery list-picker to {phone_number}")
         return
     
-    # Fallback to text message
-    lines = [f"*MERCHANT {category_label.upper()}*\n"]
-    lines.append(f"Halo {customer_name},\n")
-    lines.append(f"Kamu belum terdaftar di kategori ini.")
-    lines.append(f"Merchant {category_label} tersedia:\n")
+    # Fallback to text message with better formatting
+    lines = [f"{emoji} *{category_label.upper()}*\n"]
+    lines.append(f"Halo {customer_name}!\n")
+    lines.append(f"_{tagline}_\n")
+    lines.append(f"Kamu belum jadi member di kategori ini.")
+    lines.append(f"Ada *{len(all_stores)}* merchant tersedia:\n")
     
     for store in all_stores[:10]:  # Limit to 10 stores
         store_name = store.get("name", "Unknown Store")
@@ -1494,17 +1638,95 @@ _GiftuPoint_"""
         
         lines.append(f"• *{store_name}*")
         if address and address != "-":
-            lines.append(f"  {address}")
+            lines.append(f"  📍 {address}")
     
     if len(all_stores) > 10:
         lines.append(f"\n_...dan {len(all_stores) - 10} merchant lainnya_")
     
-    lines.append("\n*Cara Bergabung:*")
-    lines.append("Kunjungi merchant dan minta kasir mendaftarkan kamu.")
-    lines.append("\n_GiftuPoint_")
+    lines.append(f"\n━━━━━━━━━━━━━━━━━━")
+    lines.append(f"*Cara Bergabung:*")
+    lines.append(f"Kunjungi merchant dan minta kasir mendaftarkan kamu.")
+    lines.append(f"━━━━━━━━━━━━━━━━━━")
+    lines.append(f"\n_GiftuPoint_")
     
     message = "\n".join(lines)
     await whatsapp_service.send_text_message(to=phone_number, message=message)
+
+
+async def handle_show_all_categories(phone_number: str):
+    """
+    Handle KATEGORI_LAINNYA button - show all category options with welcome message.
+    
+    This is triggered when user wants to browse other categories after viewing
+    merchants in one category. Shows a welcome message with category list picker.
+    """
+    try:
+        # Get customer info
+        customer = await db.get_customer_by_whatsapp(phone_number)
+        
+        if not customer:
+            await whatsapp_service.send_text_message(
+                to=phone_number,
+                message="*BELUM TERDAFTAR*\n\nHalo, kamu belum terdaftar sebagai member GiftuPoint.\n\nKunjungi merchant partner kami untuk mulai mengumpulkan poin!\n\n_GiftuPoint_"
+            )
+            return
+        
+        customer_name = customer.get("full_name", "Pelanggan")
+        memberships = customer.get("memberships", [])
+        
+        # Count stores by category
+        category_counts = {}
+        total_points = 0
+        for m in memberships:
+            store_id = m.get("store_id")
+            store = await db.get("stores", store_id)
+            if store:
+                cat = store.get("category", "other")
+                category_counts[cat] = category_counts.get(cat, 0) + 1
+                total_points += m.get("total_points", 0)
+        
+        # Try to send category list picker
+        list_picker_success = await whatsapp_service.send_all_categories_list_picker(
+            customer_phone=phone_number,
+            customer_name=customer_name,
+            category_counts=category_counts,
+            total_points=total_points
+        )
+        
+        if list_picker_success:
+            logger.info(f"Sent all categories list-picker to {phone_number}")
+            return
+        
+        # Fallback to text message
+        message = f"""*PILIH KATEGORI MERCHANT*
+
+Halo {customer_name}! 👋
+
+Total Poin Kamu: *{total_points:,}*
+
+Pilih kategori merchant:
+
+☕ *Coffee Shops* - Kedai kopi partner
+🛒 *General Retail* - Toko retail umum
+💇 *Salon & Barbershop* - Perawatan diri
+📚 *Bookstore* - Toko buku
+🥩 *Meat & Grocery* - Daging & sembako
+🍽️ *Restaurant* - Restoran
+
+Ketik nama kategori untuk lihat merchant.
+
+_GiftuPoint_"""
+        
+        await whatsapp_service.send_text_message(to=phone_number, message=message)
+        logger.info(f"Sent category selection fallback to {phone_number}")
+        
+    except Exception as e:
+        logger.error(f"Error handling KATEGORI_LAINNYA: {str(e)}")
+        logger.error(traceback.format_exc())
+        await whatsapp_service.send_text_message(
+            to=phone_number,
+            message="*Terjadi Kesalahan*\n\nMaaf, sistem sedang mengalami gangguan.\n\nSilakan coba lagi dalam beberapa saat.\n\n_GiftuPoint_"
+        )
 
 
 # =========================================================================
