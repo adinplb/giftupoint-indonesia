@@ -1204,6 +1204,130 @@ _GiftuPoint_"""
                 customer_phone, store_name, customer_points, rewards
             )
 
+    async def send_category_stores_list_picker(
+        self,
+        customer_phone: str,
+        customer_name: str,
+        category_label: str,
+        stores_data: List[Dict],
+        is_member: bool = False
+    ) -> bool:
+        """
+        Send an interactive list-picker showing merchants in a category.
+        
+        When user selects a merchant, the callback ID (POINTS:{store_id}) triggers
+        showing their points at that specific merchant.
+        
+        Args:
+            customer_phone: Customer WhatsApp number
+            customer_name: Customer name
+            category_label: Category display label (e.g., "Restaurant", "Coffee Shop")
+            stores_data: List of dicts with store_id, store_name, points (0 if not member)
+            is_member: True if showing stores where customer is a member
+            
+        Returns:
+            bool: True if sent successfully
+        """
+        if not self.client:
+            logger.error("WhatsApp service not initialized")
+            return False
+
+        try:
+            import requests
+            import uuid
+            
+            to_number = self._format_whatsapp_number(customer_phone)
+            
+            # Build list items (max 10 items for list-picker)
+            items = []
+            for s in stores_data[:10]:
+                store_name = s.get("store_name") or s.get("name", "Unknown Store")
+                store_id = s.get("store_id") or s.get("id", "")
+                
+                # Item display text (max 24 chars) - merchant name only
+                item_text = store_name[:24] if len(store_name) > 24 else store_name
+                
+                items.append({
+                    "item": item_text,
+                    "id": f"POINTS:{store_id}"  # ID for callback handling
+                })
+            
+            # Create dynamic content template via Content API
+            unique_name = f"category_list_{uuid.uuid4().hex[:8]}"
+            
+            if is_member:
+                body_text = f"*MERCHANT {category_label.upper()}*\n\nHalo {customer_name},\n\nKamu terdaftar di {len(stores_data)} merchant.\n\nPilih untuk lihat poin:"
+            else:
+                body_text = f"*MERCHANT {category_label.upper()}*\n\nHalo {customer_name},\n\nKamu belum terdaftar di merchant ini.\n\n{len(stores_data)} merchant tersedia.\nPilih untuk info lebih lanjut:"
+            
+            content_payload = {
+                "friendly_name": unique_name,
+                "language": "id",
+                "types": {
+                    "twilio/list-picker": {
+                        "body": body_text,
+                        "button": "Pilih Merchant",
+                        "items": items
+                    },
+                    "twilio/text": {
+                        "body": body_text
+                    }
+                }
+            }
+            
+            # Create the content template
+            content_url = "https://content.twilio.com/v1/Content"
+            auth = (self.account_sid, self.auth_token)
+            
+            create_response = requests.post(
+                content_url,
+                json=content_payload,
+                auth=auth
+            )
+            
+            if create_response.status_code not in [200, 201]:
+                logger.error(f"Failed to create category list template: {create_response.status_code} - {create_response.text}")
+                return False
+            
+            content_data = create_response.json()
+            content_sid = content_data.get("sid")
+            
+            if not content_sid:
+                logger.error("No content SID returned from Content API")
+                return False
+            
+            logger.info(f"Created dynamic category list-picker template: {content_sid}")
+            
+            # Send the message using the content template
+            message = self.client.messages.create(
+                from_=self.whatsapp_number,
+                to=to_number,
+                content_sid=content_sid
+            )
+            
+            logger.info(f"Category stores list-picker sent: SID {message.sid}")
+            await self.log_message(message.sid, to_number, "category_stores_list_picker")
+            
+            # Clean up: Delete the temporary template after sending
+            try:
+                delete_url = f"{content_url}/{content_sid}"
+                requests.delete(delete_url, auth=auth)
+                logger.info(f"Cleaned up temporary template: {content_sid}")
+            except Exception as cleanup_error:
+                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
+            
+            return True
+
+        except PhoneNumberValidationError as e:
+            logger.error(f"Invalid phone number: {str(e)}")
+            return False
+        except TwilioRestException as e:
+            logger.error(f"Failed to send category stores list-picker: {e.msg}")
+            return False
+        except Exception as e:
+            logger.error(f"Unexpected error sending category stores list-picker: {str(e)}")
+            return False
+
     async def _send_reward_list_fallback(
         self,
         customer_phone: str,

@@ -1371,12 +1371,15 @@ async def _send_member_category_stores(
 ):
     """
     Send message showing stores the customer is a member of in this category.
+    Uses list picker - when user selects a store, shows their points at that store.
     """
     # Try to send as list-picker first
-    list_picker_success = await whatsapp_service.send_points_list_picker(
+    list_picker_success = await whatsapp_service.send_category_stores_list_picker(
         customer_phone=phone_number,
         customer_name=customer_name,
-        memberships_data=stores
+        category_label=category_label,
+        stores_data=stores,
+        is_member=True
     )
     
     if list_picker_success:
@@ -1384,24 +1387,21 @@ async def _send_member_category_stores(
         return
     
     # Fallback to text message
-    lines = [f"☕ *MERCHANT {category_label.upper()}*\n"]
-    lines.append(f"Halo *{customer_name}* 👋\n")
-    lines.append(f"Kamu terdaftar di {len(stores)} merchant kategori {category_label}:\n")
+    lines = [f"*MERCHANT {category_label.upper()}*\n"]
+    lines.append(f"Halo {customer_name},\n")
+    lines.append(f"Kamu terdaftar di {len(stores)} merchant:\n")
     
-    total_points = 0
     for store in stores:
         store_name = store.get("store_name", "Unknown Store")
         points = store.get("points", 0)
-        tier_emoji = store.get("tier_emoji", "🥉")
-        total_points += points
+        tier = store.get("tier", "Bronze")
         
-        lines.append(f"📍 *{store_name}*")
-        lines.append(f"   {tier_emoji} {points:,} poin\n")
+        lines.append(f"• *{store_name}*")
+        lines.append(f"  {tier} - {points:,} poin\n")
     
-    lines.append(f"💰 *Total Poin: {total_points:,}*")
-    lines.append("\n📍 Ketik *\"Cek Poin\"* untuk lihat semua merchant")
-    lines.append("🎁 Ketik *\"Lihat Reward\"* untuk tukar poin")
-    lines.append("\n_Powered by GiftuPoint_ ✨")
+    lines.append("\nKetik *Cek Poin* untuk semua merchant")
+    lines.append("Ketik *Lihat Reward* untuk tukar poin")
+    lines.append("\n_GiftuPoint_")
     
     message = "\n".join(lines)
     await whatsapp_service.send_text_message(to=phone_number, message=message)
@@ -1411,20 +1411,20 @@ async def _send_category_discovery_message(phone_number: str, category: str, cat
     """
     Send message when customer is not registered at all.
     """
-    message = f"""📭 *BELUM TERDAFTAR*
+    message = f"""*BELUM TERDAFTAR*
 
-Halo! Kamu belum terdaftar sebagai member GiftuPoint.
+Halo, kamu belum terdaftar sebagai member GiftuPoint.
 
-🏪 *Kategori: {category_label}*
+Kategori: {category_label}
 
-💡 *Cara Bergabung:*
+*Cara Bergabung:*
 1. Kunjungi merchant partner GiftuPoint
-2. Minta kasir untuk mendaftarkan nomor WhatsApp kamu
-3. Mulai kumpulkan poin dari transaksi pertama!
+2. Minta kasir mendaftarkan nomor WhatsApp kamu
+3. Mulai kumpulkan poin dari transaksi pertama
 
-✨ Setiap transaksi akan menghasilkan poin yang bisa ditukarkan dengan reward menarik!
+Setiap transaksi menghasilkan poin yang bisa ditukar reward.
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
 
     await whatsapp_service.send_text_message(to=phone_number, message=message)
 
@@ -1438,48 +1438,70 @@ async def _send_category_discovery_with_stores(
     """
     Send message showing all merchants in this category (discovery mode).
     Customer is registered but not a member of any store in this category.
+    Uses list picker - when user selects a store, shows info about that store.
     """
     # Get all active stores in this category
     all_stores = await db.query("stores", {"category": category, "is_active": True})
     
     if not all_stores:
         # No stores in this category
-        message = f"""📭 *BELUM ADA MERCHANT*
+        message = f"""*BELUM ADA MERCHANT*
 
-Halo *{customer_name}* 👋
+Halo {customer_name},
 
-Saat ini belum ada merchant kategori *{category_label}* yang terdaftar di GiftuPoint.
+Saat ini belum ada merchant kategori {category_label} yang terdaftar.
 
-💡 Pantau terus! Merchant baru akan segera bergabung.
+Pantau terus, merchant baru akan segera bergabung.
 
-📍 Ketik *\"Cek Poin\"* untuk lihat poin di merchant lain
-🎁 Ketik *\"Lihat Reward\"* untuk tukar poin
+Ketik *Cek Poin* untuk lihat merchant lain
+Ketik *Lihat Reward* untuk tukar poin
 
-_Powered by GiftuPoint_ ✨"""
+_GiftuPoint_"""
         await whatsapp_service.send_text_message(to=phone_number, message=message)
         return
     
-    # Build discovery message with available stores
-    lines = [f"🔍 *MERCHANT {category_label.upper()}*\n"]
-    lines.append(f"Halo *{customer_name}* 👋\n")
-    lines.append(f"Kamu belum terdaftar di merchant kategori ini.")
-    lines.append(f"Berikut merchant {category_label} yang tersedia:\n")
+    # Prepare stores data for list picker
+    stores_data = []
+    for store in all_stores[:10]:  # Limit to 10 stores
+        stores_data.append({
+            "store_id": store.get("id") or store.get("_id"),
+            "store_name": store.get("name", "Unknown Store"),
+            "points": 0  # Not a member
+        })
+    
+    # Try to send as list-picker
+    list_picker_success = await whatsapp_service.send_category_stores_list_picker(
+        customer_phone=phone_number,
+        customer_name=customer_name,
+        category_label=category_label,
+        stores_data=stores_data,
+        is_member=False
+    )
+    
+    if list_picker_success:
+        logger.info(f"Sent category discovery list-picker to {phone_number}")
+        return
+    
+    # Fallback to text message
+    lines = [f"*MERCHANT {category_label.upper()}*\n"]
+    lines.append(f"Halo {customer_name},\n")
+    lines.append(f"Kamu belum terdaftar di kategori ini.")
+    lines.append(f"Merchant {category_label} tersedia:\n")
     
     for store in all_stores[:10]:  # Limit to 10 stores
         store_name = store.get("name", "Unknown Store")
         address = store.get("address", "")
         
-        lines.append(f"📍 *{store_name}*")
+        lines.append(f"• *{store_name}*")
         if address and address != "-":
-            lines.append(f"   📌 {address}")
-        lines.append(f"   ⭐ 0 poin (belum terdaftar)\n")
+            lines.append(f"  {address}")
     
     if len(all_stores) > 10:
-        lines.append(f"_...dan {len(all_stores) - 10} merchant lainnya_\n")
+        lines.append(f"\n_...dan {len(all_stores) - 10} merchant lainnya_")
     
-    lines.append("\n💡 *Cara Bergabung:*")
-    lines.append("Kunjungi merchant dan minta kasir mendaftarkan kamu!")
-    lines.append("\n_Powered by GiftuPoint_ ✨")
+    lines.append("\n*Cara Bergabung:*")
+    lines.append("Kunjungi merchant dan minta kasir mendaftarkan kamu.")
+    lines.append("\n_GiftuPoint_")
     
     message = "\n".join(lines)
     await whatsapp_service.send_text_message(to=phone_number, message=message)
