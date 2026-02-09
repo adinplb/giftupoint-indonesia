@@ -2,16 +2,18 @@
 WhatsApp Service using Twilio API
 Handles sending messages for GiftuPoint multi-tenant loyalty system
 
-Templates Used (MARKETING/UTILITY category):
+Templates Used (MARKETING category):
 - giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons
   - Content SID: Set via TWILIO_TEMPLATE_NOTIFICATION env var
   - Buttons: [Cek Poin] [Lihat Reward]
   - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
 
-- giftupoint_welcoming_25012026 - Welcome notification for new members with Quick Reply buttons
-  - Content SID: Set via TWILIO_TEMPLATE_WELCOME env var
-  - Buttons: [Cek Poin] [Lihat Reward]
-  - Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
+- giftupoint_welcoming_07022026 - Welcome carousel for new members (6 category cards)
+  - Content SID: HX08199024ec36cb5ca8f082918085211f (set via TWILIO_TEMPLATE_WELCOME_CAROUSEL)
+  - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
+  - Cards: Coffee Shop, General Retail, Salon & Barbershop, Bookstore, Meat & Grocery, Restaurant
+  - Buttons: LIHAT_MERCHANT_COFFEE, LIHAT_MERCHANT_RETAIL, LIHAT_MERCHANT_BARBERSHOP,
+             LIHAT_MERCHANT_BOOKSTORE, LIHAT_MERCHANT_GROCERY, LIHAT_MERCHANT_RESTAURANT
 
 Text Messages (No Template):
 - Redemption notification  
@@ -76,10 +78,10 @@ class WhatsAppService:
         # Set via TWILIO_TEMPLATE_NOTIFICATION env var
         self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")
         
-        # Welcome Carousel template SID - giftupoint_welcoming_27012026
-        # 3-card onboarding carousel with Quick Reply buttons
-        # Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
-        # Content SID: HX11b51d7655327260998c7298f5dd6bd2
+        # Welcome Carousel template SID - giftupoint_welcoming_07022026
+        # 6-card category carousel with Quick Reply buttons (MARKETING category)
+        # Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
+        # Content SID: HX08199024ec36cb5ca8f082918085211f
         self.template_welcome_carousel = os.getenv("TWILIO_TEMPLATE_WELCOME_CAROUSEL")
 
         if not self.account_sid or not self.auth_token:
@@ -1332,12 +1334,15 @@ _GiftuPoint_"""
         REQUIRES: TWILIO_TEMPLATE_WELCOME_CAROUSEL must be set with an approved template SID.
         
         Template: giftupoint_welcoming_07022026 (6-card category carousel)
+        Content SID: HX08199024ec36cb5ca8f082918085211f
+        Category: MARKETING
+        
         Variables:
-            {{1}} = customer_name
-            {{2}} = store_name (merchant location)
-            {{3}} = transaction_amount (Rp)
-            {{4}} = points_earned
-            {{5}} = total_points
+            {{1}} = customer_name (e.g., "Ananda")
+            {{2}} = store_name (merchant location, e.g., "DLanggu Coffee")
+            {{3}} = transaction_amount (Rp, e.g., "30000" -> formatted as "30.000")
+            {{4}} = points_earned (e.g., "2")
+            {{5}} = total_points (e.g., "100")
         
         Args:
             customer_phone: Customer WhatsApp number
