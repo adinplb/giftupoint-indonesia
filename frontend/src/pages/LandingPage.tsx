@@ -4,7 +4,6 @@ import {
   Gift, Rocket, TrendingUp, Flag, 
   Send, ChevronDown, Twitter, Instagram, Linkedin, Youtube, Menu, X
 } from 'lucide-react';
-import {PARTNERS, REVIEWS} from '../components/Partnership';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -64,7 +63,7 @@ const LandingPage: React.FC = () => {
             <img 
               src="/img/logo-full-light.png" 
               alt="GiftuPoint" 
-              className="h-9 sm:h-12 w-auto object-contain"
+              className="h-7 sm:h-9 w-auto"
             />
           </div>
           
@@ -304,7 +303,7 @@ const LandingPage: React.FC = () => {
       <section id="roi-calculator" className="py-16 sm:py-32 px-4 sm:px-6 bg-[#F8FAFC] scroll-mt-20">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10 sm:mb-16">
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tight">Business Growth Simulator</h2>
+            <h2 className="text-2xl sm:text-4xl md:text-5xl font-serif-elegant font-bold text-slate-900 tracking-tight">Business Growth Simulator</h2>
             <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto">Hitung potensi peningkatan profitabilitas bisnis Anda dengan beralih ke program loyalitas berbasis WhatsApp.</p>
           </div>
           
@@ -376,105 +375,13 @@ const LandingPage: React.FC = () => {
           </div>
         </div>
       </section>
-      
-      {/* Partners */}
-      <section className="py-16 border-y border-slate-100 bg-slate-50/50 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            {/* Header Section */}
-            <div className="text-center mb-12">
-                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter">
-                    Trusted by Modern F&B Brands
-                </h2>
-                <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-500 font-bold max-w-3xl mx-auto">
-                    Menjadi mitra strategis bagi berbagai brand F&B dalam memaksimalkan potensi bisnis mereka.
-                </p>
-            </div>
-
-            {/* Logo Brand */}
-            <div className="flex flex-wrap justify-center gap-8 sm:gap-12 items-center">
-                {PARTNERS.map((partner) => (
-                    <div key={partner.id} className="flex flex-col items-center justify-center group w-32 sm:w-40 md:w-48 transition-all">
-                      <div className="flex items-center justify-center h-20 sm:h-24 md:h-28 w-full">
-                        <img
-                            src={partner.logo}
-                            alt={`${partner.name} logo`}
-                            loading="lazy"
-                            className="max-h-12 sm:max-h-16 md:max-h-20 w-auto max-w-[160px] object-contain 
-                                      grayscale group-hover:grayscale-0 transition-all duration-300 
-                                      transform group-hover:scale-110 cursor-pointer"
-                        />
-                      </div>
-                      <p className='mt-2 text-sm sm:text-base font-medium text-slate-500 group-hover:text-slate-900 transition-colors text-center tracking-wider'>
-                        {partner.name}
-                      </p>
-                    </div>
-                ))}
-            </div>
-        </div>
-      </section>
-
-      {/* Reviews Section */}
-      <section id="reviews" className="py-16 sm:py-32 px-4 sm:px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tight">
-              What Business Owners Say
-            </h2>
-            <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-500 max-w-3xl mx-auto">
-              Terbukti membantu ratusan outlet meningkatkan kunjungan ulang.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {REVIEWS.map((review) => (
-              <div 
-                key={review.id} 
-                className="p-8 bg-white border-4 border-slate-900 rounded-[2rem] shadow-[8px_8px_0_#8B5CF6] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all duration-200"
-              >
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-2xl border-2 border-slate-900">
-                    {review.avatar}
-                  </div>
-                  <div>
-                    <h4 className="font-black text-slate-900 leading-none">{review.name}</h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{review.role}</p>
-                  </div>
-                </div>
-                
-                <p className="text-slate-600 font-bold leading-relaxed mb-6 italic">
-                  "{review.content}"
-                </p>
-                
-                <div className="pt-4 border-t-2 border-slate-50 flex justify-between items-center">
-                  <div className="flex gap-1">
-                    {[...Array(5)].map((_, i) => (
-                      <svg key={i} className="w-4 h-4 fill-brand-purple" viewBox="0 0 20 20">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
-                  <span className="bg-brand-purple/10 text-brand-purple px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter">
-                    {review.impact}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* CTA Section */}
       <section className="py-16 sm:py-32 px-4 sm:px-6 bg-brand-purple relative overflow-hidden">
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <h2 className="text-2xl sm:text-4xl md:text-7xl font-black text-white uppercase tracking-tighter mb-4 sm:mb-8 leading-none">Ready to Boost Retention?</h2>
-
-          <p className="text-base sm:text-xl font-bold text-purple-100 mb-8 sm:mb-16">
-            Mulai program loyalitas WhatsApp Anda dengan <span className="text-white underline decoration-wavy decoration-yellow-400">14 hari Free Trial</span>. 
-            Lanjutkan partnership resmi (MoU) dengan fee 5% hanya setelah Anda membuktikan hasilnya.
-          </p>
-          <button onClick={() => navigate('/get-started')} className="px-8 sm:px-16 py-4 sm:py-8 bg-white text-slate-900 font-black rounded-2xl sm:rounded-3xl text-sm sm:text-xl uppercase tracking-widest sm:tracking-[0.2em] shadow-2xl hover:scale-105 transition-all">
-            Start 14-Day Free Trial
-          </button>
+          <p className="text-base sm:text-xl font-bold text-purple-100 mb-8 sm:mb-16">Mulai program loyalitas digital berbasis WhatsApp pertama Anda hari ini.</p>
+          <button onClick={() => navigate('/get-started')} className="px-8 sm:px-16 py-4 sm:py-8 bg-white text-slate-900 font-black rounded-2xl sm:rounded-3xl text-sm sm:text-xl uppercase tracking-widest sm:tracking-[0.2em] shadow-2xl hover:scale-105 transition-all">Get Started Free</button>
         </div>
       </section>
 

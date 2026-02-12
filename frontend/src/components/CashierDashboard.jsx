@@ -111,7 +111,6 @@ export default function CashierDashboard() {
   }, []);
 
   const businessName = user?.store_name || storeData?.name || 'Kopi Kenangan Demo';
-  const storeCategory = storeData?.category || 'other';
   const ownerId = user?.user_id || 'owner-123';
   const accessCode = user?.access_code || '';
 
@@ -368,7 +367,6 @@ export default function CashierDashboard() {
       <div className="flex-1 flex flex-col overflow-hidden md:ml-[250px]">
         <CashierHeader 
           businessName={businessName}
-          storeCategory={storeCategory}
           cashierName={user?.full_name || 'Cashier'}
           onOpenSupport={() => setView('support')}
           onLogout={logout}
