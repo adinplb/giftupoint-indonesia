@@ -1,33 +1,14 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Store, MapPin, Phone, X, Building, Tag } from 'lucide-react';
+import { Plus, Store, MapPin, Phone, X, Building } from 'lucide-react';
 import { storesAPI } from '../services/api';
 import { useToast } from '../components/Toast';
-
-// Store category options
-const STORE_CATEGORIES = [
-  { value: 'coffee_bakery', label: 'Coffee & Bakery Shops' },
-  { value: 'general_retail', label: 'General Retail' },
-  { value: 'salon_barbershop', label: 'Salon & Barbershop' },
-  { value: 'laundry_garment', label: 'Laundry & Garment Care' },
-  { value: 'bookstore', label: 'Bookstore' },
-  { value: 'beauty_personal', label: 'Beauty & Personal Care' },
-  { value: 'meat_grocery', label: 'Meat & Grocery Shops' },
-  { value: 'restaurant', label: 'Restaurant' },
-  { value: 'other', label: 'Other' },
-];
-
-const getCategoryLabel = (value) => {
-  const category = STORE_CATEGORIES.find(c => c.value === value);
-  return category ? category.label : 'Other';
-};
 
 export default function Stores() {
   const [showAddStore, setShowAddStore] = useState(false);
   const [storeName, setStoreName] = useState('');
   const [storeAddress, setStoreAddress] = useState('');
   const [storePhone, setStorePhone] = useState('');
-  const [storeCategory, setStoreCategory] = useState('other');
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -46,7 +27,6 @@ export default function Stores() {
       setStoreName('');
       setStoreAddress('');
       setStorePhone('');
-      setStoreCategory('other');
       toast.success('Toko berhasil ditambahkan!');
     },
     onError: (error) => {
@@ -66,8 +46,7 @@ export default function Stores() {
     createStoreMutation.mutate({
       name: storeName,
       address: storeAddress || '',
-      phone_number: storePhone || '',
-      category: storeCategory
+      phone_number: storePhone || ''
     });
   };
 
@@ -152,26 +131,6 @@ export default function Stores() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Kategori Toko
-                  </label>
-                  <div className="relative">
-                    <Tag className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-                    <select
-                      value={storeCategory}
-                      onChange={(e) => setStoreCategory(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 text-base appearance-none bg-white"
-                    >
-                      {STORE_CATEGORIES.map((cat) => (
-                        <option key={cat.value} value={cat.value}>
-                          {cat.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
                 <div className="flex gap-3 pt-2">
                   <button
                     type="button"
@@ -225,12 +184,6 @@ export default function Stores() {
                   </span>
                 </div>
                 <div className="space-y-2 text-sm text-gray-600">
-                  {store.category && (
-                    <div className="flex items-center">
-                      <Tag className="w-4 h-4 mr-2 text-gray-400" />
-                      <span className="text-teal-600 font-medium">{getCategoryLabel(store.category)}</span>
-                    </div>
-                  )}
                   {store.address && (
                     <div className="flex items-start">
                       <MapPin className="w-4 h-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />

@@ -11,7 +11,7 @@ from ..models.schemas import (
     RedemptionValidateResponse,
     RedemptionStatus
 )
-from ..core.security import get_current_user, require_role, require_active_billing
+from ..core.security import get_current_user, require_role
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from ..utils.qrcode_generator import generate_qr_code_base64
@@ -29,9 +29,9 @@ router = APIRouter(prefix="/rewards", tags=["Rewards & Redemptions"])
 @router.post("", response_model=RewardResponse, status_code=status.HTTP_201_CREATED)
 async def create_reward(
     reward_data: RewardCreate,
-    current_user: dict = Depends(require_active_billing(["owner"]))
+    current_user: dict = Depends(require_role(["owner"]))
 ):
-    """Create a new reward (Owner only). Blocked when trial is expired."""
+    """Create a new reward (Owner only)"""
 
     # If store_id is provided, verify it belongs to the owner
     if reward_data.store_id:
@@ -433,9 +433,9 @@ async def delete_reward(
 @router.post("/redemptions", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
 async def create_redemption(
     redemption_data: RedemptionCreate,
-    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
+    current_user: dict = Depends(get_current_user)
 ):
-    """Create a new redemption request. Blocked when trial is expired."""
+    """Create a new redemption request"""
 
     # Verify customer exists and is active
     customer = await db.get("customers", redemption_data.customer_id)
@@ -584,13 +584,12 @@ async def create_redemption(
 @router.post("/redemptions/pending", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
 async def create_pending_redemption(
     redemption_data: RedemptionCreate,
-    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
+    current_user: dict = Depends(get_current_user)
 ):
     """
     Create a pending redemption and send WhatsApp notification with code.
     Used when cashier selects a reward for customer - customer receives code via WhatsApp
     and must show it to cashier for validation.
-    Blocked when trial is expired or account is suspended.
     """
 
     # Verify customer exists and is active

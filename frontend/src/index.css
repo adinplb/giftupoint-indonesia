@@ -455,9 +455,9 @@ code {
   color: white;
   font-weight: 800;
   text-transform: uppercase;
-  font-size: 0.65rem;
-  letter-spacing: 0.05em;
-  padding: 0.875rem 0.75rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  padding: 1.25rem 1.5rem;
   border-bottom: 4px solid #8B5CF6;
 }
 
@@ -470,7 +470,7 @@ code {
 }
 
 .table-brutalist tbody td {
-  padding: 0.75rem 0.75rem;
+  padding: 1.25rem 1.5rem;
   border-bottom: 2px solid #f1f5f9;
   font-weight: 500;
   transition: all 0.15s ease;
