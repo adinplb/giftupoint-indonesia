@@ -1,7 +1,20 @@
-import { HelpCircle, ChevronDown, LogOut, Store } from 'lucide-react';
+import { HelpCircle, ChevronDown, LogOut, Store, Tag } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-export default function CashierHeader({ businessName, cashierName, onOpenSupport, onLogout }) {
+// Store category labels
+const CATEGORY_LABELS = {
+  coffee_bakery: 'Coffee & Bakery Shops',
+  general_retail: 'General Retail',
+  salon_barbershop: 'Salon & Barbershop',
+  laundry_garment: 'Laundry & Garment Care',
+  bookstore: 'Bookstore',
+  beauty_personal: 'Beauty & Personal Care',
+  meat_grocery: 'Meat & Grocery Shops',
+  restaurant: 'Restaurant',
+  other: 'Other',
+};
+
+export default function CashierHeader({ businessName, storeCategory, cashierName, onOpenSupport, onLogout }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -27,9 +40,16 @@ export default function CashierHeader({ businessName, cashierName, onOpenSupport
             </div>
             <div>
               <h1 className="text-lg font-black text-slate-800 leading-none">{businessName}</h1>
-              <p className="text-[10px] font-black text-brand-purple uppercase tracking-widest mt-1">
-                Cashier Terminal Active
-              </p>
+              <div className="flex items-center gap-2 mt-1">
+                {storeCategory && CATEGORY_LABELS[storeCategory] && (
+                  <span className="text-[10px] font-semibold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full">
+                    {CATEGORY_LABELS[storeCategory]}
+                  </span>
+                )}
+                <span className="text-[10px] font-black text-brand-purple uppercase tracking-widest">
+                  Cashier Active
+                </span>
+              </div>
             </div>
           </div>
 

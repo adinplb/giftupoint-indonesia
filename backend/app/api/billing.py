@@ -37,6 +37,15 @@ async def get_owner_invoice(
         owner_id = current_user["user_id"]
         logger.info(f"Fetching invoice for owner {owner_id}, month={target_month}, year={target_year}")
         
+        # Get owner's billing info to check activated_at
+        owner = await db.get("users", owner_id)
+        billing_status = owner.get("billing_status", "trial") if owner else "trial"
+        activated_at = owner.get("activated_at") if owner else None
+        
+        # Parse activated_at if it's a string
+        if activated_at and isinstance(activated_at, str):
+            activated_at = datetime.fromisoformat(activated_at.replace("Z", "+00:00"))
+        
         # Get all transactions for this owner in the specified month
         transactions = await db.get_owner_transactions_by_month(
             owner_id=owner_id,
@@ -44,10 +53,26 @@ async def get_owner_invoice(
             year=target_year
         )
         
-        # Calculate totals
+        # Calculate totals - only apply 5% fee to transactions AFTER activation
         total_transactions = len(transactions)
         total_transaction_amount = sum(t.get("transaction_amount", 0) for t in transactions)
-        total_fee_amount = int(total_transaction_amount * 0.05)  # 5% fee
+        
+        # Calculate fee only for post-activation transactions
+        billable_amount = 0
+        for t in transactions:
+            t_created_at = t.get("created_at")
+            if t_created_at and isinstance(t_created_at, str):
+                t_created_at = datetime.fromisoformat(t_created_at.replace("Z", "+00:00"))
+            
+            # Only charge fee if billing is active AND transaction is after activation
+            if billing_status == "active" and activated_at and t_created_at:
+                if t_created_at >= activated_at:
+                    billable_amount += t.get("transaction_amount", 0)
+            elif billing_status == "active" and not activated_at:
+                # Active but no activated_at date (legacy) - charge all
+                billable_amount += t.get("transaction_amount", 0)
+        
+        total_fee_amount = int(billable_amount * 0.05)  # 5% fee only on billable amount
         
         logger.info(f"Found {total_transactions} transactions, total amount={total_transaction_amount}")
         
@@ -69,11 +94,25 @@ async def get_owner_invoice(
         # Create transaction fees breakdown
         transactions_breakdown = []
         for t in transactions:
+            t_created_at = t.get("created_at")
+            if t_created_at and isinstance(t_created_at, str):
+                t_created_at = datetime.fromisoformat(t_created_at.replace("Z", "+00:00"))
+            
+            # Determine fee for this transaction based on activation date
+            is_billable = False
+            if billing_status == "active" and activated_at and t_created_at:
+                is_billable = t_created_at >= activated_at
+            elif billing_status == "active" and not activated_at:
+                is_billable = True  # Legacy: no activated_at means charge all
+            
+            fee_percentage = 5.0 if is_billable else 0.0
+            fee_amount = int(t["transaction_amount"] * 0.05) if is_billable else 0
+            
             fee = TransactionFee(
                 transaction_id=t["id"],
                 transaction_amount=t["transaction_amount"],
-                fee_percentage=5.0,
-                fee_amount=int(t["transaction_amount"] * 0.05),
+                fee_percentage=fee_percentage,
+                fee_amount=fee_amount,
                 owner_id=owner_id,
                 store_id=t["store_id"],
                 created_at=t["created_at"]

@@ -8,7 +8,7 @@ from ..models.schemas import (
     CustomerCardsResponse,
     MerchantMembership
 )
-from ..core.security import get_current_user
+from ..core.security import get_current_user, require_active_billing
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 import logging
@@ -103,11 +103,12 @@ async def debug_all_customers(current_user: dict = Depends(get_current_user)):
 @router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     customer_data: CustomerCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(require_active_billing(["cashier"]))
 ):
     """
     Create a new customer (MULTI-CARD FEATURE)
     Only cashiers can create customers. Owners have read-only access.
+    Blocked when trial is expired or account is suspended.
 
     Flow:
     1. If customer exists → Add new membership to existing customer
@@ -115,13 +116,6 @@ async def create_customer(
 
     This enables ONE customer to have loyalty cards from MULTIPLE merchants!
     """
-    
-    # Only cashiers can create customers - owners are read-only
-    if current_user.get("role") == "owner":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Owners cannot create customers. Only cashiers can register new customers."
-        )
 
     # Verify store access
     store = await db.get("stores", customer_data.store_id)
@@ -204,7 +198,8 @@ async def create_customer(
             customer_phone=created_customer["whatsapp_number"],
             customer_name=customer_name_for_store,  # Use store-specific name
             store_name=store["name"],
-            initial_points=initial_points,
+            transaction_amount=initial_transaction_amount,  # Initial purchase amount
+            points_earned=initial_points,  # Points from registration
             total_points=initial_points  # For new members, total = initial
         )
         logger.info(f"Welcome carousel send result: {result}")

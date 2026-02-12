@@ -121,6 +121,7 @@ async def register_owner(data: OwnerRegistration):
         "name": data.coffee_shop_name,
         "address": "-",  # Can be updated later by owner
         "phone_number": data.whatsapp_number,
+        "category": data.store_category or "other",  # Store category
         "owner_id": user_id,
         "is_active": True,
         "access_code": access_code  # Unique code for cashiers
