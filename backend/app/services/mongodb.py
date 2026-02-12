@@ -1337,11 +1337,6 @@ class MongoDB:
         last_day = monthrange(year, month)[1]
         end_date = datetime(year, month, last_day, 23, 59, 59)
         
-        # Get owner's billing info to check activated_at
-        owner = await self.get('users', owner_id)
-        billing_status = owner.get('billing_status', 'trial') if owner else 'trial'
-        activated_at = owner.get('activated_at') if owner else None
-        
         cursor = self.db.transactions.find({
             'owner_id': owner_id,
             'transaction_type': 'earn',
@@ -1355,16 +1350,6 @@ class MongoDB:
             # Get customer details
             customer = await self.get('customers', t['customer_id'])
             
-            # Determine if this transaction is billable (after activation)
-            t_created_at = t['created_at']
-            is_billable = False
-            if billing_status == 'active' and activated_at and t_created_at:
-                is_billable = t_created_at >= activated_at
-            elif billing_status == 'active' and not activated_at:
-                is_billable = True  # Legacy: no activated_at means charge all
-            
-            success_fee = int(t['transaction_amount'] * 0.05) if is_billable else 0
-            
             transaction_detail = {
                 'id': t.get('transaction_id', t.get('_id')),
                 'transaction_id': t.get('transaction_id', t.get('_id')),
@@ -1372,9 +1357,7 @@ class MongoDB:
                 'customer_phone': customer.get('whatsapp_number', '')[:4] + '...' if customer and customer.get('whatsapp_number') else '',
                 'order_date': t['created_at'],
                 'order_amount': t['transaction_amount'],
-                'success_fee': success_fee,
-                'fee_percentage': 5.0 if is_billable else 0.0,
-                'is_billable': is_billable,
+                'success_fee': int(t['transaction_amount'] * 0.05),
                 'verification_status': 'pending'
             }
             result.append(transaction_detail)
@@ -1669,7 +1652,6 @@ class MongoDB:
                 'email': owner.get('email', ''),
                 'total_customers': customers_count,
                 'total_stores': stores_count,
-                'store_category': stores[0].get('category') if stores else None,  # Primary store category
                 'month_revenue': month_revenue,
                 'month_fee_due': actual_month_fee_due,
                 'billing_status': billing_status,

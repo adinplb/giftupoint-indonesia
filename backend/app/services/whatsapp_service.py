@@ -2,19 +2,16 @@
 WhatsApp Service using Twilio API
 Handles sending messages for GiftuPoint multi-tenant loyalty system
 
-Templates Used (MARKETING category):
+Templates Used (MARKETING/UTILITY category):
 - giftupoint_notification_25012026 - Transaction notification with Quick Reply buttons
   - Content SID: Set via TWILIO_TEMPLATE_NOTIFICATION env var
   - Buttons: [Cek Poin] [Lihat Reward]
   - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
 
-- giftupoint_welcoming_10022026 - Welcome carousel for new members (8 category cards)
-  - Content SID: HXb7bb3fd15a9a8c49c1ed742459d2c9d1 (set via TWILIO_TEMPLATE_WELCOME_CAROUSEL)
-  - Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
-  - Cards: Coffee & Bakery, General Retail, Salon & Barbershop, Bookstore, Meat & Grocery, Restaurant, Laundry & Garment Care, Beauty & Personal Care
-  - Buttons: LIHAT_MERCHANT_COFFEE, LIHAT_MERCHANT_RETAIL, LIHAT_MERCHANT_BARBERSHOP,
-             LIHAT_MERCHANT_BOOKSTORE, LIHAT_MERCHANT_GROCERY, LIHAT_MERCHANT_RESTAURANT,
-             LIHAT_MERCHANT_LAUNDRY, LIHAT_MERCHANT_BEAUTYCARE
+- giftupoint_welcoming_25012026 - Welcome notification for new members with Quick Reply buttons
+  - Content SID: Set via TWILIO_TEMPLATE_WELCOME env var
+  - Buttons: [Cek Poin] [Lihat Reward]
+  - Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
 
 Text Messages (No Template):
 - Redemption notification  
@@ -79,10 +76,10 @@ class WhatsAppService:
         # Set via TWILIO_TEMPLATE_NOTIFICATION env var
         self.template_notification = os.getenv("TWILIO_TEMPLATE_NOTIFICATION")
         
-        # Welcome Carousel template SID - giftupoint_welcoming_10022026
-        # 8-card category carousel with Quick Reply buttons (MARKETING category)
-        # Variables: {{1}}=name, {{2}}=store, {{3}}=amount, {{4}}=points, {{5}}=total
-        # Content SID: HXb7bb3fd15a9a8c49c1ed742459d2c9d1
+        # Welcome Carousel template SID - giftupoint_welcoming_27012026
+        # 3-card onboarding carousel with Quick Reply buttons
+        # Variables: {{1}}=name, {{2}}=store, {{3}}=initial_points, {{4}}=total_points
+        # Content SID: HX11b51d7655327260998c7298f5dd6bd2
         self.template_welcome_carousel = os.getenv("TWILIO_TEMPLATE_WELCOME_CAROUSEL")
 
         if not self.account_sid or not self.auth_token:
@@ -1205,282 +1202,6 @@ _GiftuPoint_"""
                 customer_phone, store_name, customer_points, rewards
             )
 
-    async def send_category_stores_list_picker(
-        self,
-        customer_phone: str,
-        customer_name: str,
-        category_label: str,
-        stores_data: List[Dict],
-        is_member: bool = False,
-        emoji: str = "🎁",
-        total_points: int = 0
-    ) -> bool:
-        """
-        Send an interactive list-picker showing merchants in a category.
-        
-        When user selects a merchant, the callback ID (POINTS:{store_id}) triggers
-        showing their points at that specific merchant.
-        
-        Args:
-            customer_phone: Customer WhatsApp number
-            customer_name: Customer name
-            category_label: Category display label (e.g., "Restaurant", "Coffee Shop")
-            stores_data: List of dicts with store_id, store_name, points (0 if not member)
-            is_member: True if showing stores where customer is a member
-            emoji: Category emoji
-            total_points: Total points in this category (for members)
-            
-        Returns:
-            bool: True if sent successfully
-        """
-        if not self.client:
-            logger.error("WhatsApp service not initialized")
-            return False
-
-        try:
-            import requests
-            import uuid
-            
-            to_number = self._format_whatsapp_number(customer_phone)
-            
-            # Build list items (max 10 items for list-picker)
-            items = []
-            for s in stores_data[:10]:
-                store_name = s.get("store_name") or s.get("name", "Unknown Store")
-                store_id = s.get("store_id") or s.get("id", "")
-                points = s.get("points", 0)
-                
-                # Item display text (max 24 chars) - merchant name with points if member
-                if is_member and points > 0:
-                    # Show points in item text
-                    display_name = store_name[:16] if len(store_name) > 16 else store_name
-                    item_text = f"{display_name} ({points:,})"
-                    item_text = item_text[:24]
-                else:
-                    item_text = store_name[:24] if len(store_name) > 24 else store_name
-                
-                items.append({
-                    "item": item_text,
-                    "id": f"POINTS:{store_id}"  # ID for callback handling
-                })
-            
-            # Add "Kategori Lainnya" option at the end
-            items.append({
-                "item": "📋 Kategori Lainnya",
-                "id": "KATEGORI_LAINNYA"
-            })
-            
-            # Create dynamic content template via Content API
-            unique_name = f"category_list_{uuid.uuid4().hex[:8]}"
-            
-            if is_member:
-                body_text = f"{emoji} *{category_label.upper()}*\n\nHalo {customer_name}!\n\nKamu terdaftar di *{len(stores_data)}* merchant.\nTotal: *{total_points:,}* poin\n\nPilih toko untuk detail:"
-            else:
-                body_text = f"{emoji} *{category_label.upper()}*\n\nHalo {customer_name}!\n\nAda *{len(stores_data)}* merchant tersedia.\nKamu belum jadi member di kategori ini.\n\nPilih untuk info:"
-            
-            content_payload = {
-                "friendly_name": unique_name,
-                "language": "id",
-                "types": {
-                    "twilio/list-picker": {
-                        "body": body_text,
-                        "button": "Pilih Toko",
-                        "items": items
-                    },
-                    "twilio/text": {
-                        "body": body_text
-                    }
-                }
-            }
-            
-            # Create the content template
-            content_url = "https://content.twilio.com/v1/Content"
-            auth = (self.account_sid, self.auth_token)
-            
-            create_response = requests.post(
-                content_url,
-                json=content_payload,
-                auth=auth
-            )
-            
-            if create_response.status_code not in [200, 201]:
-                logger.error(f"Failed to create category list template: {create_response.status_code} - {create_response.text}")
-                return False
-            
-            content_data = create_response.json()
-            content_sid = content_data.get("sid")
-            
-            if not content_sid:
-                logger.error("No content SID returned from Content API")
-                return False
-            
-            logger.info(f"Created dynamic category list-picker template: {content_sid}")
-            
-            # Send the message using the content template
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=content_sid
-            )
-            
-            logger.info(f"Category stores list-picker sent: SID {message.sid}")
-            await self.log_message(message.sid, to_number, "category_stores_list_picker")
-            
-            # Clean up: Delete the temporary template after sending
-            try:
-                delete_url = f"{content_url}/{content_sid}"
-                requests.delete(delete_url, auth=auth)
-                logger.info(f"Cleaned up temporary template: {content_sid}")
-            except Exception as cleanup_error:
-                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
-            
-            return True
-
-        except PhoneNumberValidationError as e:
-            logger.error(f"Invalid phone number: {str(e)}")
-            return False
-        except TwilioRestException as e:
-            logger.error(f"Failed to send category stores list-picker: {e.msg}")
-            return False
-        except Exception as e:
-            logger.error(f"Unexpected error sending category stores list-picker: {str(e)}")
-            return False
-
-    async def send_all_categories_list_picker(
-        self,
-        customer_phone: str,
-        customer_name: str,
-        category_counts: Dict[str, int],
-        total_points: int
-    ) -> bool:
-        """
-        Send an interactive list-picker showing all category options.
-        
-        When user selects a category, the callback ID (LIHAT_MERCHANT_*) triggers
-        showing merchants in that category.
-        
-        Args:
-            customer_phone: Customer WhatsApp number
-            customer_name: Customer name
-            category_counts: Dict mapping category to count of stores customer is member of
-            total_points: Total points across all merchants
-            
-        Returns:
-            bool: True if sent successfully
-        """
-        if not self.client:
-            logger.error("WhatsApp service not initialized")
-            return False
-
-        try:
-            import requests
-            import uuid
-            
-            to_number = self._format_whatsapp_number(customer_phone)
-            
-            # Category info for display
-            categories = [
-                {"key": "coffee_bakery", "label": "Coffee & Bakery", "emoji": "☕", "button_id": "LIHAT_MERCHANT_COFFEE"},
-                {"key": "general_retail", "label": "General Retail", "emoji": "🛒", "button_id": "LIHAT_MERCHANT_RETAIL"},
-                {"key": "salon_barbershop", "label": "Salon & Barbershop", "emoji": "💇", "button_id": "LIHAT_MERCHANT_BARBERSHOP"},
-                {"key": "laundry_garment", "label": "Laundry & Garment", "emoji": "👔", "button_id": "LIHAT_MERCHANT_LAUNDRY"},
-                {"key": "bookstore", "label": "Bookstore", "emoji": "📚", "button_id": "LIHAT_MERCHANT_BOOKSTORE"},
-                {"key": "beauty_personal", "label": "Beauty & Personal", "emoji": "💄", "button_id": "LIHAT_MERCHANT_BEAUTYCARE"},
-                {"key": "meat_grocery", "label": "Meat & Grocery", "emoji": "🥩", "button_id": "LIHAT_MERCHANT_GROCERY"},
-                {"key": "restaurant", "label": "Restaurant", "emoji": "🍽️", "button_id": "LIHAT_MERCHANT_RESTAURANT"},
-            ]
-            
-            # Build list items
-            items = []
-            for cat in categories:
-                count = category_counts.get(cat["key"], 0)
-                if count > 0:
-                    item_text = f"{cat['emoji']} {cat['label']} ({count})"
-                else:
-                    item_text = f"{cat['emoji']} {cat['label']}"
-                
-                # Truncate to 24 chars
-                item_text = item_text[:24] if len(item_text) > 24 else item_text
-                
-                items.append({
-                    "item": item_text,
-                    "id": cat["button_id"]
-                })
-            
-            # Create dynamic content template via Content API
-            unique_name = f"all_categories_{uuid.uuid4().hex[:8]}"
-            
-            member_count = sum(category_counts.values())
-            body_text = f"*PILIH KATEGORI MERCHANT*\n\nHalo {customer_name}! 👋\n\nTotal Poin: *{total_points:,}*\nMember di: *{member_count}* merchant\n\nPilih kategori:"
-            
-            content_payload = {
-                "friendly_name": unique_name,
-                "language": "id",
-                "types": {
-                    "twilio/list-picker": {
-                        "body": body_text,
-                        "button": "Pilih Kategori",
-                        "items": items
-                    },
-                    "twilio/text": {
-                        "body": body_text
-                    }
-                }
-            }
-            
-            # Create the content template
-            content_url = "https://content.twilio.com/v1/Content"
-            auth = (self.account_sid, self.auth_token)
-            
-            create_response = requests.post(
-                content_url,
-                json=content_payload,
-                auth=auth
-            )
-            
-            if create_response.status_code not in [200, 201]:
-                logger.error(f"Failed to create all categories template: {create_response.status_code} - {create_response.text}")
-                return False
-            
-            content_data = create_response.json()
-            content_sid = content_data.get("sid")
-            
-            if not content_sid:
-                logger.error("No content SID returned from Content API")
-                return False
-            
-            logger.info(f"Created dynamic all categories list-picker template: {content_sid}")
-            
-            # Send the message using the content template
-            message = self.client.messages.create(
-                from_=self.whatsapp_number,
-                to=to_number,
-                content_sid=content_sid
-            )
-            
-            logger.info(f"All categories list-picker sent: SID {message.sid}")
-            await self.log_message(message.sid, to_number, "all_categories_list_picker")
-            
-            # Clean up: Delete the temporary template after sending
-            try:
-                delete_url = f"{content_url}/{content_sid}"
-                requests.delete(delete_url, auth=auth)
-                logger.info(f"Cleaned up temporary template: {content_sid}")
-            except Exception as cleanup_error:
-                logger.warning(f"Failed to cleanup template {content_sid}: {cleanup_error}")
-            
-            return True
-
-        except PhoneNumberValidationError as e:
-            logger.error(f"Invalid phone number: {str(e)}")
-            return False
-        except TwilioRestException as e:
-            logger.error(f"Failed to send all categories list-picker: {e.msg}")
-            return False
-        except Exception as e:
-            logger.error(f"Unexpected error sending all categories list-picker: {str(e)}")
-            return False
-
     async def _send_reward_list_fallback(
         self,
         customer_phone: str,
@@ -1536,73 +1257,45 @@ _GiftuPoint_"""
     # WELCOME CAROUSEL (for customer onboarding)
     # =========================================================================
     #
-    # Template: giftupoint_welcoming_10022026 (8-card category carousel)
-    # Content SID: HXb7bb3fd15a9a8c49c1ed742459d2c9d1 (set via TWILIO_TEMPLATE_WELCOME_CAROUSEL env var)
+    # Template: giftupoint_welcoming_27012026
+    # Content SID: HX11b51d7655327260998c7298f5dd6bd2
     # Language: id (Indonesian)
-    # Category: MARKETING
+    # Category: UTILITY
+    # Status: Under Review (WhatsApp approval)
     #
     # Variables:
     #   {{1}} = Customer name
-    #   {{2}} = Store name (merchant location)
-    #   {{3}} = Transaction amount (Rp)
-    #   {{4}} = Points earned
-    #   {{5}} = Total points
+    #   {{2}} = Store name
+    #   {{3}} = Initial points (bonus pendaftaran)
+    #   {{4}} = Total points
     #
     # Body:
-    # *Selamat Datang di GiftuPoint!*
-    # Halo, {{1}}!
-    # Terima kasih telah bergabung dengan program loyalitas di {{2}}. 
-    # Berikut detail transaksi kamu:
-    # Lokasi Merchant: {{2}}
-    # Jumlah Transaksi: Rp{{3}}
-    # Poin diperoleh: +{{4}}
-    # Total Poin Sekarang: +{{5}}
-    # ...
+    # 🎉 SELAMAT DATANG!
+    # Halo {{1}} 👋
+    # Selamat bergabung sebagai member {{2}}!
+    # 🎁 BONUS PENDAFTARAN
+    # ⭐ Poin Awal: +{{3}}
+    # 💰 TOTAL POIN: {{4}}
     #
-    # Cards (6 category cards):
+    # Cards:
     # ┌─────────────────────────────────────────────────────────────────────────┐
-    # │ Card 1: Coffee Shops                                                    │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/coffee-shop.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_COFFEE" │
+    # │ Card 1: 🎯 Kumpulkan Poin                                               │
+    # │   Body:   "Belanja di toko partner & dapatkan poin setiap transaksi!" │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card1.png │
+    # │   Button: QUICK_REPLY, title="Cara Dapat Poin", id="HOW_TO_EARN"       │
     # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 2: General Retail                                                  │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/general-retail.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_RETAIL" │
+    # │ Card 2: 💳 Cek Poin                                                     │
+    # │   Body:   "Pantau saldo poin kamu kapan saja lewat WhatsApp!"         │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card2.png │
+    # │   Button: QUICK_REPLY, title="Cek Poin", id="CEK_POIN"                 │
     # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 3: Salon & Barbershop                                              │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/barbershop.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_BARBERSHOP" │
-    # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 4: Bookstore                                                       │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/bookstore.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_BOOKSTORE" │
-    # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 5: Meat & Grocery Shops                                            │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/groceries.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_GROCERY" │
-    # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 6: Restaurant                                                      │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/restaurant.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_RESTAURANT" │
-    # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 7: Laundry & Garment Care                                          │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/laundrycare.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_LAUNDRY" │
-    # ├─────────────────────────────────────────────────────────────────────────┤
-    # │ Card 8: Beauty & Personal Care                                          │
-    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/beautycare.png │
-    # │   Button: QUICK_REPLY, title="Lihat Merchant", id="LIHAT_MERCHANT_BEAUTYCARE" │
+    # │ Card 3: 🎁 Tukar Reward                                                 │
+    # │   Body:   "Tukarkan poin dengan reward menarik dari toko favorit!"    │
+    # │   Media:  https://gitlab.com/giftu/artwork/-/raw/main/twilio/giftupoint-card3.png │
+    # │   Button: QUICK_REPLY, title="Lihat Reward", id="LIHAT_REWARD"         │
     # └─────────────────────────────────────────────────────────────────────────┘
     #
-    # Category to button mapping:
-    #   LIHAT_MERCHANT_COFFEE     -> coffee_bakery
-    #   LIHAT_MERCHANT_RETAIL     -> general_retail
-    #   LIHAT_MERCHANT_BARBERSHOP -> salon_barbershop
-    #   LIHAT_MERCHANT_BOOKSTORE  -> bookstore
-    #   LIHAT_MERCHANT_GROCERY    -> meat_grocery
-    #   LIHAT_MERCHANT_RESTAURANT -> restaurant
-    #   LIHAT_MERCHANT_LAUNDRY    -> laundry_garment
-    #   LIHAT_MERCHANT_BEAUTYCARE -> beauty_personal
+    # Set in .env: TWILIO_TEMPLATE_WELCOME_CAROUSEL=HX11b51d7655327260998c7298f5dd6bd2
     #
     # =========================================================================
 
@@ -1611,8 +1304,7 @@ _GiftuPoint_"""
         customer_phone: str,
         customer_name: str,
         store_name: str,
-        transaction_amount: int,
-        points_earned: int,
+        initial_points: int,
         total_points: int
     ) -> bool:
         """
@@ -1620,23 +1312,18 @@ _GiftuPoint_"""
         
         REQUIRES: TWILIO_TEMPLATE_WELCOME_CAROUSEL must be set with an approved template SID.
         
-        Template: giftupoint_welcoming_10022026 (8-card category carousel)
-        Content SID: HXb7bb3fd15a9a8c49c1ed742459d2c9d1
-        Category: MARKETING
-        
+        Template: giftupoint_welcoming_27012026
         Variables:
-            {{1}} = customer_name (e.g., "Ananda")
-            {{2}} = store_name (merchant location, e.g., "DLanggu Coffee")
-            {{3}} = transaction_amount (Rp, e.g., "30000" -> formatted as "30.000")
-            {{4}} = points_earned (e.g., "2")
-            {{5}} = total_points (e.g., "100")
+            {{1}} = customer_name
+            {{2}} = store_name  
+            {{3}} = initial_points (bonus pendaftaran)
+            {{4}} = total_points
         
         Args:
             customer_phone: Customer WhatsApp number
             customer_name: Customer name for personalization
             store_name: Name of the store customer registered at
-            transaction_amount: Initial transaction amount
-            points_earned: Points earned from transaction
+            initial_points: Bonus points given at registration
             total_points: Customer's total points
             
         Returns:
@@ -1648,18 +1335,19 @@ _GiftuPoint_"""
         
         if not self.template_welcome_carousel:
             logger.warning("Welcome carousel template not configured. Falling back to notification template.")
-            # Fallback to notification template
+            # Fallback to notification template (which MUST be configured for the system to work)
+            # Text messages don't work for new customers without a 24h session window!
             if self.template_notification:
                 return await self.send_notification(
                     customer_phone=customer_phone,
                     customer_name=customer_name,
                     store_name=store_name,
-                    transaction_amount=transaction_amount,
-                    points_earned=points_earned,
+                    transaction_amount=0,  # No transaction yet
+                    points_earned=initial_points,
                     total_points=total_points
                 )
             else:
-                logger.error("No template configured for welcome message.")
+                logger.error("No template configured for welcome message. Cannot send to new customers without a 24h session.")
                 return False
 
         try:
@@ -1673,9 +1361,8 @@ _GiftuPoint_"""
                 content_variables=json.dumps({
                     "1": customer_name,
                     "2": store_name,
-                    "3": f"{transaction_amount:,}".replace(",", "."),
-                    "4": str(points_earned),
-                    "5": str(total_points)
+                    "3": str(initial_points),
+                    "4": str(total_points)
                 })
             )
             
@@ -1689,14 +1376,15 @@ _GiftuPoint_"""
         except TwilioRestException as e:
             logger.error(f"Failed to send welcome carousel: {e.msg}")
             # Fallback to notification template if carousel fails
+            # Text messages don't work for new customers without a 24h session window!
             logger.info("Falling back to notification template for welcome")
             if self.template_notification:
                 return await self.send_notification(
                     customer_phone=customer_phone,
                     customer_name=customer_name,
                     store_name=store_name,
-                    transaction_amount=transaction_amount,
-                    points_earned=points_earned,
+                    transaction_amount=0,
+                    points_earned=initial_points,
                     total_points=total_points
                 )
             return False
