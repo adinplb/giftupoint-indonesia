@@ -119,7 +119,7 @@ class WhatsAppService:
             self.client = Client(self.account_sid, self.auth_token)
             self.request_validator = RequestValidator(self.auth_token)
             logger.info(f"WhatsApp service initialized with number: {self.whatsapp_number}")
-            logger.info(f"Templates: notification={self.template_notification}, welcome_carousel={self.template_welcome_carousel}")
+            logger.info(f"Templates: notification={self.template_notification}, welcome_carousel={self.template_welcome_carousel}, notification_carousel={self.template_notification_carousel}")
         
         # Message log storage (in-memory, will be persisted to DB via log_message method)
         self._message_logs: List[MessageLogEntry] = []
@@ -299,12 +299,12 @@ class WhatsAppService:
                 return True
 
             except TwilioRestException as e:
-                logger.warning(f"Template failed: {e.msg} (Code: {e.code}), trying text fallback")
+                logger.warning(f"Template failed: {e.msg} (Code: {e.code}), trying text fallback. Template SID used: {template_sid}")
             except PhoneNumberValidationError as e:
                 logger.error(f"Invalid phone number: {e}")
                 return False
             except Exception as e:
-                logger.warning(f"Template error: {str(e)}, trying text fallback")
+                logger.warning(f"Template error: {str(e)}, trying text fallback. Template SID used: {template_sid}")
 
         # Fallback to text message
         return await self._send_notification_fallback(
