@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3 } from 'lucide-react';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3, Banknote } from 'lucide-react';
 import { redemptionsAPI } from '../services/api';
 
 // Period options
@@ -15,6 +15,7 @@ const REDEMPTION_ITEMS_PER_PAGE = 5;
 export default function PerformanceView({ stats, transactions = [], stores = [], billingStatus }) {
   const [period, setPeriod] = useState(7);
   const [currentPage, setCurrentPage] = useState(1);
+  const [chartType, setChartType] = useState('transactions'); // 'transactions' or 'revenue'
   
   // Billing status helpers
   const isTrialActive = billingStatus?.billing_status === 'trial';
@@ -126,7 +127,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
       periodDays.push({
         date: date,
         label: label,
-        count: 0
+        count: 0,
+        amount: 0
       });
     }
 
@@ -143,21 +145,26 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
         
         if (matchingDay) {
           matchingDay.count += 1;
+          matchingDay.amount += tx.order_amount || tx.amount || 0;
         }
       } catch (e) {
         // Skip invalid dates
       }
     });
 
-    return periodDays.map(d => ({ day: d.label, count: d.count }));
+    return periodDays.map(d => ({ day: d.label, count: d.count, amount: d.amount }));
   }, [transactions, period]);
 
   const maxCount = Math.max(...chartData.map(d => d.count), 1);
+  const maxAmount = Math.max(...chartData.map(d => d.amount), 1);
 
   // Calculate summary metrics
   const summaryMetrics = useMemo(() => {
     const totalVolume = chartData.reduce((a, b) => a + b.count, 0);
     const avgPerDay = (totalVolume / period).toFixed(1);
+    
+    const totalRevenue = chartData.reduce((a, b) => a + b.amount, 0);
+    const avgRevenuePerDay = totalRevenue / period;
 
     // Calculate trend (comparing first half vs second half)
     const midPoint = Math.floor(period / 2);
@@ -165,8 +172,14 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
     const secondHalf = chartData.slice(midPoint).reduce((a, b) => a + b.count, 0);
     const trend = secondHalf >= firstHalf ? 'up' : 'down';
     const trendPercent = firstHalf > 0 ? (((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1) : (secondHalf > 0 ? 100 : 0);
+    
+    // Revenue trend
+    const firstHalfRevenue = chartData.slice(0, midPoint).reduce((a, b) => a + b.amount, 0);
+    const secondHalfRevenue = chartData.slice(midPoint).reduce((a, b) => a + b.amount, 0);
+    const revenueTrend = secondHalfRevenue >= firstHalfRevenue ? 'up' : 'down';
+    const revenueTrendPercent = firstHalfRevenue > 0 ? (((secondHalfRevenue - firstHalfRevenue) / firstHalfRevenue) * 100).toFixed(1) : (secondHalfRevenue > 0 ? 100 : 0);
 
-    return { totalVolume, avgPerDay, trend, trendPercent };
+    return { totalVolume, avgPerDay, trend, trendPercent, totalRevenue, avgRevenuePerDay, revenueTrend, revenueTrendPercent };
   }, [chartData, period]);
 
   return (
@@ -259,9 +272,18 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
       {/* Transaction Trend Chart */}
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-          <div className="flex items-center gap-2 p-1.5 bg-slate-100 rounded-xl">
-            <button className="px-4 py-2 text-xs font-bold rounded-lg bg-white shadow-sm text-slate-800 flex items-center gap-1.5">
+          <div className="flex items-center gap-1 p-1.5 bg-slate-100 rounded-xl">
+            <button 
+              onClick={() => setChartType('transactions')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all duration-200 ${chartType === 'transactions' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500 hover:text-slate-700'}`}
+            >
               <BarChart3 className="w-4 h-4" /> Transaksi
+            </button>
+            <button 
+              onClick={() => setChartType('revenue')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all duration-200 ${chartType === 'revenue' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500 hover:text-slate-700'}`}
+            >
+              <Banknote className="w-4 h-4" /> Omzet
             </button>
           </div>
           <div className="flex items-center gap-1 p-1.5 border-2 border-slate-200 rounded-xl bg-white">
@@ -284,7 +306,9 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
         {/* Bar Chart */}
         <div className="flex items-end justify-between gap-1 pt-4 overflow-x-auto" style={{ height: '200px' }}>
           {chartData.map((data, i) => {
-            const heightPx = maxCount > 0 ? (data.count / maxCount) * 160 : 0;
+            const value = chartType === 'transactions' ? data.count : data.amount;
+            const maxValue = chartType === 'transactions' ? maxCount : maxAmount;
+            const heightPx = maxValue > 0 ? (value / maxValue) * 160 : 0;
             const labelInterval = period <= 7 ? 1 : period <= 14 ? 2 : 5;
             const showLabel = i % labelInterval === 0 || i === chartData.length - 1;
             
@@ -296,12 +320,15 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               >
                 <div className="relative group w-full flex justify-center items-end" style={{ height: '160px' }}>
                   <div
-                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} bg-gradient-to-t from-teal-500 to-brand-teal rounded-t-xl transition-all duration-500 hover:from-teal-400 hover:to-teal-300 cursor-pointer shadow-sm`}
+                    className={`w-full ${period > 14 ? 'max-w-[16px]' : 'max-w-[40px]'} ${chartType === 'transactions' ? 'bg-gradient-to-t from-teal-500 to-brand-teal hover:from-teal-400 hover:to-teal-300' : 'bg-gradient-to-t from-emerald-500 to-green-400 hover:from-emerald-400 hover:to-green-300'} rounded-t-xl transition-all duration-500 cursor-pointer shadow-sm`}
                     style={{ height: `${Math.max(heightPx, 4)}px` }}
                   >
                     {/* Tooltip */}
                     <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[11px] py-2 px-4 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 shadow-xl font-bold">
-                      {data.day}: {data.count} Transaksi
+                      {chartType === 'transactions' 
+                        ? `${data.day}: ${data.count} Transaksi`
+                        : `${data.day}: Rp ${data.amount.toLocaleString('id-ID')}`
+                      }
                     </div>
                   </div>
                 </div>
@@ -315,18 +342,37 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
 
         {/* Summary Metrics */}
         <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4">
-          <div className="p-3 sm:p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
-            <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">TOTAL VOLUME</p>
-            <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
-            <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">Last {period} days</p>
-          </div>
-          <div className="p-3 sm:p-4 border border-slate-100 rounded-xl">
-            <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
-            <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
-            <p className={`text-[10px] sm:text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
-              {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}%
-            </p>
-          </div>
+          {chartType === 'transactions' ? (
+            <>
+              <div className="p-3 sm:p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">TOTAL TRANSAKSI</p>
+                <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">{period} hari terakhir</p>
+              </div>
+              <div className="p-3 sm:p-4 border border-slate-100 rounded-xl">
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
+                <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
+                <p className={`text-[10px] sm:text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
+                  {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}%
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="p-3 sm:p-4 bg-gradient-to-br from-emerald-50 to-white border border-emerald-100 rounded-xl">
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">TOTAL OMZET</p>
+                <p className="text-lg sm:text-xl font-black text-slate-800">Rp {summaryMetrics.totalRevenue.toLocaleString('id-ID')}</p>
+                <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">{period} hari terakhir</p>
+              </div>
+              <div className="p-3 sm:p-4 border border-emerald-100 rounded-xl">
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
+                <p className="text-lg sm:text-xl font-black text-slate-800">Rp {Math.round(summaryMetrics.avgRevenuePerDay).toLocaleString('id-ID')}</p>
+                <p className={`text-[10px] sm:text-xs font-bold ${summaryMetrics.revenueTrend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
+                  {summaryMetrics.revenueTrend === 'up' ? '+' : ''}{summaryMetrics.revenueTrendPercent}%
+                </p>
+              </div>
+            </>
+          )}
         </div>
       </div>
 

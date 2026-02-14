@@ -18,6 +18,7 @@ import RewardsView from '../views/RewardsView';
 import SupportView from '../views/SupportView';
 import AccountView from '../views/AccountView';
 import BillingView from '../views/BillingView';
+import PointRulesView from '../views/PointRulesView';
 
 // Cashier Components
 import CashierDashboard from '../components/CashierDashboard';
@@ -35,7 +36,7 @@ export default function Dashboard() {
   
   // Use URL search params to persist current view on refresh
   const [searchParams, setSearchParams] = useSearchParams();
-  const validViews = ['performance', 'customers', 'rewards', 'billing', 'account'];
+  const validViews = ['performance', 'customers', 'rewards', 'rules', 'billing', 'account'];
   const viewFromUrl = searchParams.get('view');
   const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'performance';
   
@@ -220,6 +221,8 @@ export default function Dashboard() {
         );
       case 'billing':
         return <BillingView />;
+      case 'rules':
+        return <PointRulesView />;
       case 'support':
         return <SupportView />;
       case 'account':

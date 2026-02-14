@@ -4,7 +4,8 @@ import useAuthStore from '../stores/authStore';
 import { 
   ChevronLeft, ChevronRight, Gift, Clock, Ban, CheckCircle, 
   CreditCard, FileText, AlertTriangle, XCircle, Calendar, 
-  Lock, RefreshCw, Loader2, Phone, Sparkles 
+  Lock, RefreshCw, Loader2, Phone, Sparkles, Info,
+  TrendingUp, Percent, Rocket, Calculator
 } from 'lucide-react';
 
 export default function BillingView() {
@@ -862,6 +863,76 @@ export default function BillingView() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* How Success Fee Works - Info Section */}
+      <div className="table-brutalist-wrapper mt-6">
+        <div className="section-brutalist-header">
+          <h2 className="section-brutalist-title flex items-center gap-2">
+            <Info className="w-5 h-5" />
+            HOW OUR SUCCESS FEE WORKS?
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">Bagaimana sistem success fee kami bekerja</p>
+        </div>
+        
+        <div className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Incremental Revenue */}
+            <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-xl p-5 border-2 border-emerald-200">
+              <div className="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center mb-4">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
+              <h3 className="font-black text-slate-900 text-lg mb-2">INCREMENTAL REVENUE</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Kami hanya menghitung fee dari transaksi member yang kembali berbelanja. 
+                Bukan dari semua transaksi, tapi khusus dari repeat customers yang datang 
+                karena program loyalty Anda.
+              </p>
+            </div>
+
+            {/* Fair 5% Model */}
+            <div className="bg-gradient-to-br from-violet-50 to-indigo-50 rounded-xl p-5 border-2 border-violet-200">
+              <div className="w-12 h-12 bg-violet-500 rounded-xl flex items-center justify-center mb-4">
+                <Percent className="w-6 h-6 text-white" />
+              </div>
+              <h3 className="font-black text-slate-900 text-lg mb-2">FAIR 5% MODEL</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Cukup 5% dari nilai transaksi repeat customer. Tidak ada biaya bulanan, 
+                tidak ada setup fee, tidak ada biaya tersembunyi. Anda hanya membayar 
+                ketika program kami berhasil mendatangkan pelanggan kembali.
+              </p>
+            </div>
+
+            {/* Sustainable Growth */}
+            <div className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl p-5 border-2 border-amber-200">
+              <div className="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center mb-4">
+                <Rocket className="w-6 h-6 text-white" />
+              </div>
+              <h3 className="font-black text-slate-900 text-lg mb-2">SUSTAINABLE GROWTH</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Model bisnis kami selaras dengan kesuksesan Anda. Semakin banyak repeat 
+                customer, semakin berkembang bisnis Anda, dan kami turut bertumbuh bersama. 
+                Win-win solution untuk pertumbuhan berkelanjutan.
+              </p>
+            </div>
+          </div>
+
+          {/* Additional Info */}
+          <div className="mt-6 bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-slate-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Calculator className="w-4 h-4 text-slate-600" />
+              </div>
+              <div>
+                <h4 className="font-bold text-slate-800 text-sm">Contoh Perhitungan</h4>
+                <p className="text-xs text-slate-600 mt-1">
+                  Member A berbelanja Rp 100.000 → Success Fee = Rp 5.000 (5%). 
+                  Jika member tersebut tidak pernah kembali, Anda tidak perlu membayar fee apapun untuk member tersebut.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Payment Modal */}
