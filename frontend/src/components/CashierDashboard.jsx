@@ -539,6 +539,7 @@ export default function CashierDashboard() {
 // POS Integration Modal Component
 function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   const [spend, setSpend] = useState('');
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   const calculatePreviewPoints = (amount) => {
     if (!amount || isNaN(amount)) return 0;
@@ -548,6 +549,64 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   };
 
   const calculatedPoints = spend ? calculatePreviewPoints(Number(spend)) : 0;
+  const customerName = customer?.name || customer?.full_name || 'Customer';
+
+  // Format currency for display
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('id-ID').format(amount);
+  };
+
+  // Confirmation step
+  if (showConfirmation) {
+    return (
+      <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+          <div className="p-8 border-b border-slate-100 bg-amber-50 flex justify-between items-center">
+            <h2 className="text-xl font-black text-slate-800 tracking-tight">Konfirmasi Transaksi</h2>
+            <button onClick={() => setShowConfirmation(false)} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
+              &times;
+            </button>
+          </div>
+          <div className="p-8 space-y-6">
+            <p className="text-center text-slate-600 font-medium">
+              Pastikan data transaksi sudah benar:
+            </p>
+            
+            <div className="bg-slate-50 rounded-2xl p-6 space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-slate-500">Member</span>
+                <span className="font-bold text-slate-800">{customerName}</span>
+              </div>
+              <div className="border-t border-slate-200"></div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-slate-500">Nominal</span>
+                <span className="font-bold text-slate-800 text-lg">Rp {formatCurrency(Number(spend))}</span>
+              </div>
+              <div className="border-t border-slate-200"></div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-slate-500">Poin Didapat</span>
+                <span className="font-bold text-emerald-600 text-lg">+{calculatedPoints} poin</span>
+              </div>
+            </div>
+          </div>
+          <div className="p-8 pt-0 grid grid-cols-2 gap-4">
+            <button
+              onClick={() => setShowConfirmation(false)}
+              className="py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+            >
+              Kembali
+            </button>
+            <button
+              onClick={() => onSave(Number(spend), calculatedPoints)}
+              className="py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-xl"
+            >
+              Ya, Simpan
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -597,11 +656,11 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
             Batal
           </button>
           <button
-            onClick={() => onSave(Number(spend), calculatedPoints)}
+            onClick={() => setShowConfirmation(true)}
             disabled={!spend}
             className="py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 active:scale-95 transition-all shadow-xl disabled:bg-slate-300"
           >
-            Konfirmasi
+            Lanjutkan
           </button>
         </div>
       </div>
