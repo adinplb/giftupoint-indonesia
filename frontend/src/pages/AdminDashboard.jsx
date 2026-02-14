@@ -5,7 +5,20 @@ import useAuthStore from '../stores/authStore';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminHeader from '../components/AdminHeader';
 import AdminBottomNav from '../components/AdminBottomNav';
-import { Gift, Clock, Ban, CheckCircle, Loader2, Rocket, Lock, Unlock, Trash2, XCircle, Calendar, Download, Check, X, AlertTriangle } from 'lucide-react';
+import { Gift, Clock, Ban, CheckCircle, Loader2, Rocket, Lock, Unlock, Trash2, XCircle, Calendar, Download, Check, X, AlertTriangle, Tag } from 'lucide-react';
+
+// Store category labels
+const STORE_CATEGORY_LABELS = {
+  coffee_bakery: 'Coffee & Bakery Shops',
+  general_retail: 'General Retail',
+  salon_barbershop: 'Salon & Barbershop',
+  laundry_garment: 'Laundry & Garment Care',
+  bookstore: 'Bookstore',
+  beauty_personal: 'Beauty & Personal Care',
+  meat_grocery: 'Meat & Grocery Shops',
+  restaurant: 'Restaurant',
+  other: 'Other',
+};
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -457,6 +470,7 @@ export default function AdminDashboard() {
               <tr>
                 <th className="text-left">Merchant ID</th>
                 <th className="text-left">Merchant Name</th>
+                <th className="text-left">Category</th>
                 <th className="text-left">Registered</th>
                 <th className="text-left">Customers</th>
                 <th className="text-left">Billing Status</th>
@@ -469,7 +483,7 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-100">
               {merchants.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="px-6 py-12 text-center">
+                  <td colSpan="10" className="px-6 py-12 text-center">
                     <div className="text-slate-400 text-sm font-medium">No merchants found</div>
                   </td>
                 </tr>
@@ -486,6 +500,16 @@ export default function AdminDashboard() {
                       <div className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
                         {truncateText(merchant.business_name || merchant.email, 22)}
                       </div>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {merchant.store_category ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-teal-50 text-teal-700 rounded-lg">
+                          <Tag className="w-3 h-3" />
+                          {STORE_CATEGORY_LABELS[merchant.store_category] || merchant.store_category}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
                     </td>
                     <td className="whitespace-nowrap text-xs text-slate-500">
                       {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
