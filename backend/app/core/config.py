@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     TWILIO_TEMPLATE_TRANSACTION_CONFIRMATION: str | None = None  # HXxxxxx
     TWILIO_TEMPLATE_VOUCHER_DELIVERY: str | None = None  # HXxxxxx
     TWILIO_TEMPLATE_PROMOTIONAL_OFFER: str | None = None  # HXxxxxx
+    TWILIO_TEMPLATE_MEMBERSHIP: str | None = None  # HXe9f61550485ed762a916cdbe92a3ed2e
+    TWILIO_TEMPLATE_NO_MERCHANT: str | None = None  # HX3121f1c6ac8a960aa77972c87e19c54d
+    TWILIO_TEMPLATE_CATEGORY_CARDS: str | None = None  # HXb5eb368f68c3dd7ca96ea17bf9130071
+    TWILIO_TEMPLATE_NOTIFICATION_CAROUSEL: str | None = None  # HXb1d7ccd8cdf63e9377d7690b8faeea14
 
     # Legacy Meta API support (for backward compatibility during migration)
     META_ACCESS_TOKEN: str | None = None  # From Meta Developer Dashboard

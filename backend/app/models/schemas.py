@@ -97,10 +97,37 @@ class ResendVerificationRequest(BaseModel):
 
 # ============= STORE SCHEMAS =============
 
+class StoreCategory(str, Enum):
+    COFFEE_BAKERY = "coffee_bakery"
+    GENERAL_RETAIL = "general_retail"
+    SALON_BARBERSHOP = "salon_barbershop"
+    LAUNDRY_GARMENT = "laundry_garment"
+    BOOKSTORE = "bookstore"
+    BEAUTY_PERSONAL = "beauty_personal"
+    MEAT_GROCERY = "meat_grocery"
+    RESTAURANT = "restaurant"
+    OTHER = "other"
+
+
+# Category labels for display
+STORE_CATEGORY_LABELS = {
+    "coffee_bakery": "Coffee & Bakery Shops",
+    "general_retail": "General Retail",
+    "salon_barbershop": "Salon & Barbershop",
+    "laundry_garment": "Laundry & Garment Care",
+    "bookstore": "Bookstore",
+    "beauty_personal": "Beauty & Personal Care",
+    "meat_grocery": "Meat & Grocery Shops",
+    "restaurant": "Restaurant",
+    "other": "Other",
+}
+
+
 class StoreBase(BaseModel):
     name: str
     address: Optional[str] = ""
     phone_number: Optional[str] = ""
+    category: Optional[StoreCategory] = StoreCategory.OTHER
     image_url: Optional[str] = None  # Store/merchant image for WhatsApp carousel
     is_active: bool = True
 
@@ -113,6 +140,7 @@ class StoreUpdate(BaseModel):
     name: Optional[str] = None
     address: Optional[str] = None
     phone_number: Optional[str] = None
+    category: Optional[StoreCategory] = None
     image_url: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -646,6 +674,7 @@ class OwnerRegistration(BaseModel):
     """Owner registration - no login required, instant access"""
     full_name: str = Field(..., min_length=2, description="Owner's full name")
     coffee_shop_name: str = Field(..., min_length=2, description="Coffee shop name")
+    store_category: Optional[str] = Field("other", description="Store category (coffee_shop, restaurant, etc.)")
     whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
     email: EmailStr = Field(..., description="Active email address")
     password: Optional[str] = Field(None, min_length=6, description="Password for login (optional, defaults to WhatsApp number)")
@@ -792,6 +821,7 @@ class MerchantBillingInfo(BaseModel):
     email: str
     total_customers: int
     total_stores: int
+    store_category: Optional[str] = None  # Primary store category
     month_revenue: int  # Gross revenue for the month
     month_fee_due: int  # 5% fee due
     billing_status: str = "trial"  # trial, trial_expired, active, suspended

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
 from ..models.schemas import TransactionCreate, TransactionCreateManual, TransactionResponse
-from ..core.security import get_current_user, require_role
+from ..core.security import get_current_user, require_role, require_active_billing
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from .customers import get_customer_name_for_store
@@ -15,12 +15,13 @@ router = APIRouter(prefix="/transactions", tags=["Transactions"])
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     transaction_data: TransactionCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
 ):
     """
     Create a new transaction with auto-calculated points
     Cashier inputs: customer, store, transaction_amount
     System automatically calculates points based on owner's rules
+    Blocked when trial is expired or account is suspended.
     """
 
     # Verify customer exists and is active
@@ -155,11 +156,12 @@ async def create_transaction(
 @router.post("/manual", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 async def create_manual_transaction(
     transaction_data: TransactionCreateManual,
-    current_user: dict = Depends(require_role(["owner"]))
+    current_user: dict = Depends(require_active_billing(["owner"]))
 ):
     """
     Create a manual transaction (Owner only)
     For manual adjustments, no auto-calculation
+    Blocked when trial is expired or account is suspended.
     """
 
     # Verify customer exists
