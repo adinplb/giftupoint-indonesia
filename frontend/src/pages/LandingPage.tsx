@@ -378,15 +378,15 @@ const LandingPage: React.FC = () => {
       </section>
       
       {/* Partners */}
-      <section className="py-16 border-y border-slate-100 bg-slate-50/50 overflow-hidden">
+      <section className="py-16 sm:py-24 border-y border-slate-100 bg-slate-50/50 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
             {/* Header Section */}
-            <div className="text-center mb-12">
-                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter">
-                    Trusted by Modern F&B Brands
+            <div className="text-center mb-12 sm:mb-16">
+                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter mb-4">
+                    Trusted Partners
                 </h2>
-                <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-500 font-bold max-w-3xl mx-auto">
-                    Menjadi mitra strategis bagi berbagai brand F&B dalam memaksimalkan potensi bisnis mereka.
+                <p className="text-sm sm:text-lg font-bold text-slate-500 max-w-2xl mx-auto">
+                    Bergabung bersama merchant yang sudah merasakan manfaat program loyalitas berbasis WhatsApp.
                 </p>
             </div>
 
@@ -416,12 +416,12 @@ const LandingPage: React.FC = () => {
       {/* Reviews Section */}
       <section id="reviews" className="py-16 sm:py-32 px-4 sm:px-6 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tight">
-              What Business Owners Say
+          <div className="text-center mb-12 sm:mb-16">
+            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter mb-4">
+              What Owners Say
             </h2>
-            <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-500 max-w-3xl mx-auto">
-              Terbukti membantu ratusan outlet meningkatkan kunjungan ulang.
+            <p className="text-sm sm:text-lg font-bold text-slate-500 max-w-2xl mx-auto">
+              Cerita nyata dari merchant yang sudah merasakan dampak positif GiftuPoint.
             </p>
           </div>
 

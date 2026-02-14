@@ -218,6 +218,15 @@ class WhatsAppService:
         """
         return self.client.messages.create(**kwargs)
 
+    async def _send_message_async(self, **kwargs) -> object:
+        """
+        Send a Twilio message asynchronously without blocking the event loop.
+        
+        This wraps the synchronous Twilio client in asyncio.to_thread() to prevent
+        blocking the FastAPI event loop during API calls.
+        """
+        return await asyncio.to_thread(self.client.messages.create, **kwargs)
+
     def _format_currency(self, amount: int) -> str:
         """Format number as Indonesian currency string"""
         return f"{amount:,}".replace(",", ".")
@@ -284,7 +293,7 @@ class WhatsAppService:
                 template_type = "carousel" if self.template_notification_carousel else "quick_reply"
                 logger.info(f"Sending notification ({template_type}) to {customer_name} at {store_name}")
                 
-                message = self.client.messages.create(
+                message = await self._send_message_async(
                     from_=self.whatsapp_number,
                     to=to_number,
                     content_sid=template_sid,
@@ -308,7 +317,7 @@ class WhatsAppService:
 
         # Fallback to text message
         return await self._send_notification_fallback(
-            customer_phone, customer_name, store_name, 
+            customer_phone, customer_name, store_name,
             transaction_amount, points_earned, total_points
         )
 
@@ -441,7 +450,7 @@ class WhatsAppService:
                 
                 logger.info(f"Sending membership details (template) to {customer_name} for {store_name}")
                 
-                message = self.client.messages.create(
+                message = await self._send_message_async(
                     from_=self.whatsapp_number,
                     to=to_number,
                     content_sid=self.template_membership,
@@ -510,7 +519,7 @@ class WhatsAppService:
                 
                 logger.info(f"Sending no merchant message (template) to {customer_name} for {category_label}")
                 
-                message = self.client.messages.create(
+                message = await self._send_message_async(
                     from_=self.whatsapp_number,
                     to=to_number,
                     content_sid=self.template_no_merchant,
@@ -584,7 +593,7 @@ class WhatsAppService:
                     "5": "0"
                 }
             
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=template_sid,
@@ -641,7 +650,7 @@ Tukarkan poin dengan reward menarik di toko kami.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -687,7 +696,7 @@ Berlaku 24 jam.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -735,7 +744,7 @@ Terus kumpulkan poin untuk reward menarik berikutnya.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -777,7 +786,7 @@ Ayo bertransaksi sekarang.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -829,7 +838,7 @@ _Ketik "Lihat Reward" untuk tukar poin_
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -868,7 +877,7 @@ Atau mau coba eksplor kategori lainnya?
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -928,7 +937,7 @@ Gunakan poin untuk tukar reward.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -1157,7 +1166,7 @@ _GiftuPoint_"""
         try:
             to_number = self._format_whatsapp_number(to)
             
-            msg = self.client.messages.create(
+            msg = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message
@@ -1263,7 +1272,7 @@ _GiftuPoint_"""
             logger.info(f"Created dynamic list-picker template: {content_sid}")
             
             # Send the message using the content template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=content_sid
@@ -1330,7 +1339,7 @@ _GiftuPoint_"""
             
             # Build list items (max 10 items for list-picker)
             items = []
-            for m in memberships_data[:10]:
+            for m in memberships_data[:9]:  # Leave room for "Kategori Lainnya"
                 store_name = m.get("store_name", "Unknown Store")
                 store_id = m.get("store_id", "")
                 
@@ -1341,6 +1350,12 @@ _GiftuPoint_"""
                     "item": item_text,
                     "id": f"REWARDS:{store_id}"  # ID for callback handling
                 })
+            
+            # Add "Kategori Lainnya" option to browse other merchant categories
+            items.append({
+                "item": "Kategori Lainnya",
+                "id": "KATEGORI_LAINNYA"
+            })
             
             # Create dynamic content template via Content API
             unique_name = f"rewards_list_{uuid.uuid4().hex[:8]}"
@@ -1384,7 +1399,7 @@ _GiftuPoint_"""
             logger.info(f"Created dynamic rewards list-picker template: {content_sid}")
             
             # Send the message using the content template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=content_sid
@@ -1514,7 +1529,7 @@ _GiftuPoint_"""
             logger.info(f"Created dynamic reward list-picker template: {content_sid}")
             
             # Send the message using the content template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=content_sid
@@ -1652,7 +1667,7 @@ _GiftuPoint_"""
             logger.info(f"Created dynamic category list-picker template: {content_sid}")
             
             # Send the message using the content template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=content_sid
@@ -1787,7 +1802,7 @@ _GiftuPoint_"""
             logger.info(f"Created dynamic all categories list-picker template: {content_sid}")
             
             # Send the message using the content template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=content_sid
@@ -1854,7 +1869,7 @@ menukarkan reward Anda.
 
 _GiftuPoint_"""
 
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 body=message_body
@@ -2001,7 +2016,7 @@ _GiftuPoint_"""
             to_number = self._format_whatsapp_number(customer_phone)
             
             # Send carousel using approved template
-            message = self.client.messages.create(
+            message = await self._send_message_async(
                 from_=self.whatsapp_number,
                 to=to_number,
                 content_sid=self.template_welcome_carousel,
@@ -2068,14 +2083,14 @@ _GiftuPoint_"""
             to_number = self._format_whatsapp_number(to)
             
             if image_url:
-                msg = self.client.messages.create(
+                msg = await self._send_message_async(
                     from_=self.whatsapp_number,
                     to=to_number,
                     body=message,
                     media_url=[image_url]
                 )
             else:
-                msg = self.client.messages.create(
+                msg = await self._send_message_async(
                     from_=self.whatsapp_number,
                     to=to_number,
                     body=message
@@ -2126,14 +2141,14 @@ _GiftuPoint_"""
                 to_number = self._format_whatsapp_number(phone)
                 
                 if image_url:
-                    self.client.messages.create(
+                    await self._send_message_async(
                         from_=self.whatsapp_number,
                         to=to_number,
                         body=personalized_message,
                         media_url=[image_url]
                     )
                 else:
-                    self.client.messages.create(
+                    await self._send_message_async(
                         from_=self.whatsapp_number,
                         to=to_number,
                         body=personalized_message

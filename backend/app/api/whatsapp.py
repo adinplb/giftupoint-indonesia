@@ -430,6 +430,13 @@ async def handle_twilio_webhook(request: Request):
                 await handle_lihat_reward_all_merchants(clean_phone)
                 return {"status": "processed", "action": "lihat_reward"}
             
+            # Handle "Kembali" button from membership details template
+            # Shows the category carousel to let user browse other categories
+            elif button_payload.upper() == "KEMBALI":
+                logger.info("Processing KEMBALI button - sending category carousel")
+                await handle_merchant_category_carousel(clean_phone)
+                return {"status": "processed", "action": "kembali"}
+            
             elif button_payload.upper() == "HOW_TO_EARN":
                 # From welcome carousel - explain how to earn points
                 logger.info("Processing HOW_TO_EARN quick reply button")

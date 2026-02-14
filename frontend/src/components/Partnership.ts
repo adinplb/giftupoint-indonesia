@@ -21,7 +21,7 @@ export const REVIEWS: Review[] = [
   {
     id: 1,
     name: "Andi Wijaya",
-    role: "Owner, Kopi Wakijan",
+    role: "Owner, Wakijan Coffee",
     content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
     impact: "+35% Retention",
     avatar: "☕"
