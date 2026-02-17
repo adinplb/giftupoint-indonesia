@@ -425,11 +425,11 @@ const LandingPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="flex flex-wrap justify-center gap-8">
             {REVIEWS.map((review) => (
               <div 
                 key={review.id} 
-                className="p-8 bg-white border-4 border-slate-900 rounded-[2rem] shadow-[8px_8px_0_#8B5CF6] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all duration-200"
+                className="w-full md:max-w-lg flex-1 min-w-[300px] p-8 bg-white border-4 border-slate-900 rounded-[2rem] shadow-[8px_8px_0_#8B5CF6] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all duration-200"
               >
                 <div className="flex items-center gap-4 mb-6">
                   <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-2xl border-2 border-slate-900">
@@ -441,9 +441,11 @@ const LandingPage: React.FC = () => {
                   </div>
                 </div>
                 
-                <p className="text-slate-600 font-bold leading-relaxed mb-6 italic">
-                  "{review.content}"
-                </p>
+                <div className="relative mb-6 flex-grow">
+                  <p className="text-slate-600 font-bold leading-relaxed mb-6 italic">
+                    "{review.content}"
+                  </p>
+                </div>
                 
                 <div className="pt-4 border-t-2 border-slate-50 flex justify-between items-center">
                   <div className="flex gap-1">
@@ -453,9 +455,6 @@ const LandingPage: React.FC = () => {
                       </svg>
                     ))}
                   </div>
-                  <span className="bg-brand-purple/10 text-brand-purple px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter">
-                    {review.impact}
-                  </span>
                 </div>
               </div>
             ))}
