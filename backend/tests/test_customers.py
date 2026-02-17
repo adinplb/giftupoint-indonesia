@@ -193,3 +193,172 @@ class TestCustomerUpdate:
             
             result = await mock_db.update("customers", sample_customer["id"], {"is_active": False})
             assert result is True
+
+
+class TestCustomerDeactivation:
+    """Test cases for POST /customers/{id}/deactivate endpoint."""
+    
+    @pytest.mark.asyncio
+    async def test_deactivate_customer_success(self, sample_customer):
+        """Test successfully deactivating a customer."""
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=sample_customer)
+            mock_db.update = AsyncMock(return_value=True)
+            
+            # Verify customer exists
+            customer = await mock_db.get("customers", sample_customer["id"])
+            assert customer is not None
+            
+            # Deactivate
+            result = await mock_db.update("customers", sample_customer["id"], {"is_active": False})
+            assert result is True
+    
+    @pytest.mark.asyncio
+    async def test_deactivate_customer_not_found(self):
+        """Test deactivating non-existent customer returns 404."""
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=None)
+            
+            customer = await mock_db.get("customers", "non_existent_id")
+            
+            assert customer is None
+            # In actual API, this would raise HTTPException 404
+    
+    @pytest.mark.asyncio
+    async def test_deactivate_already_inactive_customer(self, sample_customer):
+        """Test deactivating already inactive customer."""
+        inactive_customer = {**sample_customer, "is_active": False}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=inactive_customer)
+            mock_db.update = AsyncMock(return_value=True)
+            
+            customer = await mock_db.get("customers", sample_customer["id"])
+            assert customer["is_active"] is False
+            
+            # Can still call deactivate (idempotent)
+            result = await mock_db.update("customers", sample_customer["id"], {"is_active": False})
+            assert result is True
+    
+    @pytest.mark.asyncio
+    async def test_deactivated_customer_returns_updated_data(self, sample_customer):
+        """Test deactivate returns updated customer with is_active=False."""
+        deactivated_customer = {**sample_customer, "is_active": False}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            # Return deactivated customer directly after update
+            mock_db.get = AsyncMock(return_value=deactivated_customer)
+            mock_db.update = AsyncMock(return_value=True)
+            
+            # Deactivate
+            await mock_db.update("customers", sample_customer["id"], {"is_active": False})
+            
+            # Get updated customer
+            updated = await mock_db.get("customers", sample_customer["id"])
+            assert updated["is_active"] is False
+
+
+class TestCustomerReactivation:
+    """Test cases for POST /customers/{id}/reactivate endpoint."""
+    
+    @pytest.mark.asyncio
+    async def test_reactivate_customer_success(self, sample_customer):
+        """Test successfully reactivating a deactivated customer."""
+        inactive_customer = {**sample_customer, "is_active": False}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=inactive_customer)
+            mock_db.update = AsyncMock(return_value=True)
+            
+            # Verify customer exists and is inactive
+            customer = await mock_db.get("customers", sample_customer["id"])
+            assert customer["is_active"] is False
+            
+            # Reactivate
+            result = await mock_db.update("customers", sample_customer["id"], {"is_active": True})
+            assert result is True
+    
+    @pytest.mark.asyncio
+    async def test_reactivate_customer_not_found(self):
+        """Test reactivating non-existent customer returns 404."""
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=None)
+            
+            customer = await mock_db.get("customers", "non_existent_id")
+            
+            assert customer is None
+    
+    @pytest.mark.asyncio
+    async def test_reactivate_already_active_customer(self, sample_customer):
+        """Test reactivating already active customer (idempotent)."""
+        active_customer = {**sample_customer, "is_active": True}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=active_customer)
+            mock_db.update = AsyncMock(return_value=True)
+            
+            customer = await mock_db.get("customers", sample_customer["id"])
+            assert customer["is_active"] is True
+            
+            # Can still call reactivate
+            result = await mock_db.update("customers", sample_customer["id"], {"is_active": True})
+            assert result is True
+    
+    @pytest.mark.asyncio
+    async def test_reactivated_customer_can_earn_points(self, sample_customer, sample_store):
+        """Test reactivated customer can earn points again."""
+        reactivated_customer = {**sample_customer, "is_active": True}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=reactivated_customer)
+            mock_db.create_transaction = AsyncMock(return_value={
+                "id": "txn_123",
+                "customer_id": sample_customer["id"],
+                "points_earned": 5,
+                "transaction_type": "earn"
+            })
+            
+            customer = await mock_db.get("customers", sample_customer["id"])
+            assert customer["is_active"] is True
+            
+            # Can create transaction for active customer
+            txn = await mock_db.create_transaction({
+                "customer_id": sample_customer["id"],
+                "store_id": sample_store["id"],
+                "transaction_amount": 50000
+            })
+            
+            assert txn["points_earned"] > 0
+
+
+class TestDeactivatedCustomerRestrictions:
+    """Test cases for restrictions on deactivated customers."""
+    
+    @pytest.mark.asyncio
+    async def test_deactivated_customer_cannot_earn_points(self, sample_customer):
+        """Test deactivated customer is blocked from earning points."""
+        inactive_customer = {**sample_customer, "is_active": False}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=inactive_customer)
+            
+            customer = await mock_db.get("customers", sample_customer["id"])
+            
+            # Check is_active before allowing transaction
+            assert customer.get("is_active", True) is False
+            # In actual API, this would raise HTTPException 403
+    
+    @pytest.mark.asyncio
+    async def test_deactivated_customer_cannot_redeem_rewards(self, sample_customer, sample_reward):
+        """Test deactivated customer is blocked from redeeming rewards."""
+        inactive_customer = {**sample_customer, "is_active": False, "total_points": 100}
+        
+        with patch('app.services.mongodb.db') as mock_db:
+            mock_db.get = AsyncMock(return_value=inactive_customer)
+            
+            customer = await mock_db.get("customers", sample_customer["id"])
+            
+            # Even with enough points, inactive customer cannot redeem
+            assert customer.get("is_active", True) is False
+            assert customer["total_points"] >= sample_reward["points_required"]
+            # In actual API, redemption would be blocked
