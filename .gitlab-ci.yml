@@ -143,6 +143,71 @@ deploy-development:
     - git fetch origin development
     - git checkout development
     - git pull origin development
+    
+    # Generate .env file from GitLab CI/CD variables
+    - echo "📝 Generating .env file from CI/CD variables..."
+    - |
+      cat > .env << 'ENVEOF'
+      # =============================================================================
+      # AUTO-GENERATED FROM GITLAB CI/CD VARIABLES
+      # Environment: DEVELOPMENT
+      # Generated: $(date)
+      # =============================================================================
+      
+      # Application
+      APP_NAME=${APP_NAME:-GiftuPoint}
+      ENVIRONMENT=development
+      DEBUG=${DEBUG_DEV:-True}
+      SECRET_KEY=${SECRET_KEY_DEV}
+      API_V1_PREFIX=/api/v1
+      
+      # Database
+      USE_FIRESTORE=False
+      MONGODB_URL=${MONGODB_URL_DEV:-mongodb://mongodb:27017}
+      MONGODB_DATABASE=${MONGODB_DATABASE_DEV:-giftupoint_dev}
+      
+      # WhatsApp - Twilio
+      WHATSAPP_PROVIDER=twilio
+      TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER}
+      TWILIO_TEMPLATE_NOTIFICATION=${TWILIO_TEMPLATE_NOTIFICATION}
+      TWILIO_TEMPLATE_NOTIFICATION_CAROUSEL=${TWILIO_TEMPLATE_NOTIFICATION_CAROUSEL}
+      TWILIO_TEMPLATE_WELCOME_CAROUSEL=${TWILIO_TEMPLATE_WELCOME_CAROUSEL}
+      TWILIO_TEMPLATE_MEMBERSHIP=${TWILIO_TEMPLATE_MEMBERSHIP}
+      TWILIO_TEMPLATE_NO_MERCHANT=${TWILIO_TEMPLATE_NO_MERCHANT}
+      TWILIO_TEMPLATE_CATEGORY_CARDS=${TWILIO_TEMPLATE_CATEGORY_CARDS}
+      TWILIO_VALIDATE_WEBHOOK=${TWILIO_VALIDATE_WEBHOOK:-true}
+      TWILIO_STRICT_SIGNATURE=${TWILIO_STRICT_SIGNATURE:-false}
+      TWILIO_WEBHOOK_URL=${TWILIO_WEBHOOK_URL_DEV:-https://api-dev.giftupoint.com}
+      
+      # Email Service
+      RESEND_API_KEY=${RESEND_API_KEY}
+      EMAIL_FROM=${EMAIL_FROM:-no-reply@giftupoint.com}
+      EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-GiftuPoint}
+      FRONTEND_URL=${FRONTEND_URL_DEV:-https://dev.giftupoint.com}
+      
+      # AI Integration
+      OPENAI_API_KEY=${OPENAI_API_KEY}
+      AI_MODEL=${AI_MODEL:-gpt-3.5-turbo}
+      
+      # CORS
+      ALLOWED_ORIGINS=${ALLOWED_ORIGINS_DEV:-https://dev.giftupoint.com}
+      
+      # JWT
+      ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      REFRESH_TOKEN_EXPIRE_DAYS=${REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      ALGORITHM=HS256
+      
+      # Docker Images
+      BACKEND_IMAGE=${CI_REGISTRY_IMAGE}/backend
+      FRONTEND_IMAGE=${CI_REGISTRY_IMAGE}/frontend
+      TAG=dev
+      DOMAIN=${DOMAIN_DEV:-dev.giftupoint.com}
+      ACME_EMAIL=${ACME_EMAIL}
+      ENVEOF
+    - echo "✅ .env file generated"
+    
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker pull $CI_REGISTRY_IMAGE/backend:dev
     - docker pull $CI_REGISTRY_IMAGE/frontend:dev
@@ -169,8 +234,10 @@ deploy-development:
   rules:
     - if: $CI_COMMIT_BRANCH == "development"
   needs:
-    - build-backend-dev
-    - build-frontend-dev
+    - job: build-backend-dev
+      optional: true
+    - job: build-frontend-dev
+      optional: true
   tags:
     - docker
 
@@ -189,6 +256,71 @@ deploy-production:
     - git fetch origin master
     - git checkout master
     - git pull origin master
+    
+    # Generate .env file from GitLab CI/CD variables
+    - echo "📝 Generating .env file from CI/CD variables..."
+    - |
+      cat > .env << 'ENVEOF'
+      # =============================================================================
+      # AUTO-GENERATED FROM GITLAB CI/CD VARIABLES
+      # Environment: PRODUCTION
+      # Generated: $(date)
+      # =============================================================================
+      
+      # Application
+      APP_NAME=${APP_NAME:-GiftuPoint}
+      ENVIRONMENT=production
+      DEBUG=False
+      SECRET_KEY=${SECRET_KEY_PROD}
+      API_V1_PREFIX=/api/v1
+      
+      # Database
+      USE_FIRESTORE=False
+      MONGODB_URL=${MONGODB_URL_PROD:-mongodb://mongodb:27017}
+      MONGODB_DATABASE=${MONGODB_DATABASE_PROD:-giftupoint}
+      
+      # WhatsApp - Twilio
+      WHATSAPP_PROVIDER=twilio
+      TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      TWILIO_WHATSAPP_NUMBER=${TWILIO_WHATSAPP_NUMBER}
+      TWILIO_TEMPLATE_NOTIFICATION=${TWILIO_TEMPLATE_NOTIFICATION}
+      TWILIO_TEMPLATE_NOTIFICATION_CAROUSEL=${TWILIO_TEMPLATE_NOTIFICATION_CAROUSEL}
+      TWILIO_TEMPLATE_WELCOME_CAROUSEL=${TWILIO_TEMPLATE_WELCOME_CAROUSEL}
+      TWILIO_TEMPLATE_MEMBERSHIP=${TWILIO_TEMPLATE_MEMBERSHIP}
+      TWILIO_TEMPLATE_NO_MERCHANT=${TWILIO_TEMPLATE_NO_MERCHANT}
+      TWILIO_TEMPLATE_CATEGORY_CARDS=${TWILIO_TEMPLATE_CATEGORY_CARDS}
+      TWILIO_VALIDATE_WEBHOOK=${TWILIO_VALIDATE_WEBHOOK:-true}
+      TWILIO_STRICT_SIGNATURE=${TWILIO_STRICT_SIGNATURE:-false}
+      TWILIO_WEBHOOK_URL=${TWILIO_WEBHOOK_URL_PROD:-https://api.giftupoint.com}
+      
+      # Email Service
+      RESEND_API_KEY=${RESEND_API_KEY}
+      EMAIL_FROM=${EMAIL_FROM:-no-reply@giftupoint.com}
+      EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-GiftuPoint}
+      FRONTEND_URL=${FRONTEND_URL_PROD:-https://giftupoint.com}
+      
+      # AI Integration
+      OPENAI_API_KEY=${OPENAI_API_KEY}
+      AI_MODEL=${AI_MODEL:-gpt-3.5-turbo}
+      
+      # CORS
+      ALLOWED_ORIGINS=${ALLOWED_ORIGINS_PROD:-https://giftupoint.com}
+      
+      # JWT
+      ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
+      REFRESH_TOKEN_EXPIRE_DAYS=${REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      ALGORITHM=HS256
+      
+      # Docker Images
+      BACKEND_IMAGE=${CI_REGISTRY_IMAGE}/backend
+      FRONTEND_IMAGE=${CI_REGISTRY_IMAGE}/frontend
+      TAG=latest
+      DOMAIN=${DOMAIN_PROD:-giftupoint.com}
+      ACME_EMAIL=${ACME_EMAIL}
+      ENVEOF
+    - echo "✅ .env file generated"
+    
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker pull $CI_REGISTRY_IMAGE/backend:latest
     - docker pull $CI_REGISTRY_IMAGE/frontend:latest
@@ -215,5 +347,10 @@ deploy-production:
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
       when: manual
+  needs:
+    - job: build-backend-prod
+      optional: true
+    - job: build-frontend-prod
+      optional: true
   tags:
     - docker
