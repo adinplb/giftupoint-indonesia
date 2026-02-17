@@ -1,219 +1,209 @@
-# =============================================================================
-# GiftuPoint - GitLab CI/CD Pipeline (Multi-Environment)
-# =============================================================================
-# Registry: registry.gitlab.com/giftu/giftupoint-indonesia
-# Deployment: Docker Swarm on Ubuntu Server 24
-# Executor: Shell
-# 
-# Environments:
-#   - Production: giftupoint.com (master branch)
-#   - Development: dev.giftupoint.com (development branch)
-# =============================================================================
-
+# You can override the included template(s) by including variable overrides
+# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
+# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
+# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/#customizing-analyzer-behavior
+# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
+# Note that environment variables can be set in several places
+# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
 stages:
-  - test
-  - build
-  - deploy
-
+- test
+- build
+- deploy
 variables:
   PROJECT_DIR: "/home/gitlab-runner/giftupoint-indonesia"
-
-# =============================================================================
-# TEST STAGE - Backend (pytest) & Frontend (vitest)
-# Runs inside Docker containers since we use shell executor
-# =============================================================================
 test-backend:
   stage: test
   script:
-    - echo "🧪 Running backend tests..."
-    - |
-      docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app -e PYTHONPATH=/app python:3.11-slim bash -c "
-        pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
-        pytest --tb=short -v
-      "
-    - echo "✅ Backend tests passed"
+  - "echo \"\U0001F9EA Running backend tests...\""
+  - |
+    docker run --rm -v "$CI_PROJECT_DIR/backend:/app" -w /app -e PYTHONPATH=/app python:3.11-slim bash -c "
+      pip install --no-cache-dir -r requirements.txt -r requirements-test.txt &&
+      pytest --tb=short -v
+    "
+  - echo "✅ Backend tests passed"
   after_script:
-    - sudo find "$CI_PROJECT_DIR/backend" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
-    - sudo rm -rf "$CI_PROJECT_DIR/backend/.pytest_cache" 2>/dev/null || true
+  - sudo find "$CI_PROJECT_DIR/backend" -type d -name '__pycache__' -exec rm -rf {}
+    + 2>/dev/null || true
+  - sudo rm -rf "$CI_PROJECT_DIR/backend/.pytest_cache" 2>/dev/null || true
   tags:
-    - docker
-
+  - docker
 test-frontend:
   stage: test
   script:
-    - echo "🧪 Running frontend tests..."
-    - |
-      docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:20-alpine sh -c "
-        npm install &&
-        npm run test:run
-      "
-    - echo "✅ Frontend tests passed"
+  - "echo \"\U0001F9EA Running frontend tests...\""
+  - |
+    docker run --rm -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:20-alpine sh -c "
+      npm install &&
+      npm run test:run
+    "
+  - echo "✅ Frontend tests passed"
   after_script:
-    - sudo rm -rf "$CI_PROJECT_DIR/frontend/node_modules" "$CI_PROJECT_DIR/frontend/.vite" 2>/dev/null || true
+  - sudo rm -rf "$CI_PROJECT_DIR/frontend/node_modules" "$CI_PROJECT_DIR/frontend/.vite"
+    2>/dev/null || true
   tags:
-    - docker
-
-# =============================================================================
-# BUILD TEMPLATES
-# =============================================================================
-.build-template: &build-template
+  - docker
+".build-template":
   stage: build
   before_script:
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   tags:
-    - docker
-
-# =============================================================================
-# BUILD STAGE - DEVELOPMENT (development branch)
-# =============================================================================
+  - docker
 build-backend-dev:
-  <<: *build-template
+  stage: build
+  before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  tags:
+  - docker
   script:
-    - echo "🔨 Building backend image (development)..."
-    - docker build -t $CI_REGISTRY_IMAGE/backend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:dev ./backend
-    - docker push $CI_REGISTRY_IMAGE/backend:dev-$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/backend:dev
-    - echo "✅ Backend development image pushed"
+  - "echo \"\U0001F528 Building backend image (development)...\""
+  - docker build -t $CI_REGISTRY_IMAGE/backend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:dev
+    ./backend
+  - docker push $CI_REGISTRY_IMAGE/backend:dev-$CI_COMMIT_SHA
+  - docker push $CI_REGISTRY_IMAGE/backend:dev
+  - echo "✅ Backend development image pushed"
   rules:
-    - if: $CI_COMMIT_BRANCH == "development"
-      changes:
-        - backend/**/*
-    - if: $CI_COMMIT_BRANCH == "development"
-
+  - if: $CI_COMMIT_BRANCH == "development"
+    changes:
+    - backend/**/*
+  - if: $CI_COMMIT_BRANCH == "development"
 build-frontend-dev:
-  <<: *build-template
+  stage: build
+  before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  tags:
+  - docker
   script:
-    - echo "🔨 Building frontend image (development)..."
-    - docker build --build-arg VITE_API_URL=https://api-dev.giftupoint.com/api/v1 -t $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:dev ./frontend
-    - docker push $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/frontend:dev
-    - echo "✅ Frontend development image pushed"
+  - "echo \"\U0001F528 Building frontend image (development)...\""
+  - docker build --build-arg VITE_API_URL=https://api-dev.giftupoint.com/api/v1 -t
+    $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:dev
+    ./frontend
+  - docker push $CI_REGISTRY_IMAGE/frontend:dev-$CI_COMMIT_SHA
+  - docker push $CI_REGISTRY_IMAGE/frontend:dev
+  - echo "✅ Frontend development image pushed"
   rules:
-    - if: $CI_COMMIT_BRANCH == "development"
-      changes:
-        - frontend/**/*
-    - if: $CI_COMMIT_BRANCH == "development"
-
-# =============================================================================
-# BUILD STAGE - PRODUCTION (master branch)
-# =============================================================================
+  - if: $CI_COMMIT_BRANCH == "development"
+    changes:
+    - frontend/**/*
+  - if: $CI_COMMIT_BRANCH == "development"
 build-backend-prod:
-  <<: *build-template
+  stage: build
+  before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  tags:
+  - docker
   script:
-    - echo "🔨 Building backend image (production)..."
-    - docker build -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:latest ./backend
-    - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/backend:latest
-    - echo "✅ Backend production image pushed"
+  - "echo \"\U0001F528 Building backend image (production)...\""
+  - docker build -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:latest
+    ./backend
+  - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
+  - docker push $CI_REGISTRY_IMAGE/backend:latest
+  - echo "✅ Backend production image pushed"
   rules:
-    - if: $CI_COMMIT_BRANCH == "master"
-      changes:
-        - backend/**/*
-    - if: $CI_COMMIT_BRANCH == "master"
-      when: manual
-
+  - if: $CI_COMMIT_BRANCH == "master"
+    changes:
+    - backend/**/*
+  - if: $CI_COMMIT_BRANCH == "master"
+    when: manual
 build-frontend-prod:
-  <<: *build-template
+  stage: build
+  before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  tags:
+  - docker
   script:
-    - echo "🔨 Building frontend image (production)..."
-    - docker build --build-arg VITE_API_URL=https://api.giftupoint.com/api/v1 -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
-    - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/frontend:latest
-    - echo "✅ Frontend production image pushed"
+  - "echo \"\U0001F528 Building frontend image (production)...\""
+  - docker build --build-arg VITE_API_URL=https://api.giftupoint.com/api/v1 -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
+    -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
+  - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
+  - docker push $CI_REGISTRY_IMAGE/frontend:latest
+  - echo "✅ Frontend production image pushed"
   rules:
-    - if: $CI_COMMIT_BRANCH == "master"
-      changes:
-        - frontend/**/*
-    - if: $CI_COMMIT_BRANCH == "master"
-      when: manual
-
-
-# =============================================================================
-# DEPLOY STAGE - DEVELOPMENT (development → dev.giftupoint.com)
-# =============================================================================
+  - if: $CI_COMMIT_BRANCH == "master"
+    changes:
+    - frontend/**/*
+  - if: $CI_COMMIT_BRANCH == "master"
+    when: manual
 deploy-development:
   stage: deploy
   script:
-    - echo "🚀 Deploying to DEVELOPMENT..."
-    - |
-      if [ ! -d "$PROJECT_DIR" ]; then
-        git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
-      fi
-    - cd $PROJECT_DIR
-    - git fetch origin development
-    - git checkout development
-    - git pull origin development
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker pull $CI_REGISTRY_IMAGE/backend:dev
-    - docker pull $CI_REGISTRY_IMAGE/frontend:dev
-    # Check if stack exists, deploy or update
-    - |
-      if docker stack ls | grep -q giftupoint-dev; then
-        echo "Updating existing development stack..."
-        docker service update --force --image $CI_REGISTRY_IMAGE/backend:dev giftupoint-dev_backend
-        docker service update --force --image $CI_REGISTRY_IMAGE/frontend:dev giftupoint-dev_frontend
-      else
-        echo "Deploying new development stack..."
-        docker stack deploy -c docker-stack.dev.yml giftupoint-dev
-      fi
-    - echo "✅ Development deployment completed!"
+  - "echo \"\U0001F680 Deploying to DEVELOPMENT...\""
+  - |
+    if [ ! -d "$PROJECT_DIR" ]; then
+      git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
+    fi
+  - cd $PROJECT_DIR
+  - git fetch origin development
+  - git checkout development
+  - git pull origin development
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  - docker pull $CI_REGISTRY_IMAGE/backend:dev
+  - docker pull $CI_REGISTRY_IMAGE/frontend:dev
+  - |
+    if docker stack ls | grep -q giftupoint-dev; then
+      echo "Updating existing development stack..."
+      docker service update --force --image $CI_REGISTRY_IMAGE/backend:dev giftupoint-dev_backend
+      docker service update --force --image $CI_REGISTRY_IMAGE/frontend:dev giftupoint-dev_frontend
+    else
+      echo "Deploying new development stack..."
+      docker stack deploy -c docker-stack.dev.yml giftupoint-dev
+    fi
+  - echo "✅ Development deployment completed!"
   after_script:
-    - echo "🧹 Cleaning up Docker resources..."
-    - docker container prune -f || true
-    - docker image prune -a -f || true
-    - docker system df
-    - echo "✅ Cleanup completed!"
+  - "echo \"\U0001F9F9 Cleaning up Docker resources...\""
+  - docker container prune -f || true
+  - docker image prune -a -f || true
+  - docker system df
+  - echo "✅ Cleanup completed!"
   environment:
     name: development
     url: https://dev.giftupoint.com
   rules:
-    - if: $CI_COMMIT_BRANCH == "development"
+  - if: $CI_COMMIT_BRANCH == "development"
   needs:
-    - build-backend-dev
-    - build-frontend-dev
+  - build-backend-dev
+  - build-frontend-dev
   tags:
-    - docker
-
-# =============================================================================
-# DEPLOY STAGE - PRODUCTION (master → giftupoint.com)
-# =============================================================================
+  - docker
 deploy-production:
   stage: deploy
   script:
-    - echo "🚀 Deploying to PRODUCTION..."
-    - |
-      if [ ! -d "$PROJECT_DIR" ]; then
-        git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
-      fi
-    - cd $PROJECT_DIR
-    - git fetch origin master
-    - git checkout master
-    - git pull origin master
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker pull $CI_REGISTRY_IMAGE/backend:latest
-    - docker pull $CI_REGISTRY_IMAGE/frontend:latest
-    # Check if stack exists, deploy or update
-    - |
-      if docker stack ls | grep -q "^giftupoint "; then
-        echo "Updating existing production stack..."
-        docker service update --force --image $CI_REGISTRY_IMAGE/backend:latest giftupoint_backend
-        docker service update --force --image $CI_REGISTRY_IMAGE/frontend:latest giftupoint_frontend
-      else
-        echo "Deploying new production stack..."
-        docker stack deploy -c docker-stack.yml giftupoint
-      fi
-    - echo "✅ Production deployment completed!"
+  - "echo \"\U0001F680 Deploying to PRODUCTION...\""
+  - |
+    if [ ! -d "$PROJECT_DIR" ]; then
+      git clone https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/giftu/giftupoint-indonesia.git $PROJECT_DIR
+    fi
+  - cd $PROJECT_DIR
+  - git fetch origin master
+  - git checkout master
+  - git pull origin master
+  - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  - docker pull $CI_REGISTRY_IMAGE/backend:latest
+  - docker pull $CI_REGISTRY_IMAGE/frontend:latest
+  - |
+    if docker stack ls | grep -q "^giftupoint "; then
+      echo "Updating existing production stack..."
+      docker service update --force --image $CI_REGISTRY_IMAGE/backend:latest giftupoint_backend
+      docker service update --force --image $CI_REGISTRY_IMAGE/frontend:latest giftupoint_frontend
+    else
+      echo "Deploying new production stack..."
+      docker stack deploy -c docker-stack.yml giftupoint
+    fi
+  - echo "✅ Production deployment completed!"
   after_script:
-    - echo "🧹 Cleaning up Docker resources..."
-    - docker container prune -f || true
-    - docker image prune -a -f || true
-    - docker system df
-    - echo "✅ Cleanup completed!"
+  - "echo \"\U0001F9F9 Cleaning up Docker resources...\""
+  - docker container prune -f || true
+  - docker image prune -a -f || true
+  - docker system df
+  - echo "✅ Cleanup completed!"
   environment:
     name: production
     url: https://giftupoint.com
   rules:
-    - if: $CI_COMMIT_BRANCH == "master"
-      when: manual
+  - if: $CI_COMMIT_BRANCH == "master"
+    when: manual
   tags:
-    - docker
+  - docker
+sast:
+  stage: test
+include:
+- template: Security/SAST.gitlab-ci.yml
