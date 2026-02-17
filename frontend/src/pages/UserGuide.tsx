@@ -18,6 +18,7 @@ import {
   Settings,
   HelpCircle,
   MessageCircle,
+  Mail,
   QrCode,
   Smartphone,
   CheckCircle,
@@ -856,6 +857,7 @@ export default function UserGuide() {
                 href="mailto:support@giftupoint.com"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-colors"
               >
+                <Mail className="w-5 h-5" />
                 Email Support
               </a>
             </div>

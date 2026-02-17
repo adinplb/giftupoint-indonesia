@@ -523,7 +523,7 @@ const AboutPage: React.FC = () => {
                   Untuk pertanyaan terkait syarat dan ketentuan ini, hubungi kami di:
                 </p>
                 <p className="text-slate-700 mt-2 font-bold">
-                  <span className="text-brand-purple">Email:</span> nexaops.app@gmail.com<br />
+                  <span className="text-brand-purple">Email:</span> support@giftupoint.com<br />
                   <span className="text-brand-purple">WhatsApp:</span> +6281255411444
                 </p>
               </section>
@@ -675,7 +675,7 @@ const AboutPage: React.FC = () => {
                   <Mail className="w-7 h-7 text-white" />
                 </div>
                 <h4 className="font-black text-slate-800 uppercase mb-1">Email</h4>
-                <p className="text-slate-600 text-sm font-bold">nexaops.app@gmail.com</p>
+                <p className="text-slate-600 text-sm font-bold">support@giftupoint.com </p>
               </div>
               <div className="p-6 rounded-[1.5rem] border-4 border-slate-200 bg-white text-center hover:border-slate-900 hover:shadow-[8px_8px_0_#1e1e1e] transition-all">
                 <div className="w-14 h-14 bg-brand-purple rounded-xl flex items-center justify-center mx-auto mb-3">
