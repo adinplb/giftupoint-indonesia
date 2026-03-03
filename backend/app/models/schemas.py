@@ -824,6 +824,8 @@ class MerchantBillingInfo(BaseModel):
     store_category: Optional[str] = None  # Primary store category
     month_revenue: int  # Gross revenue for the month
     month_fee_due: int  # 5% fee due
+    unique_code: int = 0  # Unique payment code for bank transfer identification
+    total_with_unique_code: int = 0  # Fee + unique code (what owner actually pays)
     billing_status: str = "trial"  # trial, trial_expired, active, suspended
     trial_expires_at: Optional[datetime] = None
     trial_days_remaining: Optional[int] = None

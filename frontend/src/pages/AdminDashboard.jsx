@@ -476,6 +476,8 @@ export default function AdminDashboard() {
                 <th className="text-left">Billing Status</th>
                 <th className="text-left">Revenue (Month)</th>
                 <th className="text-left">Fee Due</th>
+                <th className="text-left">Unique Code</th>
+                <th className="text-left">Total to Pay</th>
                 <th className="text-left">Payment</th>
                 <th className="text-left">Actions</th>
               </tr>
@@ -483,7 +485,7 @@ export default function AdminDashboard() {
             <tbody className="divide-y divide-slate-100">
               {merchants.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="px-6 py-12 text-center">
+                  <td colSpan="12" className="px-6 py-12 text-center">
                     <div className="text-slate-400 text-sm font-medium">No merchants found</div>
                   </td>
                 </tr>
@@ -532,6 +534,24 @@ export default function AdminDashboard() {
                         <span className="text-sm font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg">
                           Rp 0 (Trial)
                         </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {merchant.billing_status === 'active' && merchant.unique_code > 0 ? (
+                        <span className="text-sm font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg">
+                          +{(merchant.unique_code || 0).toLocaleString('id-ID')}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {merchant.billing_status === 'active' ? (
+                        <span className="text-sm font-black text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg">
+                          Rp {(merchant.total_with_unique_code || 0).toLocaleString('id-ID')}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">-</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap">
