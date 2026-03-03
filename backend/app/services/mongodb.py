@@ -1678,6 +1678,10 @@ class MongoDB:
                 remaining = (trial_expires_at - datetime.utcnow()).days
                 trial_days_remaining = max(0, remaining)
             
+            # Get unique code from invoice or default to 0
+            unique_code = invoice.get('unique_code', 0) if invoice else 0
+            total_with_unique_code = actual_month_fee_due + unique_code
+            
             merchant_info = {
                 'merchant_id': owner_id,
                 'merchant_name': owner.get('full_name', 'Unknown'),
@@ -1688,6 +1692,8 @@ class MongoDB:
                 'store_category': stores[0].get('category') if stores else None,  # Primary store category
                 'month_revenue': month_revenue,
                 'month_fee_due': actual_month_fee_due,
+                'unique_code': unique_code,
+                'total_with_unique_code': total_with_unique_code,
                 'billing_status': billing_status,
                 'trial_expires_at': trial_expires_at,
                 'trial_days_remaining': trial_days_remaining,
