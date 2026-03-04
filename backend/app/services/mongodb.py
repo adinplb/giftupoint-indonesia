@@ -1634,10 +1634,33 @@ class MongoDB:
             else:
                 customers_count = 0
             
+            # Get billing status and activated_at
+            billing_status = owner.get('billing_status', 'trial')
+            activated_at = owner.get('activated_at')
+            trial_expires_at = owner.get('trial_expires_at')
+            
+            # Parse activated_at if it's a string
+            if activated_at and isinstance(activated_at, str):
+                activated_at = datetime.fromisoformat(activated_at.replace("Z", "+00:00"))
+            
             # Get transactions for this month
             transactions = await self.get_owner_transactions_by_month(owner_id, month, year)
             month_revenue = sum(t.get('transaction_amount', 0) for t in transactions)
-            month_fee_due = int(month_revenue * 0.05)
+            
+            # Calculate fee only for transactions AFTER activation date
+            billable_amount = 0
+            if billing_status == 'active' and activated_at:
+                for t in transactions:
+                    t_created_at = t.get('created_at')
+                    if t_created_at and isinstance(t_created_at, str):
+                        t_created_at = datetime.fromisoformat(t_created_at.replace("Z", "+00:00"))
+                    if t_created_at and t_created_at >= activated_at:
+                        billable_amount += t.get('transaction_amount', 0)
+            elif billing_status == 'active' and not activated_at:
+                # Legacy: no activated_at means charge all (shouldn't happen for new accounts)
+                billable_amount = month_revenue
+            
+            actual_month_fee_due = int(billable_amount * 0.05)
             
             # Get invoice
             invoice = await self.db.invoices.find_one({
@@ -1645,10 +1668,6 @@ class MongoDB:
                 'month': month,
                 'year': year
             })
-            
-            # Get billing status and calculate fee accordingly
-            billing_status = owner.get('billing_status', 'trial')
-            trial_expires_at = owner.get('trial_expires_at')
             
             # Calculate trial days remaining
             trial_days_remaining = None
@@ -1659,8 +1678,9 @@ class MongoDB:
                 remaining = (trial_expires_at - datetime.utcnow()).days
                 trial_days_remaining = max(0, remaining)
             
-            # Fee is 0 for trial, 5% for active
-            actual_month_fee_due = month_fee_due if billing_status == 'active' else 0
+            # Get unique code from invoice or default to 0
+            unique_code = invoice.get('unique_code', 0) if invoice else 0
+            total_with_unique_code = actual_month_fee_due + unique_code
             
             merchant_info = {
                 'merchant_id': owner_id,
@@ -1672,6 +1692,8 @@ class MongoDB:
                 'store_category': stores[0].get('category') if stores else None,  # Primary store category
                 'month_revenue': month_revenue,
                 'month_fee_due': actual_month_fee_due,
+                'unique_code': unique_code,
+                'total_with_unique_code': total_with_unique_code,
                 'billing_status': billing_status,
                 'trial_expires_at': trial_expires_at,
                 'trial_days_remaining': trial_days_remaining,

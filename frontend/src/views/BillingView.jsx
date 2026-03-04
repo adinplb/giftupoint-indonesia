@@ -939,7 +939,20 @@ export default function BillingView() {
       {showPaymentModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl p-6 max-w-md w-full">
-            <h2 className="text-xl font-bold mb-4 text-slate-900">Pay Success Fee</h2>
+            <h2 className="text-xl font-bold mb-2 text-slate-900">Pay Success Fee</h2>
+            
+            {/* Billing Period Confirmation */}
+            <div className="mb-4 bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-indigo-600" />
+                <div>
+                  <span className="text-xs text-indigo-600 font-medium">Billing Period:</span>
+                  <p className="font-black text-lg text-indigo-800">
+                    {months[selectedMonth - 1]} {selectedYear}
+                  </p>
+                </div>
+              </div>
+            </div>
             
             <div className="mb-6">
               <h3 className="font-bold text-slate-700 mb-2">Bank Details - GiftuPoint</h3>
