@@ -250,8 +250,8 @@ export default function Login() {
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-teal/10 rounded-full blur-3xl"></div>
       </div>
 
-      <div className="relative w-full max-w-[480px] bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10">
-        <div className="text-center mb-10">
+      <div className="relative w-full max-w-[480px] bg-white rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] p-6 sm:p-10">
+        <div className="text-center mb-6 sm:mb-10">
             <div 
               className="flex items-center justify-center gap-2 mb-6 cursor-pointer"
               onClick={() => { window.location.href = '/'; }}
@@ -272,7 +272,7 @@ export default function Login() {
         </div>
 
             {/* Category Toggle Buttons - Only 2 options now */}
-            <div className="bg-slate-100 p-2 rounded-2xl flex mb-10 border-2 border-slate-200">
+            <div className="bg-slate-100 p-2 rounded-2xl flex mb-6 sm:mb-10 border-2 border-slate-200">
                 <LoginCategoryButton
                   label="Pemilik Bisnis"
                   isActive={category === 'owner'}
@@ -449,8 +449,8 @@ export default function Login() {
 
       {/* Forgot Password Modal */}
       {showForgotPassword && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             {!forgotPasswordSent ? (
               <>
                 {/* Header */}
@@ -560,8 +560,8 @@ export default function Login() {
 
       {/* Email Not Verified Modal */}
       {showEmailNotVerified && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             {!resendingSent ? (
               <>
                 {/* Header */}

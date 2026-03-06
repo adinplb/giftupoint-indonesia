@@ -178,8 +178,8 @@ const GetStarted: React.FC = () => {
         />
       </div>
 
-      <div className="relative w-full max-w-2xl bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] p-10 md:p-12">
-        <div className="text-center mb-10">
+      <div className="relative w-full max-w-2xl bg-white rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] p-6 sm:p-10 md:p-12">
+        <div className="text-center mb-6 sm:mb-10">
           <h1 className="text-3xl md:text-4xl font-black text-slate-900 mb-3 uppercase tracking-tight">Daftar GiftuPoint</h1>
           <p className="text-sm font-bold text-slate-500">Tingkatkan loyalitas pelanggan Anda hari ini</p>
         </div>
@@ -379,8 +379,8 @@ const GetStarted: React.FC = () => {
 
       {/* Access Code Modal for Owner */}
       {showAccessCodeModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[2rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] max-w-md w-full p-10">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] max-w-md w-full p-6 sm:p-10 max-h-[90vh] overflow-y-auto">
             <div className="text-center mb-8">
               <div className="text-6xl mb-4">🎉</div>
               <h3 className="text-2xl font-black text-slate-900 mb-3 uppercase">Akun Berhasil Dibuat!</h3>

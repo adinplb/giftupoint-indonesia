@@ -457,180 +457,293 @@ export default function AdminDashboard() {
         </select>
       </div>
 
-      {/* Merchants Table */}
+      {/* Merchants List */}
       <div className="table-brutalist-wrapper">
         <div className="section-brutalist-header">
           <h2 className="text-lg font-black">Merchant Transactions</h2>
           <p className="text-sm text-slate-300 mt-0.5">All merchants and their billing status for {months[selectedMonth - 1]} {selectedYear}</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full table-brutalist">
-            <thead>
-              <tr>
-                <th className="text-left">Merchant ID</th>
-                <th className="text-left">Merchant Name</th>
-                <th className="text-left">Category</th>
-                <th className="text-left">Registered</th>
-                <th className="text-left">Customers</th>
-                <th className="text-left">Billing Status</th>
-                <th className="text-left">Revenue (Month)</th>
-                <th className="text-left">Fee Due</th>
-                <th className="text-left">Unique Code</th>
-                <th className="text-left">Total to Pay</th>
-                <th className="text-left">Payment</th>
-                <th className="text-left">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {merchants.length === 0 ? (
-                <tr>
-                  <td colSpan="12" className="px-6 py-12 text-center">
-                    <div className="text-slate-400 text-sm font-medium">No merchants found</div>
-                  </td>
-                </tr>
-              ) : (
-                merchants.map((merchant) => (
-                  <tr key={merchant.merchant_id} className={`group ${merchant.is_suspended ? 'bg-red-50/50' : merchant.billing_status === 'trial' ? 'bg-blue-50/30' : ''}`}>
-                    <td className="whitespace-nowrap font-mono text-slate-600 text-sm" title={merchant.merchant_id}>
-                      <span className="bg-slate-100 px-2 py-1 rounded-lg">{truncateText(merchant.merchant_id, 12)}</span>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <div className="text-sm font-bold text-slate-900" title={merchant.merchant_name}>
-                        {truncateText(merchant.merchant_name, 18)}
-                      </div>
-                      <div className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
-                        {truncateText(merchant.business_name || merchant.email, 22)}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.store_category ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-teal-50 text-teal-700 rounded-lg">
+        {merchants.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <div className="text-slate-400 text-sm font-medium">No merchants found</div>
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card Layout */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {merchants.map((merchant) => (
+                <div key={merchant.merchant_id} className={`p-4 ${merchant.is_suspended ? 'bg-red-50/50' : merchant.billing_status === 'trial' ? 'bg-blue-50/30' : ''}`}>
+                  {/* Top: Name + Status */}
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-slate-900 truncate">{merchant.merchant_name}</p>
+                      <p className="text-xs text-slate-400 truncate">{merchant.business_name || merchant.email}</p>
+                    </div>
+                    <div className="flex-shrink-0">
+                      {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
+                    </div>
+                  </div>
+
+                  {/* Info Grid */}
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs mb-3">
+                    {merchant.store_category && (
+                      <div className="col-span-2">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 font-semibold bg-teal-50 text-teal-700 rounded-lg">
                           <Tag className="w-3 h-3" />
                           {STORE_CATEGORY_LABELS[merchant.store_category] || merchant.store_category}
                         </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-slate-500">
-                      {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
-                    </td>
-                    <td className="whitespace-nowrap text-sm font-semibold text-slate-700">
-                      {(merchant.total_customers || 0).toLocaleString('id-ID')}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
-                    </td>
-                    <td className="whitespace-nowrap text-sm font-bold text-slate-900">
-                      Rp {(merchant.month_revenue || 0).toLocaleString('id-ID')}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' ? (
-                        <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
-                          Rp {(merchant.month_fee_due || 0).toLocaleString('id-ID')} (5%)
-                        </span>
-                      ) : (
-                        <span className="text-sm font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg">
-                          Rp 0 (Trial)
-                        </span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' && merchant.unique_code > 0 ? (
-                        <span className="text-sm font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg">
-                          +{(merchant.unique_code || 0).toLocaleString('id-ID')}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' ? (
-                        <span className="text-sm font-black text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg">
-                          Rp {(merchant.total_with_unique_code || 0).toLocaleString('id-ID')}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <div className="flex gap-2 flex-wrap items-center">
-                        {/* Activate Billing Button - Only show for trial/trial_expired AND not suspended */}
-                        {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && !merchant.is_suspended && (
-                          <button
-                            onClick={() => openActivateModal(merchant)}
-                            disabled={activatingMerchant === merchant.merchant_id}
-                            className="btn-modern px-2.5 py-1 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 transition disabled:opacity-50 font-semibold"
-                            title="Aktifkan Billing (5%)"
-                          >
-                            {activatingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Rocket className="w-3.5 h-3.5 inline" /> Activate</>}
-                          </button>
-                        )}
-                        
-                        {/* Payment Actions */}
-                        {merchant.billing_status === 'active' && merchant.payment_proof && merchant.invoice_status === 'paid' && (
-                          <>
-                            <button
-                              onClick={() => handleDownloadProof(merchant.invoice_id)}
-                              className="btn-modern px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition font-semibold"
-                              title="Lihat bukti"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleVerifyPayment(merchant.invoice_id)}
-                              disabled={verifyingInvoice === merchant.invoice_id}
-                              className="btn-modern px-2.5 py-1 text-xs bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition disabled:opacity-50 font-semibold"
-                              title="Verifikasi"
-                            >
-                              {verifyingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                            </button>
-                            <button
-                              onClick={() => openRejectModal(merchant.invoice_id)}
-                              disabled={rejectingInvoice === merchant.invoice_id}
-                              className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
-                              title="Tolak"
-                            >
-                              {rejectingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                            </button>
-                          </>
-                        )}
-                        
-                        {/* Separator */}
-                        <span className="text-slate-200">|</span>
-                        
-                        {/* Suspend/Unsuspend Button */}
-                        <button
-                          onClick={() => openSuspendModal(merchant)}
-                          disabled={suspendingMerchant === merchant.merchant_id}
-                          className={`btn-modern px-2.5 py-1 text-xs rounded-lg transition font-semibold ${
-                            merchant.is_suspended
-                              ? 'bg-green-50 text-green-700 hover:bg-green-100'
-                              : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
-                          }`}
-                          title={merchant.is_suspended ? 'Aktifkan' : 'Suspend'}
-                        >
-                          {suspendingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : merchant.is_suspended ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                        </button>
-                        
-                        {/* Delete Button */}
-                        <button
-                          onClick={() => openDeleteModal(merchant)}
-                          disabled={deletingMerchant === merchant.merchant_id}
-                          className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
-                          title="Hapus permanen"
-                        >
-                          {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                        </button>
                       </div>
-                    </td>
+                    )}
+                    <div>
+                      <span className="text-slate-400">Registered</span>
+                      <p className="font-semibold text-slate-600">
+                        {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Customers</span>
+                      <p className="font-semibold text-slate-700">{(merchant.total_customers || 0).toLocaleString('id-ID')}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Revenue</span>
+                      <p className="font-bold text-slate-900">Rp {(merchant.month_revenue || 0).toLocaleString('id-ID')}</p>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Fee Due</span>
+                      <p className="font-bold text-violet-600">
+                        {merchant.billing_status === 'active'
+                          ? `Rp ${(merchant.month_fee_due || 0).toLocaleString('id-ID')}`
+                          : 'Rp 0 (Trial)'}
+                      </p>
+                    </div>
+                    {merchant.billing_status === 'active' && merchant.unique_code > 0 && (
+                      <div>
+                        <span className="text-slate-400">Unique Code</span>
+                        <p className="font-semibold text-amber-600">+{(merchant.unique_code || 0).toLocaleString('id-ID')}</p>
+                      </div>
+                    )}
+                    {merchant.billing_status === 'active' && (
+                      <div>
+                        <span className="text-slate-400">Total to Pay</span>
+                        <p className="font-black text-emerald-700">Rp {(merchant.total_with_unique_code || 0).toLocaleString('id-ID')}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ID */}
+                  <div className="mb-3">
+                    <span className="font-mono text-[10px] text-slate-400 bg-slate-100 px-2 py-0.5 rounded-lg">{truncateText(merchant.merchant_id, 16)}</span>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 flex-wrap items-center pt-2 border-t border-slate-100">
+                    {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && !merchant.is_suspended && (
+                      <button
+                        onClick={() => openActivateModal(merchant)}
+                        disabled={activatingMerchant === merchant.merchant_id}
+                        className="btn-modern px-3 py-1.5 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 transition disabled:opacity-50 font-semibold"
+                      >
+                        {activatingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Rocket className="w-3.5 h-3.5 inline mr-1" />Activate</>}
+                      </button>
+                    )}
+                    {merchant.billing_status === 'active' && merchant.payment_proof && merchant.invoice_status === 'paid' && (
+                      <>
+                        <button onClick={() => handleDownloadProof(merchant.invoice_id)} className="btn-modern px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition font-semibold">
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => handleVerifyPayment(merchant.invoice_id)} disabled={verifyingInvoice === merchant.invoice_id} className="btn-modern px-2.5 py-1.5 text-xs bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition disabled:opacity-50 font-semibold">
+                          {verifyingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                        </button>
+                        <button onClick={() => openRejectModal(merchant.invoice_id)} disabled={rejectingInvoice === merchant.invoice_id} className="btn-modern px-2.5 py-1.5 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold">
+                          {rejectingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                        </button>
+                      </>
+                    )}
+                    <div className="flex-1" />
+                    <button
+                      onClick={() => openSuspendModal(merchant)}
+                      disabled={suspendingMerchant === merchant.merchant_id}
+                      className={`btn-modern px-2.5 py-1.5 text-xs rounded-lg transition font-semibold ${
+                        merchant.is_suspended ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
+                      }`}
+                    >
+                      {suspendingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : merchant.is_suspended ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      onClick={() => openDeleteModal(merchant)}
+                      disabled={deletingMerchant === merchant.merchant_id}
+                      className="btn-modern px-2.5 py-1.5 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
+                    >
+                      {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table Layout */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full table-brutalist">
+                <thead>
+                  <tr>
+                    <th className="text-left">Merchant ID</th>
+                    <th className="text-left">Merchant Name</th>
+                    <th className="text-left">Category</th>
+                    <th className="text-left">Registered</th>
+                    <th className="text-left">Customers</th>
+                    <th className="text-left">Billing Status</th>
+                    <th className="text-left">Revenue (Month)</th>
+                    <th className="text-left">Fee Due</th>
+                    <th className="text-left">Unique Code</th>
+                    <th className="text-left">Total to Pay</th>
+                    <th className="text-left">Payment</th>
+                    <th className="text-left">Actions</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {merchants.map((merchant) => (
+                    <tr key={merchant.merchant_id} className={`group ${merchant.is_suspended ? 'bg-red-50/50' : merchant.billing_status === 'trial' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="whitespace-nowrap font-mono text-slate-600 text-sm" title={merchant.merchant_id}>
+                        <span className="bg-slate-100 px-2 py-1 rounded-lg">{truncateText(merchant.merchant_id, 12)}</span>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="text-sm font-bold text-slate-900" title={merchant.merchant_name}>
+                          {truncateText(merchant.merchant_name, 18)}
+                        </div>
+                        <div className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
+                          {truncateText(merchant.business_name || merchant.email, 22)}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {merchant.store_category ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-teal-50 text-teal-700 rounded-lg">
+                            <Tag className="w-3 h-3" />
+                            {STORE_CATEGORY_LABELS[merchant.store_category] || merchant.store_category}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap text-xs text-slate-500">
+                        {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                      </td>
+                      <td className="whitespace-nowrap text-sm font-semibold text-slate-700">
+                        {(merchant.total_customers || 0).toLocaleString('id-ID')}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
+                      </td>
+                      <td className="whitespace-nowrap text-sm font-bold text-slate-900">
+                        Rp {(merchant.month_revenue || 0).toLocaleString('id-ID')}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {merchant.billing_status === 'active' ? (
+                          <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
+                            Rp {(merchant.month_fee_due || 0).toLocaleString('id-ID')} (5%)
+                          </span>
+                        ) : (
+                          <span className="text-sm font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg">
+                            Rp 0 (Trial)
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {merchant.billing_status === 'active' && merchant.unique_code > 0 ? (
+                          <span className="text-sm font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg">
+                            +{(merchant.unique_code || 0).toLocaleString('id-ID')}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {merchant.billing_status === 'active' ? (
+                          <span className="text-sm font-black text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg">
+                            Rp {(merchant.total_with_unique_code || 0).toLocaleString('id-ID')}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">-</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <div className="flex gap-2 flex-wrap items-center">
+                          {/* Activate Billing Button - Only show for trial/trial_expired AND not suspended */}
+                          {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && !merchant.is_suspended && (
+                            <button
+                              onClick={() => openActivateModal(merchant)}
+                              disabled={activatingMerchant === merchant.merchant_id}
+                              className="btn-modern px-2.5 py-1 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 transition disabled:opacity-50 font-semibold"
+                              title="Aktifkan Billing (5%)"
+                            >
+                              {activatingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Rocket className="w-3.5 h-3.5 inline" /> Activate</>}
+                            </button>
+                          )}
+                          
+                          {/* Payment Actions */}
+                          {merchant.billing_status === 'active' && merchant.payment_proof && merchant.invoice_status === 'paid' && (
+                            <>
+                              <button
+                                onClick={() => handleDownloadProof(merchant.invoice_id)}
+                                className="btn-modern px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition font-semibold"
+                                title="Lihat bukti"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleVerifyPayment(merchant.invoice_id)}
+                                disabled={verifyingInvoice === merchant.invoice_id}
+                                className="btn-modern px-2.5 py-1 text-xs bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition disabled:opacity-50 font-semibold"
+                                title="Verifikasi"
+                              >
+                                {verifyingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                              </button>
+                              <button
+                                onClick={() => openRejectModal(merchant.invoice_id)}
+                                disabled={rejectingInvoice === merchant.invoice_id}
+                                className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
+                                title="Tolak"
+                              >
+                                {rejectingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                              </button>
+                            </>
+                          )}
+                          
+                          {/* Separator */}
+                          <span className="text-slate-200">|</span>
+                          
+                          {/* Suspend/Unsuspend Button */}
+                          <button
+                            onClick={() => openSuspendModal(merchant)}
+                            disabled={suspendingMerchant === merchant.merchant_id}
+                            className={`btn-modern px-2.5 py-1 text-xs rounded-lg transition font-semibold ${
+                              merchant.is_suspended
+                                ? 'bg-green-50 text-green-700 hover:bg-green-100'
+                                : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
+                            }`}
+                            title={merchant.is_suspended ? 'Aktifkan' : 'Suspend'}
+                          >
+                            {suspendingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : merchant.is_suspended ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                          </button>
+                          
+                          {/* Delete Button */}
+                          <button
+                            onClick={() => openDeleteModal(merchant)}
+                            disabled={deletingMerchant === merchant.merchant_id}
+                            className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
+                            title="Hapus permanen"
+                          >
+                            {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -712,8 +825,8 @@ export default function AdminDashboard() {
 
       {/* Reject Payment Modal */}
       {showRejectModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4 text-red-600 flex items-center gap-2"><XCircle className="w-5 h-5" /> Reject Payment</h2>
             
             <p className="text-slate-600 mb-4 text-sm">
@@ -759,8 +872,8 @@ export default function AdminDashboard() {
 
       {/* Suspend/Unsuspend Modal */}
       {showSuspendModal && selectedMerchantForAction && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h2 className={`text-xl font-bold mb-4 flex items-center gap-2 ${selectedMerchantForAction.is_suspended ? 'text-green-600' : 'text-yellow-600'}`}>
               {selectedMerchantForAction.is_suspended ? <><Unlock className="w-5 h-5" /> Aktifkan Merchant</> : <><Lock className="w-5 h-5" /> Suspend Merchant</>}
             </h2>
@@ -822,8 +935,8 @@ export default function AdminDashboard() {
 
       {/* Delete Merchant Modal */}
       {showDeleteModal && selectedMerchantForAction && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4 text-red-600 flex items-center gap-2"><Trash2 className="w-5 h-5" /> Hapus Merchant Permanen</h2>
             
             <div className="mb-6">
@@ -886,8 +999,8 @@ export default function AdminDashboard() {
 
       {/* Activate Billing Modal */}
       {showActivateModal && selectedMerchantForAction && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-4 text-green-600 flex items-center gap-2"><Rocket className="w-5 h-5" /> Aktifkan Billing Merchant</h2>
             
             <div className="mb-6">

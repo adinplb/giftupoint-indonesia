@@ -305,7 +305,7 @@ const AboutPage: React.FC = () => {
             <h2 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter mb-8">About Us</h2>
             
             {/* Mission */}
-            <div className="p-8 md:p-12 mb-8 rounded-[2.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-gradient-to-br from-brand-purple/10 to-brand-teal/10 hover:shadow-[16px_16px_0_#8B5CF6] transition-all">
+            <div className="p-5 sm:p-8 md:p-12 mb-8 rounded-2xl sm:rounded-[2.5rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] bg-gradient-to-br from-brand-purple/10 to-brand-teal/10 hover:shadow-[16px_16px_0_#8B5CF6] transition-all">
               <h3 className="text-2xl font-black text-slate-900 uppercase mb-4">Mission</h3>
               <p className="text-lg text-slate-700 leading-relaxed">
                 GiftuPoint hadir untuk membantu bisnis F&B dan retail di Indonesia membangun hubungan 
@@ -434,7 +434,7 @@ const AboutPage: React.FC = () => {
           <div className="max-w-5xl mx-auto">
             <h2 className="text-4xl md:text-6xl font-black text-slate-900 uppercase tracking-tighter mb-8">Terms & Conditions</h2>
             
-            <div className="p-8 md:p-12 rounded-[2.5rem] border-4 border-slate-900 shadow-[12px_12px_0_#1e1e1e] bg-white space-y-8">
+            <div className="p-5 sm:p-8 md:p-12 rounded-2xl sm:rounded-[2.5rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] bg-white space-y-8">
               <div>
                 <p className="text-sm text-slate-400 font-bold">Terakhir diperbarui: 10 Januari 2026</p>
               </div>
@@ -540,7 +540,7 @@ const AboutPage: React.FC = () => {
               {/* Quick Contact Cards */}
               <button
                 onClick={openWhatsApp}
-                className="p-8 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#22c55e] bg-gradient-to-br from-green-500 to-green-600 text-white hover:shadow-[12px_12px_0_#22c55e] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
+                className="p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[4px_4px_0_#22c55e] sm:shadow-[8px_8px_0_#22c55e] bg-gradient-to-br from-green-500 to-green-600 text-white hover:shadow-[12px_12px_0_#22c55e] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
               >
                 <MessageCircle className="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" />
                 <h3 className="text-2xl font-black uppercase mb-2">WhatsApp Support</h3>
@@ -550,7 +550,7 @@ const AboutPage: React.FC = () => {
 
               <button
                 onClick={openCalendly}
-                className="p-8 rounded-[2rem] border-4 border-slate-900 shadow-[8px_8px_0_#3b82f6] bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:shadow-[12px_12px_0_#3b82f6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
+                className="p-5 sm:p-8 rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[4px_4px_0_#3b82f6] sm:shadow-[8px_8px_0_#3b82f6] bg-gradient-to-br from-blue-500 to-blue-600 text-white hover:shadow-[12px_12px_0_#3b82f6] hover:translate-x-[-4px] hover:translate-y-[-4px] transition-all text-left group"
               >
                 <Calendar className="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" />
                 <h3 className="text-2xl font-black uppercase mb-2">Schedule a Demo</h3>

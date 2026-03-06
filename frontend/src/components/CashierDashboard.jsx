@@ -559,8 +559,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   // Confirmation step
   if (showConfirmation) {
     return (
-      <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+      <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+        <div className="bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
           <div className="p-8 border-b border-slate-100 bg-amber-50 flex justify-between items-center">
             <h2 className="text-xl font-black text-slate-800 tracking-tight">Konfirmasi Transaksi</h2>
             <button onClick={() => setShowConfirmation(false)} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
@@ -609,8 +609,8 @@ function POSIntegrationModal({ customer, onSave, onClose, rules = [] }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
         <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
           <h2 className="text-xl font-black text-slate-800 tracking-tight">Input Transaksi</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
@@ -748,8 +748,8 @@ function RedeemPointsModal({ customer, rewards, onComplete, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden animate-in zoom-in duration-300">
         {/* Header */}
         <div className="p-8 border-b border-slate-100 text-center bg-gradient-to-r from-emerald-500 to-teal-500">
           <h2 className="text-xl font-black text-white tracking-tight">
@@ -925,8 +925,8 @@ function EditCustomerModal({ customer, onSave, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300">
+    <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
         <div className="p-8 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
           <div>
             <h2 className="text-xl font-black text-slate-800 tracking-tight">Edit Customer</h2>

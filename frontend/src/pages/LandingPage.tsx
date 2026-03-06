@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Gift, Rocket, TrendingUp, Flag, 
+  Gift, Rocket, TrendingUp, Flag, CheckCircle2,
   Send, ChevronDown, Twitter, Instagram, Linkedin, Youtube, Menu, X
 } from 'lucide-react';
 import {PARTNERS, REVIEWS} from '../components/Partnership';
+import ROICalculator from '../components/ROICalculator';
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const [monthlyOmzet, setMonthlyOmzet] = useState(105000000);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -26,13 +26,6 @@ const LandingPage: React.FC = () => {
       maximumFractionDigits: 0,
     }).format(val).replace('Rp', 'Rp ').trim();
   };
-
-  const retainedOmzetTanpa = monthlyOmzet * 0.20;
-  const retainedOmzetDengan = monthlyOmzet * 0.45;
-  const tambahanOmzet = retainedOmzetDengan - retainedOmzetTanpa;
-  const annualNetProfitIncrease = tambahanOmzet * 12;
-  const biayaInvestasiTahunan = retainedOmzetDengan * 0.05 * 12;
-  const roiScore = (annualNetProfitIncrease / (biayaInvestasiTahunan || 1)).toFixed(1);
 
   // Scroll to top when page loads
   useEffect(() => {
@@ -199,262 +192,346 @@ const LandingPage: React.FC = () => {
       )}
 
       {/* Hero Section */}
-      <section className="pt-32 sm:pt-56 pb-16 sm:pb-32 px-4 sm:px-6 text-center">
-        <div className="max-w-5xl mx-auto">
+      <section className="pt-32 sm:pt-56 pb-16 sm:pb-32 px-4 sm:px-6 text-center relative overflow-hidden">
+        <div className="max-w-5xl mx-auto relative z-10">
+          
+          {/* Badge / Sticker */}
           <div className="inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2 sm:py-2.5 bg-white border border-slate-100 rounded-full shadow-md mb-8 sm:mb-14 animate-sticker">
-            <span className="text-[9px] sm:text-[11px] font-black tracking-widest text-slate-400 uppercase">🙂 ZERO APP REQUIRED ✌️</span>
+            <span className="text-[9px] sm:text-[11px] font-black tracking-widest text-slate-400 uppercase">
+              🙂 ZERO APP REQUIRED ✌️
+            </span>
           </div>
-          <h1 className="text-5xl sm:text-7xl md:text-[10rem] font-serif-elegant font-bold text-slate-900 leading-[0.85] sm:leading-[0.8] mb-6 sm:mb-12 tracking-tighter">GiftuPoint</h1>
+
+          {/* Main Headline */}
+          <h1 className="text-5xl sm:text-7xl md:text-[10rem] font-serif-elegant font-bold text-slate-900 leading-[0.85] sm:leading-[0.8] mb-6 sm:mb-12 tracking-tighter">
+            GiftuPoint
+          </h1>
+
+          {/* Sub Headline */}
           <div className="relative inline-block mb-6 sm:mb-10">
-            <h2 className="text-xl sm:text-3xl md:text-6xl font-black italic text-brand-purple tracking-tight mint-underline">WhatsApp-Based Loyalty Program</h2>
+            <h2 className="text-xl sm:text-3xl md:text-6xl font-black italic text-brand-purple tracking-tight">
+              WhatsApp-Based Loyalty Program
+            </h2>
           </div>
+
+          {/* Description / Tagline */}
           <div className="max-w-4xl mx-auto space-y-4 sm:space-y-8 mb-10 sm:mb-16">
-            <h3 className="text-xl sm:text-3xl md:text-5xl font-black text-slate-900 uppercase tracking-tight leading-tight">Elevate Your Customer Experience With Seamless WhatsApp Rewards.</h3>
-            <p className="text-base sm:text-xl font-bold text-slate-400">Tanpa Download Aplikasi. Tanpa Login Ribet. Notifikasi Real-time.</p>
+            <p className="text-xl sm:text-3xl md:text-5xl font-black text-slate-900 uppercase tracking-tight leading-tight">
+              Elevate Your Customer Experience With Seamless WhatsApp Rewards.
+            </p>
+            <p className="text-base sm:text-xl font-bold text-slate-400">
+              Tanpa Download Aplikasi. Tanpa Login Ribet. Notifikasi Real-time.
+            </p>
           </div>
+
+          {/* Call to Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
-            <button onClick={() => navigate('/get-started')} className="w-full sm:w-auto px-8 sm:px-12 py-4 sm:py-6 bg-brand-purple text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] transition-all flex items-center justify-center gap-3 uppercase text-[10px] sm:text-xs tracking-widest">
+            <button 
+              onClick={() => navigate("/get-started")} 
+              className="w-full sm:w-auto px-8 sm:px-12 py-4 sm:py-6 bg-brand-purple text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] transition-all flex items-center justify-center gap-3 uppercase text-[10px] sm:text-xs tracking-widest"
+            >
               Start Free Now <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
-            <a href="#roi-calculator" onClick={(e) => handleLinkClick(e, '#roi-calculator')} className="w-full sm:w-auto px-8 sm:px-12 py-4 sm:py-6 bg-white text-slate-900 border-2 border-slate-900 font-black rounded-2xl hover:bg-slate-50 transition-all uppercase text-[10px] sm:text-xs tracking-widest flex items-center justify-center gap-3">
+            
+            <button 
+              onClick={() => {
+                const el = document.getElementById("roi-calculator");
+                if (el) el.scrollIntoView({ behavior: "smooth" });
+              }} 
+              className="w-full sm:w-auto px-8 sm:px-12 py-4 sm:py-6 bg-white text-slate-900 border-2 border-slate-900 font-black rounded-2xl hover:bg-slate-50 transition-all uppercase text-[10px] sm:text-xs tracking-widest flex items-center justify-center gap-3"
+            >
               Calculate ROI <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-            </a>
+            </button>
           </div>
         </div>
       </section>
 
       {/* Problem Section */}
-      <section id="problem" className="bg-[#0F172A] py-16 sm:py-32 px-4 sm:px-6 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto flex flex-col items-center">
-          <div className="flex flex-col md:flex-row items-center gap-4 sm:gap-6 mb-8 sm:mb-16 text-center md:text-left">
-            <h2 className="text-2xl sm:text-4xl md:text-7xl font-black text-white uppercase tracking-tighter leading-none">THE PROBLEM: <span className="italic text-brand-purple">APP FATIGUE</span></h2>
-            <Flag className="w-8 h-8 sm:w-12 sm:h-12 text-red-500 fill-current flex-shrink-0" />
-          </div>
-          <p className="text-slate-400 font-bold text-base sm:text-xl md:text-2xl italic mb-10 sm:mb-20 text-center max-w-3xl px-2">"Pelanggan Anda tidak butuh satu lagi ikon aplikasi di layar mereka."</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-10 w-full">
+      <section id="problem" className="py-24 bg-[#0F172A] text-center px-6">
+        <div className="max-w-6xl mx-auto">
+          
+          {/* Heading */}
+          <h2 className="text-2xl sm:text-4xl md:text-6xl font-black text-white mb-4 sm:mb-6 tracking-tighter uppercase">
+            THE PROBLEM: <span className="text-brand-purple">APP FATIGUE</span>
+          </h2>
+          <p className="text-slate-400 italic mb-8 sm:mb-16 text-base sm:text-lg">
+            "Pelanggan Anda tidak butuh satu lagi ikon aplikasi di layar mereka."
+          </p>
+
+          {/* Cards Grid */}
+          <div className="grid md:grid-cols-3 gap-6">
             {[
-              { title: 'Download Another App?', stat: '62%', desc: 'Konsumen menolak mengunduh aplikasi baru hanya untuk sekadar menyelesaikan satu transaksi.' },
-              { title: 'Forgotten Points', stat: '25%', desc: 'Rata-rata aplikasi loyalitas hanya digunakan satu kali. Retention rate sangat rendah.' },
-              { title: 'Ignored Notifications', stat: '~20%', desc: 'Push notification sering dimatikan. WhatsApp memiliki open rate hingga 98%.' }
-            ].map((card, i) => (
-              <div key={i} className="bg-slate-800/50 border border-slate-700 p-6 sm:p-10 rounded-2xl sm:rounded-[2.5rem] flex flex-col items-center text-center group hover:border-brand-purple transition-all">
-                <h4 className="text-xs sm:text-sm font-black text-slate-500 uppercase tracking-widest mb-4 sm:mb-6">{card.title}</h4>
-                <p className="text-4xl sm:text-6xl font-black text-brand-purple mb-4 sm:mb-6">{card.stat}</p>
-                <p className="text-slate-400 font-bold leading-relaxed text-sm">{card.desc}</p>
+              { 
+                title: 'DOWNLOAD ANOTHER APP?', 
+                stat: '62%', 
+                desc: 'Konsumen menolak mengunduh aplikasi baru hanya untuk sekadar menyelesaikan satu transaksi.' 
+              },
+              { 
+                title: 'FORGOTTEN POINTS', 
+                stat: '25%', 
+                desc: 'Rata-rata aplikasi loyalitas hanya digunakan satu kali. Retention rate sangat rendah.' 
+              },
+              { 
+                title: 'IGNORED NOTIFICATIONS', 
+                stat: '~20%', 
+                desc: 'Push notification sering dimatikan. WhatsApp memiliki open rate hingga 98%.' 
+              }
+            ].map((card, index) => (
+              <div 
+                key={index} 
+                className="bg-[#1E293B] p-6 sm:p-10 rounded-3xl text-center border border-slate-700/50 hover:border-brand-purple transition-colors duration-300"
+              >
+                <h3 className="text-brand-purple text-sm font-black uppercase tracking-widest mb-4 sm:mb-6">
+                  {card.title}
+                </h3>
+                <p className="text-4xl sm:text-6xl font-black text-brand-purple mb-4 sm:mb-6">
+                  {card.stat}
+                </p>
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  {card.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Features/Solution Section */}
-      <section id="features" className="py-16 sm:py-32 px-4 sm:px-6 bg-white scroll-mt-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12 sm:mb-24">
-            <h2 className="text-2xl sm:text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-4">THE SOLUTION: <span className="text-brand-purple">GIFTUPOINT</span></h2>
-            <p className="text-base sm:text-xl font-bold text-slate-500">Program loyalitas berbasis WhatsApp dengan model pay-per-success.</p>
+      {/* Solution Section */}
+      <section id="features" className="py-16 sm:py-32 px-4 sm:px-6 bg-white text-center scroll-mt-20">
+        <div className="max-w-6xl mx-auto">
+          
+          <div className="mb-12 lg:mb-24">
+            <h2 className="text-2xl sm:text-4xl md:text-6xl font-black text-slate-900 mb-4 tracking-tighter uppercase">
+              THE SOLUTION: <span className="text-brand-purple">GIFTUPOINT</span>
+            </h2>
+            <p className="text-slate-500 mb-16 text-lg">
+              Program loyalitas berbasis WhatsApp dengan model pay-per-success.
+            </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-12">
-            {[
-              { title: 'For Customers', items: [
-                { highlight: 'No Download', text: 'Gunakan WhatsApp.' },
-                { highlight: 'Instant Rewards', text: 'Notifikasi poin real-time.' },
-                { highlight: 'Quick Access', text: 'Cek sisa poin dalam satu klik.' }
-              ]},
-              { title: 'For Business', items: [
-                { highlight: 'Your Data', text: 'Database pelanggan milik owner.' },
-                { highlight: 'Fair Pricing', text: 'Hanya bayar 5% dari transaksi sukses.' },
-                { highlight: 'Auto Retention', text: 'AI mengajak pelanggan kembali.' }
-              ]},
-              { title: 'Seamless Integration', items: [
-                { highlight: 'WA Business API', text: 'Terpercaya.' },
-                { highlight: 'Smart Notifications', text: 'Update saldo & promo relevan.' },
-                { highlight: 'Quick CTA', text: 'Klaim hadiah instan.' }
-              ]}
-            ].map((card, i) => (
-              <div key={i} className="p-6 sm:p-12 rounded-2xl sm:rounded-[3.5rem] border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] flex flex-col hover:shadow-[12px_12px_0_#8B5CF6] sm:hover:shadow-[16px_16px_0_#8B5CF6] transition-all">
-                <h4 className="text-xl sm:text-2xl font-black text-slate-900 uppercase mb-4 sm:mb-8 border-b-2 border-slate-100 pb-4">{card.title}</h4>
-                <ul className="space-y-4 sm:space-y-6">
-                  {card.items.map((item, j) => (
-                    <li key={j} className="text-slate-600 font-bold leading-relaxed text-sm">
-                      <span className="text-brand-purple">✓ {item.highlight}:</span> {item.text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+
+          {/* Ubah gap dari sm:gap-12 menjadi lg:gap-12 */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-12">
+            
+            {/* Card 1: For Customers */}
+            <div className="bg-white p-6 lg:p-12 rounded-2xl lg:rounded-[3.5rem] text-left border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] lg:shadow-[12px_12px_0_#1e1e1e] hover:shadow-[12px_12px_0_#8B5CF6] lg:hover:shadow-[16px_16px_0_#8B5CF6] transition-all overflow-hidden">
+              <h3 className="text-xl lg:text-2xl font-black text-slate-900 uppercase tracking-widest mb-4 lg:mb-8 break-words">
+                FOR CUSTOMERS
+              </h3>
+              <ul className="space-y-4 lg:space-y-6">
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">No Download:</strong>{" "}
+                    Gunakan WhatsApp.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Instant Rewards:</strong>{" "}
+                    Notifikasi poin real-time.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Quick Access:</strong>{" "}
+                    Cek sisa poin dalam satu klik.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Card 2: For Business */}
+            <div className="bg-white p-6 lg:p-12 rounded-2xl lg:rounded-[3.5rem] text-left border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] lg:shadow-[12px_12px_0_#1e1e1e] hover:shadow-[12px_12px_0_#8B5CF6] lg:hover:shadow-[16px_16px_0_#8B5CF6] transition-all overflow-hidden">
+              <h3 className="text-xl lg:text-2xl font-black text-slate-900 uppercase tracking-widest mb-4 lg:mb-8 break-words">
+                FOR BUSINESS
+              </h3>
+              <ul className="space-y-4 lg:space-y-6">
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Your Data:</strong>{" "}
+                    Database pelanggan milik owner.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Fair Pricing:</strong>{" "}
+                    Hanya bayar 5% dari transaksi sukses.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Auto Retention:</strong>{" "}
+                    AI mengajak pelanggan kembali.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Card 3: Seamless Integration */}
+            <div className="bg-white p-6 lg:p-12 rounded-2xl lg:rounded-[3.5rem] text-left border-4 border-slate-900 shadow-[8px_8px_0_#1e1e1e] lg:shadow-[12px_12px_0_#1e1e1e] hover:shadow-[12px_12px_0_#8B5CF6] lg:hover:shadow-[16px_16px_0_#8B5CF6] transition-all overflow-hidden">
+              <h3 className="text-xl lg:text-2xl font-black text-slate-900 uppercase tracking-widest mb-4 lg:mb-8 break-words">
+                SEAMLESS INTEGRATION
+              </h3>
+              <ul className="space-y-4 lg:space-y-6">
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">WA Business API:</strong>{" "}
+                    Terpercaya.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">
+                      Smart Notifications:
+                    </strong>{" "}
+                    Update saldo & promo relevan.
+                  </span>
+                </li>
+                <li className="flex gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-brand-purple shrink-0" />{" "}
+                  <span className="text-sm text-slate-700">
+                    <strong className="text-slate-900">Quick CTA:</strong> Klaim
+                    hadiah instan.
+                  </span>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="py-16 sm:py-32 px-4 sm:px-6 bg-[#F8FAFC] scroll-mt-20">
-        <div className="max-w-5xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-4xl md:text-7xl font-black text-slate-900 uppercase tracking-tighter mb-4 sm:mb-8"><span className="block sm:inline">Fair Pricing:</span> <span className="text-brand-purple">5% Per Success</span></h2>
-          <p className="text-base sm:text-xl font-bold text-slate-500 mb-10 sm:mb-20 max-w-3xl mx-auto">Hanya bayar saat sistem memberikan hasil nyata bagi bisnis Anda.</p>
-          <div className="bg-white p-8 sm:p-16 md:p-20 rounded-2xl sm:rounded-[4rem] border-4 border-slate-900 shadow-[12px_12px_0_#8B5CF6] sm:shadow-[20px_20px_0_#8B5CF6] inline-block w-full max-w-2xl">
-            <p className="text-[10px] sm:text-xs font-black text-slate-400 uppercase tracking-[0.2em] sm:tracking-[0.4em] mb-3 sm:mb-4">Mulai Bisnis Anda Dengan</p>
-            <h3 className="text-5xl sm:text-7xl md:text-9xl font-black text-slate-900 mb-4 sm:mb-6">Rp 0,-</h3>
-            <p className="text-sm sm:text-lg md:text-xl font-black text-brand-purple uppercase tracking-wider sm:tracking-widest">Tanpa risiko. Tanpa biaya admin tersembunyi.</p>
+      <section id="pricing" className="py-16 sm:py-32 px-4 sm:px-6 bg-white text-center scroll-mt-20">
+        <div className="max-w-4xl mx-auto">
+          
+          <h2 className="text-2xl sm:text-4xl md:text-6xl font-black text-slate-900 mb-4 sm:mb-8 tracking-tighter uppercase">
+            FAIR PRICING:{" "}
+            <span className="text-brand-purple">5% PER SUCCESS</span>
+          </h2>
+          
+          <p className="text-base sm:text-lg text-slate-500 mb-10 sm:mb-20 max-w-3xl mx-auto">
+            Hanya bayar saat sistem memberikan hasil nyata bagi bisnis Anda.
+          </p>
+
+          <div className="bg-white p-8 sm:p-16 md:p-20 rounded-2xl sm:rounded-[3rem] border-4 border-brand-purple shadow-[8px_8px_0px_0px_rgba(139,92,246,0.2)] sm:shadow-[12px_12px_0px_0px_rgba(139,92,246,0.2)] inline-block w-full max-w-2xl">
+            
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-slate-400 mb-3 sm:mb-6">
+              MULAI BISNIS ANDA DENGAN
+            </p>
+            
+            <p className="text-5xl sm:text-7xl md:text-9xl font-black text-slate-900 mb-4 sm:mb-6 tracking-tighter">
+              Rp 0,-
+            </p>
+            
+            <p className="text-sm sm:text-lg md:text-xl font-black uppercase tracking-widest text-brand-purple">
+              TANPA RISIKO. TANPA BIAYA ADMIN TERSEMBUNYI.
+            </p>
+            
           </div>
         </div>
       </section>
 
       {/* ROI Calculator Section */}
-      <section id="roi-calculator" className="py-16 sm:py-32 px-4 sm:px-6 bg-[#F8FAFC] scroll-mt-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-10 sm:mb-16">
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tight">Business Growth Simulator</h2>
-            <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-600 max-w-3xl mx-auto">Hitung potensi peningkatan profitabilitas bisnis Anda dengan beralih ke program loyalitas berbasis WhatsApp.</p>
-          </div>
-          
-          <div className="grid lg:grid-cols-[350px_1fr] gap-6 sm:gap-8 items-start">
-            {/* Left Panel - Input */}
-            <div className="bg-slate-100 p-5 sm:p-8 rounded-xl sm:rounded-2xl space-y-4 sm:space-y-6 lg:sticky lg:top-32">
-              <label className="font-bold text-xs sm:text-sm text-slate-800 uppercase tracking-wider block">Target Omzet Bulanan</label>
-              <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm sm:text-base">Rp</span>
-                <input 
-                  type="text" 
-                  value={formatDots(monthlyOmzet)} 
-                  onChange={(e) => setMonthlyOmzet(Number(e.target.value.replace(/\D/g, '')))} 
-                  className="w-full bg-white border-2 border-slate-200 rounded-lg py-2.5 sm:py-3 pl-10 pr-4 font-bold text-base sm:text-lg text-slate-900 outline-none focus:border-brand-purple transition-all" 
-                />
-              </div>
-              <input 
-                type="range" 
-                min="10000000" 
-                max="500000000" 
-                step="5000000" 
-                value={monthlyOmzet} 
-                onChange={(e) => setMonthlyOmzet(Number(e.target.value))} 
-                className="w-full" 
-              />
-              <p className="text-[10px] sm:text-xs text-slate-500 leading-relaxed">Geser slider untuk menyesuaikan estimasi omzet bulanan Anda dan lihat dampaknya secara real-time.</p>
-            </div>
-
-            {/* Right Panel - Results */}
-            <div className="bg-white p-5 sm:p-8 rounded-xl sm:rounded-2xl border border-slate-200">
-              <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 mb-4 sm:mb-6">Comparative Retention Impact</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-                {/* Tanpa GiftuPoint */}
-                <div className="border border-slate-200 rounded-xl p-4 sm:p-6">
-                  <h4 className="font-bold text-slate-800 mb-2 text-sm sm:text-base">Tanpa GiftuPoint</h4>
-                  <p className="text-xs sm:text-sm text-slate-500 mb-3 sm:mb-4">Retensi alami (tanpa program loyalitas) sebesar 20%. Bisnis kehilangan 80% potensi pendapatan berulang.</p>
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 sm:p-4 text-center">
-                    <p className="text-base sm:text-lg font-bold text-red-800">{formatIDR(retainedOmzetTanpa)}</p>
-                  </div>
-                </div>
-                {/* Dengan GiftuPoint */}
-                <div className="border border-slate-200 rounded-xl p-4 sm:p-6">
-                  <h4 className="font-bold text-slate-800 mb-2 text-sm sm:text-base">Dengan GiftuPoint</h4>
-                  <p className="text-xs sm:text-sm text-slate-500 mb-3 sm:mb-4">Retensi naik hingga 45% dengan sistem point & reward. Pelanggan punya alasan untuk kembali.</p>
-                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 space-y-2 text-sm">
-                    <div className="flex justify-between items-center text-slate-600">
-                      <span>Repeat Rate (~45%)</span>
-                      <span className="font-bold text-slate-800">{formatIDR(retainedOmzetDengan)}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-brand-purple text-xs sm:text-sm">
-                      <span className="font-bold">TAMBAHAN OMZET</span>
-                      <span className="font-black">+ {formatIDR(tambahanOmzet)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                <div>
-                  <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">Annual Net Profit Increase</p>
-                  <p className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 mt-1">{formatIDR(annualNetProfitIncrease)}</p>
-                </div>
-                <div>
-                  <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">ROI Score</p>
-                  <p className="text-2xl sm:text-3xl md:text-4xl font-black text-brand-purple mt-1">{roiScore}X</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ROICalculator />
       
-      {/* Partners */}
-      <section className="py-16 sm:py-24 border-y border-slate-100 bg-slate-50/50 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            {/* Header Section */}
-            <div className="text-center mb-12 sm:mb-16">
-                <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter mb-4">
-                    Trusted Partners
-                </h2>
-                <p className="text-sm sm:text-lg font-bold text-slate-500 max-w-2xl mx-auto">
-                    Bergabung bersama merchant yang sudah merasakan manfaat program loyalitas berbasis WhatsApp.
-                </p>
-            </div>
+      {/* Trusted Partners */}
+      <section className="py-24 bg-white text-center px-6">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-3xl font-black text-slate-900 mb-4 tracking-tighter uppercase">
+            TRUSTED PARTNERS
+          </h2>
+          <p className="text-slate-500 mb-16 text-lg">
+            Bergabung bersama merchant yang sudah merasakan manfaat program
+            loyalitas berbasis WhatsApp.
+          </p>
 
-            {/* Logo Brand */}
-            <div className="flex flex-wrap justify-center gap-8 sm:gap-12 items-center">
-                {PARTNERS.map((partner) => (
-                    <div key={partner.id} className="flex flex-col items-center justify-center group w-32 sm:w-40 md:w-48 transition-all">
-                      <div className="flex items-center justify-center h-20 sm:h-24 md:h-28 w-full">
-                        <img
-                            src={partner.logo}
-                            alt={`${partner.name} logo`}
-                            loading="lazy"
-                            className="max-h-12 sm:max-h-16 md:max-h-20 w-auto max-w-[160px] object-contain 
-                                      grayscale group-hover:grayscale-0 transition-all duration-300 
-                                      transform group-hover:scale-110 cursor-pointer"
-                        />
-                      </div>
-                      <p className='mt-2 text-sm sm:text-base font-medium text-slate-500 group-hover:text-slate-900 transition-colors text-center tracking-wider'>
-                        {partner.name}
-                      </p>
-                    </div>
-                ))}
-            </div>
+          <div className="flex flex-wrap justify-center items-center gap-8 sm:gap-12">
+            {PARTNERS.map((partner) => (
+              <div 
+                key={partner.id} 
+                className="group flex flex-col items-center gap-2 opacity-60 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-300 cursor-pointer"
+              >
+                <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
+                  <img 
+                    src={partner.logo} 
+                    alt={`${partner.name} logo`} 
+                    loading="lazy" 
+                    className="w-full h-full object-contain p-1.5" 
+                  />
+                </div>
+                
+                <span className="font-bold text-sm text-slate-700 group-hover:text-slate-900 transition-colors">
+                  {partner.name}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Reviews Section */}
-      <section id="reviews" className="py-16 sm:py-32 px-4 sm:px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12 sm:mb-16">
-            <h2 className="text-2xl sm:text-4xl md:text-5xl font-black text-slate-900 uppercase tracking-tighter mb-4">
-              What Owners Say
-            </h2>
-            <p className="text-sm sm:text-lg font-bold text-slate-500 max-w-2xl mx-auto">
-              Cerita nyata dari merchant yang sudah merasakan dampak positif GiftuPoint.
-            </p>
-          </div>
+      {/* Testimonials / Reviews Section */}
+      <section className="py-24 bg-slate-50 text-center px-6">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-4xl font-black text-slate-900 mb-4 tracking-tighter uppercase">
+            WHAT OWNERS SAY
+          </h2>
+          <p className="text-slate-500 mb-16 text-lg">
+            Cerita nyata dari merchant yang sudah merasakan dampak positif GiftuPoint.
+          </p>
 
-          <div className="flex flex-wrap justify-center gap-8">
+          {/* Wrapper untuk me-render multiple cards jika data di REVIEWS lebih dari satu */}
+          <div className="flex flex-col gap-12">
             {REVIEWS.map((review) => (
-              <div 
-                key={review.id} 
-                className="w-full md:max-w-lg flex-1 min-w-[300px] p-8 bg-white border-4 border-slate-900 rounded-[2rem] shadow-[8px_8px_0_#8B5CF6] hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all duration-200"
+              <div
+                key={review.id}
+                className="bg-white p-10 md:p-14 rounded-3xl border-2 border-brand-purple shadow-xl text-left relative"
               >
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center text-2xl border-2 border-slate-900">
-                    {review.avatar}
+                <div className="absolute -top-6 left-10 bg-brand-purple text-white w-12 h-12 rounded-full flex items-center justify-center text-2xl font-serif-elegant">
+                  "
+                </div>
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="w-16 h-16 bg-slate-200 rounded-full overflow-hidden flex items-center justify-center text-3xl shrink-0">
+                    {/* Logika Avatar: render <img> jika data berupa URL, render teks/emoji jika bukan */}
+                    {review.avatar.startsWith("http") || review.avatar.startsWith("/") ? (
+                      <img
+                        src={review.avatar}
+                        alt={review.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      review.avatar
+                    )}
                   </div>
                   <div>
-                    <h4 className="font-black text-slate-900 leading-none">{review.name}</h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">{review.role}</p>
+                    <h4 className="font-black text-slate-900 text-lg">
+                      {review.name}
+                    </h4>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                      {review.role}
+                    </p>
                   </div>
                 </div>
-                
-                <div className="relative mb-6 flex-grow">
-                  <p className="text-slate-600 font-bold leading-relaxed mb-6 italic">
-                    "{review.content}"
-                  </p>
-                </div>
-                
-                <div className="pt-4 border-t-2 border-slate-50 flex justify-between items-center">
-                  <div className="flex gap-1">
-                    {[...Array(5)].map((_, i) => (
-                      <svg key={i} className="w-4 h-4 fill-brand-purple" viewBox="0 0 20 20">
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
+                <p className="text-slate-600 leading-relaxed italic mb-8 text-sm md:text-base">
+                  "{review.content}"
+                </p>
+                <div className="flex gap-1 text-yellow-400">
+                  {/* Render 5 bintang secara otomatis */}
+                  {[...Array(5)].map((_, i) => (
+                    <svg
+                      key={i}
+                      className="w-5 h-5 fill-current"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                    </svg>
+                  ))}
                 </div>
               </div>
             ))}
@@ -463,15 +540,24 @@ const LandingPage: React.FC = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-16 sm:py-32 px-4 sm:px-6 bg-brand-purple relative overflow-hidden">
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h2 className="text-2xl sm:text-4xl md:text-7xl font-black text-white uppercase tracking-tighter mb-4 sm:mb-8 leading-none">Ready to Boost Retention?</h2>
-
-          <p className="text-base sm:text-xl font-bold text-purple-100 mb-8 sm:mb-16">
-            Mulai program loyalitas WhatsApp Anda dengan <span className="text-white underline decoration-wavy decoration-yellow-400">14 hari Free Trial</span>. 
-            Lanjutkan partnership resmi (MoU) dengan fee 5% hanya setelah Anda membuktikan hasilnya.
+      <section className="py-16 sm:py-32 px-4 sm:px-6 bg-brand-purple text-center relative overflow-hidden">
+        <div className="max-w-4xl mx-auto relative z-10">
+          <h2 className="text-3xl sm:text-4xl md:text-6xl font-black text-white mb-4 sm:mb-6 tracking-tighter uppercase leading-tight">
+            READY TO BOOST RETENTION?
+          </h2>
+          <p className="text-base sm:text-lg md:text-xl text-purple-100 mb-8 sm:mb-12 max-w-2xl mx-auto">
+            Mulai program loyalitas WhatsApp Anda dengan{" "}
+            <strong className="text-white underline decoration-2 underline-offset-4">
+              14 hari Free Trial
+            </strong>
+            . Lanjutkan partnership resmi (MoU) dengan fee 5% hanya setelah Anda
+            membuktikan hasilnya.
           </p>
-          <button onClick={() => navigate('/get-started')} className="px-8 sm:px-16 py-4 sm:py-8 bg-white text-slate-900 font-black rounded-2xl sm:rounded-3xl text-sm sm:text-xl uppercase tracking-widest sm:tracking-[0.2em] shadow-2xl hover:scale-105 transition-all">
+
+          <button 
+            onClick={() => navigate('/get-started')} 
+            className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 bg-white text-brand-purple font-black rounded-2xl shadow-2xl hover:scale-105 active:scale-95 transition-all uppercase tracking-widest text-sm"
+          >
             Start 14-Day Free Trial
           </button>
         </div>
