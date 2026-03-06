@@ -394,7 +394,7 @@ export default function Rewards() {
               onClick={handleCloseModal}
             ></div>
 
-            <div className="relative inline-block w-full max-w-lg p-6 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
+            <div className="relative inline-block w-full max-w-lg p-6 overflow-y-auto max-h-[90vh] text-left align-middle transition-all transform bg-white shadow-xl rounded-2xl">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-gray-900">
                   {editingReward ? 'Edit Reward' : 'Tambah Reward Baru'}

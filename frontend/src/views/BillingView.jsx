@@ -882,7 +882,7 @@ export default function BillingView() {
               <div className="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center mb-4">
                 <TrendingUp className="w-6 h-6 text-white" />
               </div>
-              <h3 className="font-black text-slate-900 text-lg mb-2">INCREMENTAL REVENUE</h3>
+              <h3 className="font-black text-slate-900 text-base sm:text-lg mb-2">INCREMENTAL REVENUE</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Kami hanya menghitung fee dari transaksi member yang kembali berbelanja. 
                 Bukan dari semua transaksi, tapi khusus dari repeat customers yang datang 
@@ -895,7 +895,7 @@ export default function BillingView() {
               <div className="w-12 h-12 bg-violet-500 rounded-xl flex items-center justify-center mb-4">
                 <Percent className="w-6 h-6 text-white" />
               </div>
-              <h3 className="font-black text-slate-900 text-lg mb-2">FAIR 5% MODEL</h3>
+              <h3 className="font-black text-slate-900 text-base sm:text-lg mb-2">FAIR 5% MODEL</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Cukup 5% dari nilai transaksi repeat customer. Tidak ada biaya bulanan, 
                 tidak ada setup fee, tidak ada biaya tersembunyi. Anda hanya membayar 
@@ -908,7 +908,7 @@ export default function BillingView() {
               <div className="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center mb-4">
                 <Rocket className="w-6 h-6 text-white" />
               </div>
-              <h3 className="font-black text-slate-900 text-lg mb-2">SUSTAINABLE GROWTH</h3>
+              <h3 className="font-black text-slate-900 text-base sm:text-lg mb-2">SUSTAINABLE GROWTH</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Model bisnis kami selaras dengan kesuksesan Anda. Semakin banyak repeat 
                 customer, semakin berkembang bisnis Anda, dan kami turut bertumbuh bersama. 
@@ -937,8 +937,8 @@ export default function BillingView() {
 
       {/* Payment Modal */}
       {showPaymentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full">
+        <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+          <div className="bg-white rounded-t-2xl sm:rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-bold mb-2 text-slate-900">Pay Success Fee</h2>
             
             {/* Billing Period Confirmation */}
