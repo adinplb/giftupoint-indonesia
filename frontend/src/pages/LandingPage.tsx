@@ -107,7 +107,7 @@ const LandingPage: React.FC = () => {
 
           <div className="flex items-center gap-2 sm:gap-4">
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">Login</button>
-            <button onClick={() => navigate('/get-started')} className="hidden sm:block bg-slate-900 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
+            <button onClick={() => navigate('/survey')} className="hidden sm:block bg-slate-900 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
             </button>
             {/* Mobile Menu Button */}
@@ -180,7 +180,7 @@ const LandingPage: React.FC = () => {
                   Login
                 </button>
                 <button 
-                  onClick={() => { navigate('/get-started'); setMobileMenuOpen(false); }} 
+                  onClick={() => { navigate('/survey'); setMobileMenuOpen(false); }}
                   className="w-full py-3 text-sm font-bold text-white bg-brand-purple rounded-full hover:bg-brand-purple/90 transition-colors"
                 >
                   Get Started
@@ -227,7 +227,7 @@ const LandingPage: React.FC = () => {
           {/* Call to Action Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
             <button 
-              onClick={() => navigate("/get-started")} 
+              onClick={() => navigate("/survey")}
               className="w-full sm:w-auto px-8 sm:px-12 py-4 sm:py-6 bg-brand-purple text-white font-black rounded-2xl shadow-xl hover:translate-y-[-2px] transition-all flex items-center justify-center gap-3 uppercase text-[10px] sm:text-xs tracking-widest"
             >
               Start Free Now <Rocket className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -555,7 +555,7 @@ const LandingPage: React.FC = () => {
           </p>
 
           <button 
-            onClick={() => navigate('/get-started')} 
+            onClick={() => navigate('/survey')}
             className="w-full sm:w-auto px-8 sm:px-10 py-4 sm:py-5 bg-white text-brand-purple font-black rounded-2xl shadow-2xl hover:scale-105 active:scale-95 transition-all uppercase tracking-widest text-sm"
           >
             Start 14-Day Free Trial

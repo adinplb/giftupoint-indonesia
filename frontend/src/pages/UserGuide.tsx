@@ -197,46 +197,88 @@ export default function UserGuide() {
             
             <Accordion title="Cara Mendaftar Akun Baru" icon={UserPlus} defaultOpen>
               <p className="text-slate-600 mb-6">
-                Ikuti langkah-langkah berikut untuk mendaftarkan bisnis Anda di GiftuPoint:
+                Pendaftaran GiftuPoint dimulai dengan survey singkat untuk membantu kami memahami bisnis Anda. Ikuti 8 langkah berikut:
               </p>
-              
-              <Step number={1} title="Buka Halaman Pendaftaran" screenshot="/img/guide/register-1.png">
-                Klik tombol <strong>"Mulai Sekarang"</strong> di halaman utama atau akses langsung ke halaman <strong>/get-started</strong>
+
+              <Step number={1} title="Buka Halaman Survey" screenshot="/img/guide/register-1.png">
+                Klik salah satu tombol di halaman utama: <strong>"Get Started"</strong>, <strong>"Start Free Now"</strong>, atau <strong>"Start 14-Day Free Trial"</strong>. Anda akan otomatis masuk ke halaman <strong>/survey</strong>.
               </Step>
-              
-              <Step number={2} title="Isi Data Bisnis" screenshot="/img/guide/register-2.png">
-                Lengkapi formulir pendaftaran dengan informasi berikut:
+
+              <Step number={2} title="Mulai Survey Pre-Registrasi" screenshot="/img/guide/register-2.png">
+                Di layar intro, klik tombol <strong>"Mulai Survey"</strong>. Survey terdiri dari 3 bagian singkat (~3 menit). Perhatikan <strong>XP Progress Bar</strong> di atas — ini menunjukkan kemajuan Anda menuju 100 XP.
+              </Step>
+
+              <Step number={3} title="Step 1 Survey — Profil Bisnis" screenshot="/img/guide/register-3.png">
+                Isi informasi dasar bisnis Anda:
                 <ul className="list-disc list-inside mt-2 space-y-1">
-                  <li><strong>Nama Bisnis</strong> - Nama toko/kedai Anda (contoh: Kopi Nusantara)</li>
-                  <li><strong>Nama Pemilik</strong> - Nama lengkap Anda sebagai pemilik</li>
-                  <li><strong>Nomor WhatsApp</strong> - Nomor aktif untuk menerima notifikasi (format: 812xxxxxxxx)</li>
-                  <li><strong>Email</strong> - Email aktif untuk login dan verifikasi</li>
-                  <li><strong>Password</strong> - Minimal 6 karakter</li>
+                  <li><strong>Nama Bisnis</strong> — Nama toko/kedai Anda</li>
+                  <li><strong>Kategori Bisnis</strong> — Cafe, Restoran, Retail, dll.</li>
+                  <li><strong>Lama Bisnis Berjalan</strong></li>
+                  <li><strong>Rata-rata Omzet Bulanan</strong></li>
+                  <li><strong>Nilai Transaksi per Pelanggan</strong></li>
                 </ul>
+                Klik <strong>"Lanjut"</strong> untuk melanjutkan.
               </Step>
-              
-              <Step number={3} title="Simpan Kode Akses" screenshot="/img/guide/register-3.png">
-                Setelah berhasil mendaftar, Anda akan menerima <strong>Kode Akses (Access Code)</strong>. 
-                Simpan kode ini dengan baik karena dibutuhkan untuk:
+
+              <Step number={4} title="Step 2 Survey — Situasi Saat Ini" screenshot="/img/guide/register-4.png">
+                Isi kondisi operasional bisnis saat ini:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li><strong>Jam / Periode Ramai</strong> — Pagi, Siang, Sore, dll.</li>
+                  <li><strong>Segmen Pelanggan Utama</strong></li>
+                  <li><strong>Program Loyalitas Sebelumnya</strong> — Stamp, POS, atau belum ada</li>
+                  <li><strong>Sistem Kasir / POS</strong> yang digunakan</li>
+                  <li><strong>Kegiatan Promosi</strong> saat ini</li>
+                </ul>
+                Klik <strong>"Lanjut"</strong> untuk melanjutkan.
+              </Step>
+
+              <Step number={5} title="Step 3 Survey — Tujuan & Harapan" screenshot="/img/guide/register-5.png">
+                Pilih tujuan dan ekspektasi bisnis Anda:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li><strong>Yang Ingin Dicapai</strong> — Pilih satu atau lebih tujuan</li>
+                  <li><strong>Target Kenaikan Pelanggan Setia</strong></li>
+                  <li><strong>Ekspektasi Kenaikan Omzet</strong> dalam 3 bulan</li>
+                  <li><strong>Dari Mana Tahu GiftuPoint</strong></li>
+                </ul>
+                Klik <strong>"Selesai & Daftar"</strong> untuk lanjut ke form registrasi.
+              </Step>
+
+              <Step number={6} title="Isi Form Registrasi" screenshot="/img/guide/register-6.png">
+                Setelah survey selesai, form registrasi muncul otomatis di halaman yang sama. Lengkapi data berikut:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li><strong>Nama Toko / Bisnis</strong></li>
+                  <li><strong>Kategori Bisnis</strong></li>
+                  <li><strong>Nama Pemilik</strong> — Nama lengkap Anda</li>
+                  <li><strong>Nomor WhatsApp</strong> — Format: 8xxxxxxxxxx (tanpa angka 0 di depan)</li>
+                  <li><strong>Email</strong> — Untuk login dan verifikasi</li>
+                  <li><strong>Password</strong> — Minimal 6 karakter</li>
+                  <li><strong>Konfirmasi Password</strong></li>
+                </ul>
+                Klik <strong>"Daftar Sekarang"</strong>.
+              </Step>
+
+              <Step number={7} title="Simpan Kode Akses Kasir" screenshot="/img/guide/register-7.png">
+                Setelah berhasil mendaftar, <strong>Kode Akses Kasir</strong> ditampilkan di layar. Simpan kode ini dengan baik karena dibutuhkan untuk:
                 <ul className="list-disc list-inside mt-2 space-y-1">
                   <li>Login kasir ke sistem</li>
                   <li>Menghubungkan kasir dengan toko Anda</li>
                 </ul>
+                Klik <strong>"Masuk ke Dashboard"</strong> untuk lanjut ke halaman login.
               </Step>
-              
-              <Step number={4} title="Verifikasi Email (Wajib)" screenshot="/img/guide/register-4.png">
-                Cek inbox email Anda dan klik link verifikasi untuk mengaktifkan akun sepenuhnya. 
-                <strong className="text-red-600">Email harus diverifikasi sebelum dapat login.</strong>
+
+              <Step number={8} title="Verifikasi Email (Wajib)" screenshot="/img/guide/register-8.png">
+                Cek inbox email Anda dan klik link verifikasi untuk mengaktifkan akun sepenuhnya.
+                <strong className="text-red-600"> Email harus diverifikasi sebelum dapat login.</strong>
                 <div className="mt-4 flex justify-center">
                   <div className="border-4 border-slate-200 rounded-xl overflow-hidden shadow-lg max-w-xs sm:max-w-sm md:max-w-md">
-                    <img src="/img/guide/register-5.png" alt="Email Verified" className="w-full h-auto" />
+                    <img src="/img/guide/register-9.png" alt="Email Verified" className="w-full h-auto" />
                   </div>
                 </div>
                 <p className="mt-3 text-sm text-slate-600">Setelah verifikasi berhasil, Anda dapat login menggunakan email dan password yang telah didaftarkan.</p>
               </Step>
-              
+
               <InfoBox type="success">
-                <strong>Selamat!</strong> Akun Anda sudah aktif dan siap digunakan. Anda akan langsung masuk ke dashboard.
+                <strong>Selamat!</strong> Akun Anda sudah aktif dan siap digunakan. Login dengan email dan password yang telah didaftarkan.
               </InfoBox>
             </Accordion>
 
