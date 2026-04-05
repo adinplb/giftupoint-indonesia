@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing
+from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing, survey
 from .services.mongodb import db
 from .services.scheduler import billing_scheduler
 
@@ -39,7 +39,7 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins in development
+    allow_origins=settings.allowed_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,6 +57,7 @@ app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
 app.include_router(billing.router, prefix=settings.API_V1_PREFIX)  # Billing & Admin Dashboard
+app.include_router(survey.router, prefix=settings.API_V1_PREFIX)   # Survey pre-registrasi
 
 # Mount static files for uploaded images
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")

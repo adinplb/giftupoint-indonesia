@@ -141,4 +141,9 @@ export const whatsappAPI = {
   sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),
 };
 
+// Survey API (Pre-registration survey)
+export const surveyAPI = {
+  submit: (data) => api.post('/survey', data),
+};
+
 export default api;
