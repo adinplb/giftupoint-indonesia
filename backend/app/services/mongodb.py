@@ -223,7 +223,7 @@ class MongoDB:
         result = await self.db[collection].delete_one({id_field: doc_id})
         return result.deleted_count > 0
     
-    async def query(self, collection: str, filters = None, order_by: str = None, limit: int = 100) -> List[Dict]:
+    async def query(self, collection: str, filters = None, order_by: str = None, limit: int = 100, skip: int = 0) -> List[Dict]:
         """Generic query with filters. Accepts dict or list of tuples."""
         query = {}
         
@@ -261,6 +261,8 @@ class MongoDB:
             else:
                 cursor = cursor.sort(order_by, 1)
         
+        if skip:
+            cursor = cursor.skip(skip)
         cursor = cursor.limit(limit)
         docs = await cursor.to_list(length=limit)
         

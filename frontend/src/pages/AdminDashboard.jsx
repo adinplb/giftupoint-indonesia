@@ -5,6 +5,7 @@ import useAuthStore from '../stores/authStore';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminHeader from '../components/AdminHeader';
 import AdminBottomNav from '../components/AdminBottomNav';
+import SurveyResultsTab from '../components/SurveyResultsTab';
 import { Gift, Clock, Ban, CheckCircle, Loader2, Rocket, Lock, Unlock, Trash2, XCircle, Calendar, Download, Check, X, AlertTriangle, Tag } from 'lucide-react';
 
 // Store category labels
@@ -26,7 +27,7 @@ export default function AdminDashboard() {
   
   // Use URL search params to persist current view on refresh
   const [searchParams, setSearchParams] = useSearchParams();
-  const validViews = ['dashboard', 'merchants', 'settings', 'invoices', 'support'];
+  const validViews = ['dashboard', 'merchants', 'settings', 'invoices', 'support', 'survey'];
   const viewFromUrl = searchParams.get('view');
   const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'dashboard';
   
@@ -894,6 +895,8 @@ export default function AdminDashboard() {
     </div>
   );
 
+  const renderSurveyView = () => <SurveyResultsTab />;
+
   // Render current view
   const renderView = () => {
     switch (currentView) {
@@ -901,6 +904,8 @@ export default function AdminDashboard() {
         return renderDashboardView();
       case 'merchants':
         return renderMerchantsView();
+      case 'survey':
+        return renderSurveyView();
       case 'settings':
         return renderSettingsView();
       default:
@@ -934,12 +939,12 @@ export default function AdminDashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-[250px]">
+      <div className="flex-1 flex flex-col md:ml-[250px] min-w-0 overflow-x-hidden">
         {/* Header */}
         <AdminHeader onLogout={handleLogout} />
 
         {/* Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8 min-w-0">
           <div className="animate-in fade-in duration-500">
             {renderView()}
           </div>

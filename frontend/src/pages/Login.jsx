@@ -126,8 +126,9 @@ export default function Login() {
     setIsLoading(true);
     // Don't clear error here - only clear on success
 
-    // Demo mode: bypass validation
-    if (isDemo) {
+    // Demo mode: bypass validation (skip for admin emails — they must hit backend)
+    const isAdminEmail = data.email && data.email.toLowerCase().includes('@giftupoint.com');
+    if (isDemo && !isAdminEmail) {
       demoLogin('owner');
       setIsLoading(false);
       return;
@@ -432,7 +433,7 @@ export default function Login() {
               <div className="text-center pt-8 border-t-2 border-slate-100 mt-8">
                 <p className="text-sm font-bold text-slate-500">
                   Belum punya akun?{' '}
-                  <Link to="/get-started" className="text-brand-purple font-black hover:underline">
+                  <Link to="/survey" className="text-brand-purple font-black hover:underline">
                     Daftar Gratis
                   </Link>
                 </p>
