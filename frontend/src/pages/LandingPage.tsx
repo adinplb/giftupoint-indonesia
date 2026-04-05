@@ -251,10 +251,10 @@ const LandingPage: React.FC = () => {
         <div className="max-w-6xl mx-auto">
           
           {/* Heading */}
-          <h2 className="text-2xl sm:text-4xl md:text-6xl font-black text-white mb-4 sm:mb-6 tracking-tighter uppercase">
+          <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tighter uppercase">
             THE PROBLEM: <span className="text-brand-purple">APP FATIGUE</span>
           </h2>
-          <p className="text-slate-400 italic mb-8 sm:mb-16 text-base sm:text-lg">
+          <p className="text-slate-400 italic mb-16 text-lg">
             "Pelanggan Anda tidak butuh satu lagi ikon aplikasi di layar mereka."
           </p>
 
@@ -279,12 +279,12 @@ const LandingPage: React.FC = () => {
             ].map((card, index) => (
               <div 
                 key={index} 
-                className="bg-[#1E293B] p-6 sm:p-10 rounded-3xl text-center border border-slate-700/50 hover:border-brand-purple transition-colors duration-300"
+                className="bg-[#1E293B] p-10 rounded-3xl text-center border border-slate-700/50 hover:border-brand-purple transition-colors duration-300"
               >
-                <h3 className="text-brand-purple text-sm font-black uppercase tracking-widest mb-4 sm:mb-6">
+                <h3 className="text-brand-purple text-sm font-black uppercase tracking-widest mb-6">
                   {card.title}
                 </h3>
-                <p className="text-4xl sm:text-6xl font-black text-brand-purple mb-4 sm:mb-6">
+                <p className="text-6xl font-black text-brand-purple mb-6">
                   {card.stat}
                 </p>
                 <p className="text-slate-300 text-sm leading-relaxed">
