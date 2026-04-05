@@ -3,8 +3,8 @@ import useAuthStore from './stores/authStore';
 
 // Pages
 import LandingPage from './pages/LandingPage';
+import SurveyPage from './pages/SurveyPage';
 import AboutPage from './pages/AboutPage';
-import GetStarted from './pages/GetStarted';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
@@ -34,11 +34,12 @@ function App() {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/get-started" element={<GetStarted />} />
+        <Route path="/get-started" element={<Navigate to="/survey" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/panduan" element={<UserGuide />} />
+        <Route path="/survey" element={<SurveyPage />} />
 
         {/* Protected Routes */}
         <Route

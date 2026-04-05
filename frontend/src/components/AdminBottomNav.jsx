@@ -1,4 +1,4 @@
-import { BarChart3, Users, Settings, LogOut } from 'lucide-react';
+import { BarChart3, Users, Settings, LogOut, ClipboardList } from 'lucide-react';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
   <button
@@ -29,6 +29,12 @@ export default function AdminBottomNav({ currentView, onViewChange, onLogout }) 
           label="Merchants"
           isActive={currentView === 'merchants'}
           onClick={() => onViewChange('merchants')}
+        />
+        <NavItem
+          icon={ClipboardList}
+          label="Survey"
+          isActive={currentView === 'survey'}
+          onClick={() => onViewChange('survey')}
         />
         <NavItem
           icon={Settings}

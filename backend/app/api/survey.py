@@ -1,0 +1,102 @@
+"""
+Survey API — Pre-Registration Survey
+Public: POST /survey          — submit survey data
+Admin:  GET  /survey/admin    — list paginated responses
+Admin:  GET  /survey/admin/export — download CSV
+"""
+
+import csv
+import io
+from datetime import datetime
+from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import StreamingResponse
+from typing import List
+from ..models.schemas import SurveyResponseCreate, SurveyResponseOut
+from ..core.security import require_role
+from ..services.mongodb import db
+
+router = APIRouter(prefix="/survey", tags=["Survey"])
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def submit_survey(survey_data: SurveyResponseCreate):
+    """Public — simpan data survey ke collection survey_responses"""
+    doc = survey_data.model_dump()
+    if not doc.get("submitted_at"):
+        doc["submitted_at"] = datetime.utcnow()
+    inserted_id = await db.create("survey_responses", doc)
+    return {"id": inserted_id, "message": "Survey submitted successfully"}
+
+
+@router.get("/admin", response_model=List[SurveyResponseOut])
+async def list_survey_responses(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+    current_user: dict = Depends(require_role(["admin"])),
+):
+    """Admin — list semua survey responses (paginated, newest first)"""
+    skip = (page - 1) * page_size
+    responses = await db.query(
+        "survey_responses",
+        filters=[],
+        order_by="-created_at",
+        limit=page_size,
+        skip=skip,
+    )
+    return [SurveyResponseOut(**r) for r in responses]
+
+
+@router.get("/admin/export")
+async def export_survey_csv(
+    current_user: dict = Depends(require_role(["admin"])),
+):
+    """Admin — export semua survey responses sebagai file CSV"""
+    responses = await db.query(
+        "survey_responses",
+        filters=[],
+        order_by="-created_at",
+        limit=10000,
+    )
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Submitted At", "Business Name", "Category", "Business Age",
+        "Monthly Revenue", "Avg Transaction Value", "Peak Hours",
+        "Customer Segment", "Previous Loyalty", "POS System",
+        "Promotion Activity", "Goals", "Loyalty Target",
+        "Revenue Expectation", "Referral Source", "Additional Notes",
+    ])
+
+    for r in responses:
+        goals_str = " | ".join(r.get("goals") or [])
+        submitted = r.get("submitted_at") or r.get("created_at", "")
+        if hasattr(submitted, "isoformat"):
+            submitted = submitted.isoformat()
+        writer.writerow([
+            submitted,
+            r.get("business_name", ""),
+            r.get("business_category", ""),
+            r.get("business_age", ""),
+            r.get("monthly_revenue", ""),
+            r.get("avg_transaction_value", ""),
+            r.get("peak_hours", ""),
+            r.get("customer_segment", ""),
+            r.get("previous_loyalty", ""),
+            r.get("pos_system", ""),
+            r.get("promotion_activity", ""),
+            goals_str,
+            r.get("loyalty_target", ""),
+            r.get("revenue_expectation", ""),
+            r.get("referral_source", ""),
+            r.get("additional_notes", ""),
+        ])
+
+    output.seek(0)
+    filename = f"survey_responses_{datetime.utcnow().strftime('%Y%m%d')}.csv"
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )

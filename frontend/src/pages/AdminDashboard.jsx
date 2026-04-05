@@ -5,6 +5,7 @@ import useAuthStore from '../stores/authStore';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminHeader from '../components/AdminHeader';
 import AdminBottomNav from '../components/AdminBottomNav';
+import SurveyResultsTab from '../components/SurveyResultsTab';
 import { Gift, Clock, Ban, CheckCircle, Loader2, Rocket, Lock, Unlock, Trash2, XCircle, Calendar, Download, Check, X, AlertTriangle, Tag } from 'lucide-react';
 
 // Store category labels
@@ -26,7 +27,7 @@ export default function AdminDashboard() {
   
   // Use URL search params to persist current view on refresh
   const [searchParams, setSearchParams] = useSearchParams();
-  const validViews = ['dashboard', 'merchants', 'settings', 'invoices', 'support'];
+  const validViews = ['dashboard', 'merchants', 'settings', 'invoices', 'support', 'survey'];
   const viewFromUrl = searchParams.get('view');
   const currentView = validViews.includes(viewFromUrl) ? viewFromUrl : 'dashboard';
   
@@ -464,167 +465,35 @@ export default function AdminDashboard() {
           <p className="text-sm text-slate-300 mt-0.5">All merchants and their billing status for {months[selectedMonth - 1]} {selectedYear}</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full table-brutalist">
-            <thead>
-              <tr>
-                <th className="text-left">Merchant ID</th>
-                <th className="text-left">Merchant Name</th>
-                <th className="text-left">Category</th>
-                <th className="text-left">Registered</th>
-                <th className="text-left">Customers</th>
-                <th className="text-left">Billing Status</th>
-                <th className="text-left">Revenue (Month)</th>
-                <th className="text-left">Fee Due</th>
-                <th className="text-left">Unique Code</th>
-                <th className="text-left">Total to Pay</th>
-                <th className="text-left">Payment</th>
-                <th className="text-left">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {merchants.length === 0 ? (
-                <tr>
-                  <td colSpan="12" className="px-6 py-12 text-center">
-                    <div className="text-slate-400 text-sm font-medium">No merchants found</div>
-                  </td>
-                </tr>
-              ) : (
-                merchants.map((merchant) => (
-                  <tr key={merchant.merchant_id} className={`group ${merchant.is_suspended ? 'bg-red-50/50' : merchant.billing_status === 'trial' ? 'bg-blue-50/30' : ''}`}>
-                    <td className="whitespace-nowrap font-mono text-slate-600 text-sm" title={merchant.merchant_id}>
-                      <span className="bg-slate-100 px-2 py-1 rounded-lg">{truncateText(merchant.merchant_id, 12)}</span>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <div className="text-sm font-bold text-slate-900" title={merchant.merchant_name}>
-                        {truncateText(merchant.merchant_name, 18)}
-                      </div>
-                      <div className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
-                        {truncateText(merchant.business_name || merchant.email, 22)}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.store_category ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-teal-50 text-teal-700 rounded-lg">
+        {merchants.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <div className="text-slate-400 text-sm font-medium">No merchants found</div>
+          </div>
+        ) : (
+          <>
+            {/* Mobile Card Layout */}
+            <div className="block md:hidden p-4 space-y-4">
+              {merchants.map((merchant) => (
+                <div key={merchant.merchant_id} className={`rounded-xl border p-4 bg-white shadow-sm ${merchant.is_suspended ? 'border-red-200 bg-red-50/50' : merchant.billing_status === 'trial' ? 'border-blue-200 bg-blue-50/30' : 'border-slate-200'}`}>
+                  {/* Merchant Info Header */}
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <p className="font-bold text-sm text-slate-900" title={merchant.merchant_name}>
+                        {truncateText(merchant.merchant_name, 20)}
+                      </p>
+                      <p className="text-xs text-slate-400" title={merchant.business_name || merchant.email}>
+                        {truncateText(merchant.business_name || merchant.email, 24)}
+                      </p>
+                      {merchant.store_category && (
+                        <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 text-xs font-semibold bg-teal-50 text-teal-700 rounded-lg">
                           <Tag className="w-3 h-3" />
                           {STORE_CATEGORY_LABELS[merchant.store_category] || merchant.store_category}
                         </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-slate-500">
-                      {merchant.created_at ? new Date(merchant.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
-                    </td>
-                    <td className="whitespace-nowrap text-sm font-semibold text-slate-700">
-                      {(merchant.total_customers || 0).toLocaleString('id-ID')}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
-                    </td>
-                    <td className="whitespace-nowrap text-sm font-bold text-slate-900">
-                      Rp {(merchant.month_revenue || 0).toLocaleString('id-ID')}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' ? (
-                        <span className="text-sm font-black text-violet-600 bg-violet-50 px-3 py-1.5 rounded-lg">
-                          Rp {(merchant.month_fee_due || 0).toLocaleString('id-ID')} (5%)
-                        </span>
-                      ) : (
-                        <span className="text-sm font-semibold text-slate-400 bg-slate-100 px-3 py-1.5 rounded-lg">
-                          Rp 0 (Trial)
-                        </span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' && merchant.unique_code > 0 ? (
-                        <span className="text-sm font-semibold text-amber-600 bg-amber-50 px-2 py-1 rounded-lg">
-                          +{(merchant.unique_code || 0).toLocaleString('id-ID')}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      {merchant.billing_status === 'active' ? (
-                        <span className="text-sm font-black text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg">
-                          Rp {(merchant.total_with_unique_code || 0).toLocaleString('id-ID')}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">-</span>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <div className="flex gap-2 flex-wrap items-center">
-                        {/* Activate Billing Button - Only show for trial/trial_expired AND not suspended */}
-                        {(merchant.billing_status === 'trial' || merchant.billing_status === 'trial_expired') && !merchant.is_suspended && (
-                          <button
-                            onClick={() => openActivateModal(merchant)}
-                            disabled={activatingMerchant === merchant.merchant_id}
-                            className="btn-modern px-2.5 py-1 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 transition disabled:opacity-50 font-semibold"
-                            title="Aktifkan Billing (5%)"
-                          >
-                            {activatingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Rocket className="w-3.5 h-3.5 inline" /> Activate</>}
-                          </button>
-                        )}
-                        
-                        {/* Payment Actions */}
-                        {merchant.billing_status === 'active' && merchant.payment_proof && merchant.invoice_status === 'paid' && (
-                          <>
-                            <button
-                              onClick={() => handleDownloadProof(merchant.invoice_id)}
-                              className="btn-modern px-2.5 py-1 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition font-semibold"
-                              title="Lihat bukti"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleVerifyPayment(merchant.invoice_id)}
-                              disabled={verifyingInvoice === merchant.invoice_id}
-                              className="btn-modern px-2.5 py-1 text-xs bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition disabled:opacity-50 font-semibold"
-                              title="Verifikasi"
-                            >
-                              {verifyingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                            </button>
-                            <button
-                              onClick={() => openRejectModal(merchant.invoice_id)}
-                              disabled={rejectingInvoice === merchant.invoice_id}
-                              className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
-                              title="Tolak"
-                            >
-                              {rejectingInvoice === merchant.invoice_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                            </button>
-                          </>
-                        )}
-                        
-                        {/* Separator */}
-                        <span className="text-slate-200">|</span>
-                        
-                        {/* Suspend/Unsuspend Button */}
-                        <button
-                          onClick={() => openSuspendModal(merchant)}
-                          disabled={suspendingMerchant === merchant.merchant_id}
-                          className={`btn-modern px-2.5 py-1 text-xs rounded-lg transition font-semibold ${
-                            merchant.is_suspended
-                              ? 'bg-green-50 text-green-700 hover:bg-green-100'
-                              : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
-                          }`}
-                          title={merchant.is_suspended ? 'Aktifkan' : 'Suspend'}
-                        >
-                          {suspendingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : merchant.is_suspended ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                        </button>
-                        
-                        {/* Delete Button */}
-                        <button
-                          onClick={() => openDeleteModal(merchant)}
-                          disabled={deletingMerchant === merchant.merchant_id}
-                          className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
-                          title="Hapus permanen"
-                        >
-                          {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    )}
+                    </div>
+                    {getBillingStatusBadge(merchant.billing_status, merchant.trial_days_remaining)}
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs mb-3">
                     <div>
                       <span className="text-slate-400">Registered</span>
                       <p className="font-semibold text-slate-600">
@@ -894,6 +763,8 @@ export default function AdminDashboard() {
     </div>
   );
 
+  const renderSurveyView = () => <SurveyResultsTab />;
+
   // Render current view
   const renderView = () => {
     switch (currentView) {
@@ -901,6 +772,8 @@ export default function AdminDashboard() {
         return renderDashboardView();
       case 'merchants':
         return renderMerchantsView();
+      case 'survey':
+        return renderSurveyView();
       case 'settings':
         return renderSettingsView();
       default:
@@ -934,12 +807,12 @@ export default function AdminDashboard() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col md:ml-[250px]">
+      <div className="flex-1 flex flex-col md:ml-[250px] min-w-0 overflow-x-hidden">
         {/* Header */}
         <AdminHeader onLogout={handleLogout} />
 
         {/* Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 pb-24 md:pb-8 min-w-0">
           <div className="animate-in fade-in duration-500">
             {renderView()}
           </div>

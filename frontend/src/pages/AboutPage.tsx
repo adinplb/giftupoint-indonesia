@@ -160,7 +160,7 @@ const AboutPage: React.FC = () => {
             <button onClick={() => navigate('/login')} className="hidden sm:block text-[11px] font-bold tracking-widest text-slate-900 hover:text-brand-purple transition-colors uppercase">
               Login
             </button>
-            <button onClick={() => navigate('/get-started')} className="hidden sm:block bg-slate-900 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
+            <button onClick={() => navigate('/survey')} className="hidden sm:block bg-slate-900 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-widest hover:bg-brand-purple transition-all shadow-md active:scale-95 uppercase">
               Get Started
             </button>
             {/* Mobile Menu Button */}
@@ -233,7 +233,7 @@ const AboutPage: React.FC = () => {
                   Login
                 </button>
                 <button 
-                  onClick={() => { navigate('/get-started'); setMobileMenuOpen(false); }} 
+                  onClick={() => { navigate('/survey'); setMobileMenuOpen(false); }}
                   className="w-full py-3 text-sm font-bold text-white bg-brand-purple rounded-full hover:bg-brand-purple/90 transition-colors"
                 >
                   Get Started

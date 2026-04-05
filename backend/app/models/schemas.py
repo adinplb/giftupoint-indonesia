@@ -848,3 +848,32 @@ class AdminDashboardSummary(BaseModel):
     current_year: int
     merchants_paid: int
     merchants_pending: int
+
+
+# ============= SURVEY SCHEMAS =============
+
+class SurveyResponseCreate(BaseModel):
+    submitted_at: Optional[datetime] = None
+    business_name: str
+    business_category: str
+    business_age: str
+    monthly_revenue: str
+    avg_transaction_value: str
+    peak_hours: str
+    customer_segment: str
+    previous_loyalty: str
+    pos_system: str
+    promotion_activity: str
+    goals: List[str]
+    loyalty_target: str
+    revenue_expectation: str
+    referral_source: str
+    additional_notes: Optional[str] = ""
+
+
+class SurveyResponseOut(SurveyResponseCreate):
+    id: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
