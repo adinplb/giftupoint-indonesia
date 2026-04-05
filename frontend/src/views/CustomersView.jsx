@@ -112,8 +112,8 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in duration-300">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
         <div className="flex justify-between items-center p-6 bg-brand-purple/10 border-b border-brand-purple/20">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 bg-brand-purple text-white rounded-full flex items-center justify-center">
@@ -314,7 +314,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
         <div className="stat-card" style={{'--stat-color': '#64748B'}}>
           <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">
             Total
@@ -361,7 +361,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       {/* Customer List */}
       <div className="table-brutalist-wrapper">
         {/* Search & Filter Bar */}
-        <div className="p-6 border-b-4 border-slate-200 flex flex-col md:flex-row justify-between gap-4 bg-gradient-to-r from-slate-50 to-white">
+        <div className="p-4 sm:p-6 border-b-4 border-slate-200 flex flex-col md:flex-row justify-between gap-4 bg-gradient-to-r from-slate-50 to-white">
           <div className="relative flex-1">
             <input
               type="text"
