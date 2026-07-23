@@ -6,10 +6,12 @@ backend/app/core/security.py::require_plan_tier / resolve_owner_plan_tier).
 Note: conftest.py replaces `app.services.mongodb` in sys.modules with a MagicMock for the
 rest of the suite (which only ever patches the module-level `db` singleton, never imports
 the real MongoDB class). calculate_business_health_score's arithmetic is exactly what these
-tests need to exercise for real, so we load the *actual* module under a private alias via
-importlib, bypassing the mocked sys.modules entry rather than fighting it.
+tests need to exercise for real, so we temporarily remove the mocked entry and do a normal
+`importlib.import_module` — this goes through Python's real package machinery (unlike
+spec_from_file_location, which breaks relative imports inside the loaded module), then we
+restore the mock so the rest of the suite is unaffected.
 """
-import importlib.util
+import importlib
 import sys
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -20,15 +22,14 @@ from conftest import fake
 
 
 def _load_real_mongodb_module():
-    """Import the real app.services.mongodb module under a distinct name, without touching
-    the mocked entry other test files rely on in sys.modules['app.services.mongodb']."""
-    spec = importlib.util.spec_from_file_location(
-        "app.services.mongodb_real",
-        __file__.rsplit("tests", 1)[0] + "app/services/mongodb.py",
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["app.services.mongodb_real"] = module
-    spec.loader.exec_module(module)
+    """Import the real app.services.mongodb module, bypassing conftest's mocked
+    sys.modules entry, then restore the mock for any tests that import after this."""
+    mocked_entry = sys.modules.pop('app.services.mongodb', None)
+    try:
+        module = importlib.import_module('app.services.mongodb')
+    finally:
+        if mocked_entry is not None:
+            sys.modules['app.services.mongodb'] = mocked_entry
     return module
 
 

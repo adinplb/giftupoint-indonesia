@@ -7,10 +7,10 @@ merchant-editable fields interpolated into raw HTML, and must be escaped.
 
 Note: conftest.py replaces `app.services.mongodb` in sys.modules with a MagicMock (the rest
 of the suite only ever patches the module-level `db` singleton, never imports the real
-MongoDB class). The export-record tests below load the actual module under a private alias
-via importlib, bypassing the mocked sys.modules entry.
+MongoDB class). The export-record tests below temporarily remove that mocked entry and do a
+normal `importlib.import_module`, then restore the mock.
 """
-import importlib.util
+import importlib
 import sys
 import pytest
 from unittest.mock import AsyncMock, MagicMock
@@ -20,13 +20,12 @@ from app.services.business_summary_export import generate_business_summary_html
 
 
 def _load_real_mongodb_module():
-    spec = importlib.util.spec_from_file_location(
-        "app.services.mongodb_real",
-        __file__.rsplit("tests", 1)[0] + "app/services/mongodb.py",
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["app.services.mongodb_real"] = module
-    spec.loader.exec_module(module)
+    mocked_entry = sys.modules.pop('app.services.mongodb', None)
+    try:
+        module = importlib.import_module('app.services.mongodb')
+    finally:
+        if mocked_entry is not None:
+            sys.modules['app.services.mongodb'] = mocked_entry
     return module
 
 

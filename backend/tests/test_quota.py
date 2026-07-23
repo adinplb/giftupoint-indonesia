@@ -5,10 +5,10 @@ backend/app/services/mongodb.py quota methods) — the model that replaced the l
 
 Note: conftest.py replaces `app.services.mongodb` in sys.modules with a MagicMock (the rest
 of the suite only ever patches the module-level `db` singleton, never imports the real
-MongoDB class). Tests below that need the real quota arithmetic load the actual module under
-a private alias via importlib, bypassing the mocked sys.modules entry.
+MongoDB class). Tests below that need the real quota arithmetic temporarily remove that
+mocked entry and do a normal `importlib.import_module`, then restore the mock.
 """
-import importlib.util
+import importlib
 import sys
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -21,13 +21,12 @@ from app.core.config import (
 
 
 def _load_real_mongodb_module():
-    spec = importlib.util.spec_from_file_location(
-        "app.services.mongodb_real",
-        __file__.rsplit("tests", 1)[0] + "app/services/mongodb.py",
-    )
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["app.services.mongodb_real"] = module
-    spec.loader.exec_module(module)
+    mocked_entry = sys.modules.pop('app.services.mongodb', None)
+    try:
+        module = importlib.import_module('app.services.mongodb')
+    finally:
+        if mocked_entry is not None:
+            sys.modules['app.services.mongodb'] = mocked_entry
     return module
 
 
