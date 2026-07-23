@@ -221,7 +221,7 @@ function QuickAddCustomer({ onClose, onSuccess, storeId }) {
   );
 }
 
-export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true }) {
+export default function CustomersView({ customers = [], ownerId, businessName, stores = [], isOwner = true, tieringUnlocked = true }) {
   const toast = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
@@ -241,7 +241,10 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       // Use only THIS store's membership data, NOT aggregated across all stores
       const storePoints = membership.total_points || 0;
       const storeVisits = membership.total_transactions || 0;
-      const storeTier = (membership.tier || 'BRONZE').toUpperCase();
+      // membership.tier is null when the owner's plan doesn't unlock tiering (Pemikat) —
+      // keep it null rather than defaulting to BRONZE, so the UI can tell "locked" apart
+      // from "genuinely bronze tier".
+      const storeTier = membership.tier ? membership.tier.toUpperCase() : null;
       const storeName = membership.full_name || c.full_name || '';
       
       // Calculate visits - at least 1 if customer exists in this store
@@ -314,13 +317,14 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+      <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4 ${tieringUnlocked ? 'md:grid-cols-6' : 'md:grid-cols-2'}`}>
         <div className="stat-card" style={{'--stat-color': '#64748B'}}>
           <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">
             Total
           </p>
           <p className="text-xl md:text-2xl font-black text-slate-800 mt-1">{stats.total}</p>
         </div>
+        {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 to-purple-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-purple-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
           <p className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider">
@@ -328,6 +332,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </p>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.platinum}</p>
         </div>
+        )}
+        {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-amber-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
           <p className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider">
@@ -335,6 +341,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </p>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.gold}</p>
         </div>
+        )}
+        {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-slate-400 to-slate-500 p-3 md:p-4 rounded-2xl shadow-lg text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
           <p className="text-[9px] md:text-xs font-bold text-slate-100 uppercase tracking-wider">
@@ -342,6 +350,8 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </p>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.silver}</p>
         </div>
+        )}
+        {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-orange-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
           <p className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider">
@@ -349,6 +359,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </p>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.bronze}</p>
         </div>
+        )}
         <div className="relative overflow-hidden bg-gradient-to-br from-brand-teal to-teal-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-teal-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
           <p className="text-[9px] md:text-xs font-bold text-teal-100 uppercase tracking-wider">
@@ -374,21 +385,27 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {['ALL', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE'].map((tier) => (
-              <button
-                key={tier}
-                onClick={() => setTierFilter(tier)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                  tierFilter === tier
-                    ? tier === 'PLATINUM'
-                      ? 'bg-gradient-to-r from-violet-600 to-purple-700 text-white shadow-lg'
-                      : 'bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-lg'
-                    : 'bg-white text-slate-500 hover:bg-slate-100 border-2 border-slate-200'
-                }`}
-              >
-                {tier}
-              </button>
-            ))}
+            {tieringUnlocked ? (
+              ['ALL', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE'].map((tier) => (
+                <button
+                  key={tier}
+                  onClick={() => setTierFilter(tier)}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                    tierFilter === tier
+                      ? tier === 'PLATINUM'
+                        ? 'bg-gradient-to-r from-violet-600 to-purple-700 text-white shadow-lg'
+                        : 'bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-lg'
+                      : 'bg-white text-slate-500 hover:bg-slate-100 border-2 border-slate-200'
+                  }`}
+                >
+                  {tier}
+                </button>
+              ))
+            ) : (
+              <span className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-50 text-slate-400 border-2 border-dashed border-slate-200">
+                Tingkatan Bronze/Silver/Gold/Platinum tersedia mulai paket Penglaris
+              </span>
+            )}
             {/* Only show Add button for non-owners (cashiers) */}
             {!isOwner && (
               <button
@@ -427,9 +444,11 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                           <p className="text-sm text-slate-400">{customerPhone}</p>
                         </div>
                       </div>
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(customer.tier)}`}>
-                        {customer.tier?.toUpperCase() || 'BRONZE'}
-                      </span>
+                      {tieringUnlocked && (
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(customer.tier)}`}>
+                          {customer.tier?.toUpperCase() || 'BRONZE'}
+                        </span>
+                      )}
                     </div>
 
                     {/* Stats Row */}
@@ -495,13 +514,15 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
                     </td>
                     <td className="px-6 py-5">
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(
-                            customer.tier
-                          )}`}
-                        >
-                          {customer.tier?.toUpperCase() || 'BRONZE'}
-                        </span>
+                        {tieringUnlocked && (
+                          <span
+                            className={`px-3 py-1 rounded-full text-[10px] font-black border ${getTierColor(
+                              customer.tier
+                            )}`}
+                          >
+                            {customer.tier?.toUpperCase() || 'BRONZE'}
+                          </span>
+                        )}
                         <span className="text-xs font-bold text-slate-600">
                           {customer.total_points || 0} Poin
                         </span>

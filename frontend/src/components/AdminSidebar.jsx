@@ -1,4 +1,4 @@
-import { BarChart3, Users, Settings, ClipboardList } from 'lucide-react';
+import { BarChart3, Users, Settings, ClipboardList, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const NavItem = ({ icon: Icon, label, isActive, onClick }) => (
@@ -48,6 +48,12 @@ export default function AdminSidebar({ currentView, onViewChange, onLogout }) {
           label="Merchants"
           isActive={currentView === 'merchants'}
           onClick={() => onViewChange('merchants')}
+        />
+        <NavItem
+          icon={ShieldCheck}
+          label="Verifikasi Pembayaran"
+          isActive={currentView === 'pending-registrations'}
+          onClick={() => onViewChange('pending-registrations')}
         />
         <NavItem
           icon={ClipboardList}

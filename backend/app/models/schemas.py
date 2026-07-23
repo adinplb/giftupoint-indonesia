@@ -18,10 +18,33 @@ class TransactionType(str, Enum):
 
 
 class BillingStatus(str, Enum):
+    """DEPRECATED: legacy 5%-fee billing model, replaced by the token/quota system (see QuotaPlanId below).
+    Kept only so old fields on existing documents don't break deserialization; no longer referenced by active endpoints."""
     TRIAL = "trial"  # 14-day free trial, 0% fee
     TRIAL_EXPIRED = "trial_expired"  # Trial ended, awaiting activation
     SUSPENDED = "suspended"  # Account suspended (trial expired or manual)
     ACTIVE = "active"  # Fully activated by admin, 5% fee applies
+
+
+class QuotaPlanId(str, Enum):
+    PEMIKAT = "pemikat"        # 25 token / Rp35.000 / 28 hari
+    PENGLARIS = "penglaris"    # 50 token / Rp55.000 / 30 hari
+    PRIMADONA = "primadona"    # 300 token / Rp184.000 / 180 hari
+    ENTERPRISE = "enterprise"  # custom quote
+
+
+class QuotaLedgerReason(str, Enum):
+    TOPUP = "topup"
+    TX_NOTIFICATION = "tx_notification"
+    REWARD_REDEMPTION = "reward_redemption"
+    ADMIN_ADJUSTMENT = "admin_adjustment"
+
+
+class TopupStatus(str, Enum):
+    PENDING = "pending"
+    PAID = "paid"
+    VERIFIED = "verified"
+    REJECTED = "rejected"
 
 
 # ============= USER SCHEMAS =============
@@ -678,15 +701,33 @@ class OwnerRegistration(BaseModel):
     whatsapp_number: str = Field(..., pattern=r'^\+?[0-9]{10,15}$', description="Active WhatsApp number")
     email: EmailStr = Field(..., description="Active email address")
     password: Optional[str] = Field(None, min_length=6, description="Password for login (optional, defaults to WhatsApp number)")
+    survey_response_id: Optional[str] = Field(None, description="ID of the pre-registration survey response to link to this account")
+    selected_plan_id: Optional[QuotaPlanId] = Field(None, description="Quota plan selected during the survey/registration flow (preference only — quota starts at 0 until a real top-up is paid)")
 
 
 class OwnerRegistrationResponse(BaseModel):
-    """Response after successful owner registration"""
+    """Response after successful owner registration.
+
+    If the owner selected a paid quota plan, payment_verification_required is True:
+    access_token is omitted (login is blocked until an admin verifies the uploaded
+    payment proof — see POST /registration/owner/{user_id}/payment-proof and the
+    admin pending-payments endpoints). Otherwise access_token is issued immediately.
+    """
     user_id: str
     store_id: str
     access_code: str  # Unique code for cashiers to use
-    access_token: str  # Instant login token
+    payment_verification_required: bool = False
+    access_token: Optional[str] = None
     token_type: str = "bearer"
+
+
+class RegistrationPaymentProofUpload(BaseModel):
+    file_name: str
+    file_url: str
+
+
+# NOTE: RegistrationPaymentResponse is defined further below, after PaymentProof,
+# since it references that type.
 
 
 class CashierRegistration(BaseModel):
@@ -745,6 +786,24 @@ class PaymentProof(BaseModel):
     file_name: str
     file_url: str
     uploaded_at: datetime
+
+
+class RegistrationPaymentResponse(BaseModel):
+    id: str
+    owner_id: str
+    store_id: str
+    plan_id: QuotaPlanId
+    quota: int
+    amount: int
+    payment_method: str
+    status: TopupStatus
+    payment_proof: Optional[PaymentProof] = None
+    rejection_reason: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
 
 
 class InvoiceStatus(str, Enum):
@@ -850,10 +909,43 @@ class AdminDashboardSummary(BaseModel):
     merchants_pending: int
 
 
+class MerchantQuotaInfo(BaseModel):
+    """Merchant quota/token information for admin dashboard — current-model replacement
+    for MerchantBillingInfo above (trial/5%-fee/monthly-invoice)."""
+    merchant_id: str
+    merchant_name: str
+    business_name: Optional[str] = None
+    email: str
+    whatsapp_number: Optional[str] = None
+    total_customers: int
+    total_stores: int
+    store_category: Optional[str] = None
+    quota_balance: int = 0
+    quota_plan: Optional[QuotaPlanId] = None
+    quota_expires_at: Optional[datetime] = None
+    quota_status: str = "kritis"  # aman / perlu_top_up / kritis
+    is_suspended: bool = False
+    suspended_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+
+
+class AdminDashboardQuotaSummary(BaseModel):
+    """Current-model replacement for AdminDashboardSummary — no monthly billing cycle,
+    revenue is total verified top-up/registration-payment income instead of a 5% cut."""
+    total_active_merchants: int
+    total_quota_revenue: int  # sum of verified registration_payments + quota_topups amounts
+    merchants_aman: int
+    merchants_perlu_top_up: int
+    merchants_kritis: int
+    pending_payment_verifications: int  # registration_payments + quota_topups awaiting admin action
+
+
 # ============= SURVEY SCHEMAS =============
 
 class SurveyResponseCreate(BaseModel):
     submitted_at: Optional[datetime] = None
+    whatsapp_number: Optional[str] = None
+    email: Optional[EmailStr] = None
     business_name: str
     business_category: str
     business_age: str
@@ -877,3 +969,108 @@ class SurveyResponseOut(SurveyResponseCreate):
 
     class Config:
         from_attributes = True
+
+
+# ============= QUOTA / TOKEN BILLING SCHEMAS =============
+# Replaces the legacy 5%-fee model (BillingStatus, MonthlyInvoice, TransactionFee above).
+# 1 quota token = 1 successful transaction cycle (WA point notification OR reward redemption).
+
+class QuotaPlan(BaseModel):
+    """A purchasable quota package. Server-side source of truth for price/quota validation."""
+    id: QuotaPlanId
+    name: str
+    quota: int
+    price: int  # IDR, 0 for Enterprise (custom quote)
+    original_price: Optional[int] = None
+    active_days: Optional[int] = None  # None for Enterprise (custom)
+    description: str
+    features: List[str]
+    is_popular: bool = False
+    badge: Optional[str] = None
+
+
+class QuotaBalanceResponse(BaseModel):
+    owner_id: str
+    quota_balance: int = 0
+    quota_plan: Optional[QuotaPlanId] = None
+    quota_expires_at: Optional[datetime] = None
+    last_topup_at: Optional[datetime] = None
+    status: str = "kritis"  # "aman" (>=50), "perlu_top_up" (10-49), "kritis" (<10)
+    updated_at: Optional[datetime] = None
+
+
+class QuotaLedgerEntry(BaseModel):
+    id: str
+    owner_id: str
+    delta: int  # negative = consumption, positive = top-up/adjustment
+    balance_after: int
+    reason: QuotaLedgerReason
+    description: str
+    related_id: Optional[str] = None  # transaction_id / redemption_id / topup_id
+    created_by: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class QuotaTopupRequest(BaseModel):
+    plan_id: QuotaPlanId
+    payment_method: str = Field("bank_transfer", description="'qris' | 'va' | 'bank_transfer'")
+
+
+class QuotaTopupResponse(BaseModel):
+    id: str
+    owner_id: str
+    plan_id: QuotaPlanId
+    quota: int
+    amount: int
+    payment_method: str
+    status: TopupStatus
+    payment_proof: Optional[PaymentProof] = None
+    rejection_reason: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class QuotaTopupPaymentProofUpload(BaseModel):
+    file_name: str
+    file_url: str
+
+
+class QuotaAdminAdjustment(BaseModel):
+    delta: int = Field(..., description="Positive to credit, negative to debit")
+    reason: str = Field(..., description="Explanation for manual adjustment, shown in the owner's ledger")
+
+
+# ============= BUSINESS HEALTH SCORE (Primadona / Enterprise) =============
+
+class HealthScoreComponents(BaseModel):
+    consistency_score: float
+    repeat_order_score: float
+    retention_score: float
+    data_quality_score: float
+
+
+class HealthScoreResponse(BaseModel):
+    owner_id: str
+    score: Optional[int] = None  # 0-100, None if data_sufficient is False
+    band: str  # "sehat" | "berkembang" | "perlu_perhatian" | "belum_cukup_data"
+    data_sufficient: bool
+    account_age_days: int
+    components: HealthScoreComponents | dict = {}
+    calculated_at: datetime
+
+
+class ExportVerificationResponse(BaseModel):
+    """Public, no-auth response for /verify/{export_id} — lets a bank/dinas confirm a
+    Business Summary PDF is genuine without needing GiftuPoint credentials."""
+    export_id: str
+    business_name: str
+    score: Optional[int] = None
+    band: str
+    issued_at: datetime
+    valid: bool = True

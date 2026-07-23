@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Store, Users, Receipt, Gift, Key, Copy, Eye, EyeOff, RefreshCw, MapPin, Lightbulb, AlertTriangle } from 'lucide-react';
-import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI } from '../services/api';
+import { storesAPI, customersAPI, transactionsAPI, rewardsAPI, authAPI, quotaAPI } from '../services/api';
 import api from '../services/api';
 import useAuthStore from '../stores/authStore';
 import ConfirmationModal from '../components/ConfirmationModal';
@@ -93,10 +93,10 @@ export default function Dashboard() {
     queryFn: () => rewardsAPI.getAll({ is_active: true }).then(res => res.data),  // Only get active rewards from backend
   });
 
-  // Fetch billing status for owner
-  const { data: billingStatus } = useQuery({
-    queryKey: ['billingStatus'],
-    queryFn: () => api.get('/billing/owner/billing-status').then(res => res.data),
+  // Fetch quota balance for owner (replaces the legacy trial/5%-fee billing status)
+  const { data: quotaBalance } = useQuery({
+    queryKey: ['quotaBalance'],
+    queryFn: () => quotaAPI.getBalance().then(res => res.data),
     enabled: user?.role === 'owner',
   });
 
@@ -199,7 +199,7 @@ export default function Dashboard() {
             stats={stats}
             transactions={transactions}
             stores={stores}
-            billingStatus={billingStatus}
+            quotaBalance={quotaBalance}
           />
         );
       case 'customers':
@@ -210,6 +210,7 @@ export default function Dashboard() {
             businessName={businessName}
             stores={stores}
             isOwner={user?.role === 'owner'}
+            tieringUnlocked={quotaBalance?.quota_plan && quotaBalance.quota_plan !== 'pemikat'}
           />
         );
       case 'rewards':
@@ -237,7 +238,14 @@ export default function Dashboard() {
           />
         );
       default:
-        return <PerformanceView stats={stats} transactions={transactions} />;
+        return (
+          <PerformanceView
+            stats={stats}
+            transactions={transactions}
+            stores={stores}
+            quotaBalance={quotaBalance}
+          />
+        );
     }
   };
 

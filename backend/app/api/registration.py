@@ -1,12 +1,14 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Query, Depends
+from typing import List
 from ..models.schemas import (
     OwnerRegistration, OwnerRegistrationResponse,
     CashierRegistration, CashierRegistrationResponse,
     AdminLogin, AdminLoginResponse, UserRole,
-    MessageResponse, ResendVerificationRequest
+    MessageResponse, ResendVerificationRequest,
+    RegistrationPaymentProofUpload, RegistrationPaymentResponse
 )
-from ..core.security import create_access_token, get_password_hash, verify_password
-from ..core.config import settings
+from ..core.security import create_access_token, get_password_hash, verify_password, require_role
+from ..core.config import settings, PRICING_PLANS_BY_ID
 from ..services.mongodb import db
 from ..services.email_service import send_email_verification
 from datetime import datetime, timedelta
@@ -80,9 +82,9 @@ async def register_owner(data: OwnerRegistration):
     elif not whatsapp.startswith('62'):
         whatsapp = '62' + whatsapp
 
-    # Create owner user with TRIAL billing status (14-day free trial)
-    trial_expires_at = datetime.utcnow() + timedelta(days=14)
-    
+    # Note: the legacy 14-day-trial / 5%-fee billing_status fields are no longer set here.
+    # Pricing is now token/quota-based (see set_preferred_plan/credit_quota below) — the owner's
+    # quota starts at 0 and is credited once a real top-up is paid and verified.
     user_data = {
         "email": data.email.lower(),
         "full_name": data.full_name,
@@ -92,9 +94,6 @@ async def register_owner(data: OwnerRegistration):
         "email_verified": False,  # Must verify email first
         "hashed_password": hashed_password,
         "owner_id": None,  # Owner has no owner_id
-        "billing_status": "trial",  # New: start with TRIAL status
-        "trial_expires_at": trial_expires_at,  # New: 14-day trial
-        "activated_at": None  # New: set when admin activates
     }
 
     user = await db.create_user(user_data)
@@ -144,16 +143,108 @@ async def register_owner(data: OwnerRegistration):
     }
     await db.create_point_rule(default_rule)
 
-    # Generate access token for instant login
-    access_token = create_access_token(user_id)
+    # Record the quota plan the owner selected during the survey/registration flow.
+    # This is only a preference — quota_balance starts at 0 and is credited once a real
+    # top-up is paid and verified (see POST /quota/owner/topup).
+    if data.selected_plan_id:
+        await db.set_preferred_plan(user_id, data.selected_plan_id.value)
 
+    # Link the pre-registration survey response to this new owner account, if one was submitted
+    # earlier in the flow (POST /survey returns an id the frontend carries into this call).
+    if data.survey_response_id:
+        await db.update("survey_responses", data.survey_response_id, {
+            "owner_id": user_id,
+            "store_id": store_id
+        })
+
+    # If the owner picked a paid plan (Enterprise is a custom quote, price 0 — no gate needed),
+    # login stays blocked until an admin verifies the uploaded bank-transfer proof. See
+    # POST /registration/owner/{user_id}/payment-proof and the admin pending-payments endpoints.
+    plan = PRICING_PLANS_BY_ID.get(data.selected_plan_id.value) if data.selected_plan_id else None
+    requires_payment = bool(plan and plan["price"] > 0)
+
+    if requires_payment:
+        await db.db["users"].update_one({"user_id": user_id}, {"$set": {"payment_verified": False}})
+        await db.create_registration_payment(owner_id=user_id, store_id=store_id, plan=plan)
+        return OwnerRegistrationResponse(
+            user_id=user_id,
+            store_id=store_id,
+            access_code=access_code,
+            payment_verification_required=True,
+        )
+
+    # No paid plan selected — instant access, same as before.
+    access_token = create_access_token(user_id)
     return OwnerRegistrationResponse(
         user_id=user_id,
         store_id=store_id,
         access_code=access_code,
+        payment_verification_required=False,
         access_token=access_token,
         token_type="bearer"
     )
+
+
+@router.post("/owner/{user_id}/payment-proof", response_model=RegistrationPaymentResponse)
+async def upload_registration_payment_proof(user_id: str, data: RegistrationPaymentProofUpload):
+    """
+    Owner uploads bank-transfer proof for their registration payment.
+    No auth required: the account can't log in yet at this point (payment_verified is
+    still False), so this is looked up by the user_id returned from POST /registration/owner.
+    Safe to expose publicly — it only accepts a file for an existing pending payment record
+    and reveals no other account data.
+    """
+    payment = await db.get_registration_payment_by_owner(user_id)
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment record not found")
+    if payment["status"] not in ("pending",):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Payment is already '{payment['status']}'")
+
+    updated = await db.upload_registration_payment_proof(payment["id"], data.file_name, data.file_url)
+    return RegistrationPaymentResponse(**updated)
+
+
+@router.get("/admin/pending-payments", response_model=List[RegistrationPaymentResponse])
+async def admin_get_pending_payments(
+    status_filter: str = Query("paid", alias="status", description="Filter by status, defaults to 'paid' (proof uploaded, awaiting verification)"),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Admin queue of registration payments awaiting verification (proof uploaded but not yet verified)."""
+    payments = await db.get_registration_payments(status=status_filter)
+    return [RegistrationPaymentResponse(**p) for p in payments]
+
+
+@router.post("/admin/pending-payments/{payment_id}/verify", response_model=RegistrationPaymentResponse)
+async def admin_verify_registration_payment(
+    payment_id: str,
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Admin verifies a registration payment: unlocks the owner's login and credits their quota."""
+    payment = await db.get_registration_payment(payment_id)
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+    if payment["status"] == "verified":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Payment already verified")
+    if not payment.get("payment_proof"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No payment proof uploaded yet")
+
+    updated = await db.verify_registration_payment(payment_id, admin_id=current_user["user_id"])
+    return RegistrationPaymentResponse(**updated)
+
+
+@router.post("/admin/pending-payments/{payment_id}/reject", response_model=RegistrationPaymentResponse)
+async def admin_reject_registration_payment(
+    payment_id: str,
+    reason: str = Query(..., description="Reason shown to the owner"),
+    current_user: dict = Depends(require_role(["admin"]))
+):
+    """Admin rejects a registration payment (e.g. invalid proof); owner stays unable to log in."""
+    payment = await db.get_registration_payment(payment_id)
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+
+    updated = await db.reject_registration_payment(payment_id, admin_id=current_user["user_id"], reason=reason)
+    return RegistrationPaymentResponse(**updated)
 
 
 @router.post("/cashier", response_model=CashierRegistrationResponse, status_code=status.HTTP_201_CREATED)

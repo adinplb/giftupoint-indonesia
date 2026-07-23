@@ -68,6 +68,11 @@ export const registrationAPI = {
   }),
   verifyEmail: (token) => api.get('/registration/verify-email', { params: { token } }),
   resendVerification: (email) => api.post('/registration/resend-verification', { email }),
+  uploadPaymentProof: (userId, data) => api.post(`/registration/owner/${userId}/payment-proof`, data),
+  // Admin: registration payment approval queue (paid-plan signups awaiting proof verification)
+  getPendingPayments: (statusFilter = 'paid') => api.get('/registration/admin/pending-payments', { params: { status: statusFilter } }),
+  verifyPendingPayment: (paymentId) => api.post(`/registration/admin/pending-payments/${paymentId}/verify`),
+  rejectPendingPayment: (paymentId, reason) => api.post(`/registration/admin/pending-payments/${paymentId}/reject`, null, { params: { reason } }),
 };
 
 // Stores API
@@ -144,6 +149,34 @@ export const whatsappAPI = {
 // Survey API (Pre-registration survey)
 export const surveyAPI = {
   submit: (data) => api.post('/survey', data),
+};
+
+// Quota / Token Billing API (replaces the legacy 5%-fee billing model)
+export const quotaAPI = {
+  getPlans: () => api.get('/quota/plans'),
+  getBalance: () => api.get('/quota/owner/balance'),
+  getLedger: (params) => api.get('/quota/owner/ledger', { params }),
+  createTopup: (data) => api.post('/quota/owner/topup', data),
+  uploadTopupProof: (topupId, data) => api.post(`/quota/owner/topup/${topupId}/payment-proof`, data),
+  getOwnerTopups: () => api.get('/quota/owner/topups'),
+  // Admin
+  adminGetMerchants: () => api.get('/quota/admin/merchants'),
+  adminGetDashboardSummary: () => api.get('/quota/admin/dashboard-summary'),
+  adminGetOwnerBalance: (ownerId) => api.get(`/quota/admin/owner/${ownerId}/balance`),
+  adminAdjustQuota: (ownerId, data) => api.post(`/quota/admin/owner/${ownerId}/adjust`, data),
+  // Admin: quota top-up verification queue (existing merchants re-topping-up, separate from
+  // registrationAPI's pending-payments queue which covers first-time paid registrations only)
+  adminGetTopups: (statusFilter = 'paid') => api.get('/quota/admin/topups', { params: { status: statusFilter } }),
+  adminVerifyTopup: (topupId) => api.post(`/quota/admin/topups/${topupId}/verify`),
+  adminRejectTopup: (topupId, reason) => api.post(`/quota/admin/topups/${topupId}/reject`, null, { params: { reason } }),
+};
+
+// Analytics API — Business Health Score & verified data export (Primadona/Enterprise)
+export const analyticsAPI = {
+  getHealthScore: () => api.get('/analytics/owner/health-score'),
+  exportBusinessSummary: () => api.post('/analytics/owner/export/business-summary', null, { responseType: 'blob' }),
+  // Public, no-auth — verifies a Business Summary PDF's export_id
+  verifyExport: (exportId) => api.get(`/verify/${exportId}`),
 };
 
 export default api;

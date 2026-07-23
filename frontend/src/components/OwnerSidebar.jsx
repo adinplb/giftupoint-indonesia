@@ -60,7 +60,7 @@ export default function OwnerSidebar({ currentView, onViewChange, onLogout, busi
         />
         <NavItem
           icon={CreditCard}
-          label="Billing & Invoice"
+          label="Kuota & Billing"
           isActive={currentView === 'billing'}
           onClick={() => onViewChange('billing')}
         />

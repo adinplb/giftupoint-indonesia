@@ -3,7 +3,6 @@ import useAuthStore from './stores/authStore';
 
 // Pages
 import LandingPage from './pages/LandingPage';
-import SurveyPage from './pages/SurveyPage';
 import AboutPage from './pages/AboutPage';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
@@ -11,6 +10,13 @@ import VerifyEmail from './pages/VerifyEmail';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import UserGuide from './pages/UserGuide';
+import FiturAnalitik from './pages/subpages/FiturAnalitik';
+import FiturWhatsapp from './pages/subpages/FiturWhatsapp';
+import FiturGamifikasi from './pages/subpages/FiturGamifikasi';
+import FiturApi from './pages/subpages/FiturApi';
+import TentangTerms from './pages/subpages/TentangTerms';
+import TentangTanyaKami from './pages/subpages/TentangTanyaKami';
+import VerifyExport from './pages/VerifyExport';
 
 function PrivateRoute({ children, allowedRoles = [] }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -34,12 +40,18 @@ function App() {
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/get-started" element={<Navigate to="/survey" />} />
+        <Route path="/get-started" element={<Navigate to="/?openRegistration=1" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/panduan" element={<UserGuide />} />
-        <Route path="/survey" element={<SurveyPage />} />
+        <Route path="/fitur/analitik" element={<FiturAnalitik />} />
+        <Route path="/fitur/whatsapp" element={<FiturWhatsapp />} />
+        <Route path="/fitur/gamifikasi" element={<FiturGamifikasi />} />
+        <Route path="/fitur/api" element={<FiturApi />} />
+        <Route path="/tentang/terms" element={<TentangTerms />} />
+        <Route path="/tentang/tanya-kami" element={<TentangTanyaKami />} />
+        <Route path="/verify/:exportId" element={<VerifyExport />} />
 
         {/* Protected Routes */}
         <Route
