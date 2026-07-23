@@ -161,10 +161,15 @@ class MongoDB:
             'redemptions': 'redemption_id',
             'point_rules': 'rule_id',
             'broadcasts': 'broadcast_id',
-            'invoices': 'invoice_id'
+            'invoices': 'invoice_id',
+            'quota_balances': 'quota_balance_id',
+            'quota_topups': 'topup_id',
+            'quota_ledger': 'ledger_id',
+            'registration_payments': 'payment_id',
+            'export_records': 'export_id'
         }
         return id_fields.get(collection, 'id')
-    
+
     def _get_prefix(self, collection: str) -> str:
         """Get ID prefix for a collection"""
         prefixes = {
@@ -176,7 +181,11 @@ class MongoDB:
             'redemptions': 'rdm_',
             'point_rules': 'rule_',
             'broadcasts': 'bcast_',
-            'invoices': 'inv_'
+            'invoices': 'inv_',
+            'quota_balances': 'qbal_',
+            'quota_topups': 'topup_',
+            'quota_ledger': 'qledger_',
+            'export_records': 'export_'
         }
         return prefixes.get(collection, '')
     
@@ -840,7 +849,308 @@ class MongoDB:
         cursor = self.db.users.find({'role': 'owner'}).sort('created_at', -1)
         owners = await cursor.to_list(length=1000)
         return [self._serialize_doc(o) for o in owners]
-    
+
+    # ==================== QUOTA / TOKEN BILLING ====================
+    # Replaces the legacy 5%-fee model above. 1 quota token = 1 successful transaction cycle.
+
+    def get_quota_status_label(self, quota_balance: int) -> str:
+        """Map a balance to its status band: aman (green) / perlu_top_up (amber) / kritis (red)."""
+        from ..core.config import QUOTA_STATUS_SAFE_THRESHOLD, QUOTA_STATUS_LOW_THRESHOLD
+        if quota_balance >= QUOTA_STATUS_SAFE_THRESHOLD:
+            return "aman"
+        if quota_balance >= QUOTA_STATUS_LOW_THRESHOLD:
+            return "perlu_top_up"
+        return "kritis"
+
+    async def get_quota_balance(self, owner_id: str) -> Dict:
+        """Get (or lazily create) an owner's quota balance document."""
+        doc = await self.db.quota_balances.find_one({'owner_id': owner_id})
+        if not doc:
+            doc = {
+                'quota_balance_id': self._generate_id('qbal_'),
+                'owner_id': owner_id,
+                'quota_balance': 0,
+                'quota_plan': None,
+                'quota_expires_at': None,
+                'last_topup_at': None,
+                'created_at': datetime.utcnow(),
+                'updated_at': datetime.utcnow()
+            }
+            await self.db.quota_balances.insert_one(dict(doc))
+        doc = self._serialize_doc(doc, 'quota_balances')
+        doc['status'] = self.get_quota_status_label(doc.get('quota_balance', 0))
+        return doc
+
+    async def set_preferred_plan(self, owner_id: str, plan_id: Optional[str]) -> Dict:
+        """Record the plan an owner selected during registration/survey, without granting quota."""
+        await self.get_quota_balance(owner_id)  # ensure doc exists
+        await self.db.quota_balances.update_one(
+            {'owner_id': owner_id},
+            {'$set': {'quota_plan': plan_id, 'updated_at': datetime.utcnow()}}
+        )
+        return await self.get_quota_balance(owner_id)
+
+    async def _write_quota_ledger(
+        self, owner_id: str, delta: int, balance_after: int, reason: str,
+        description: str, related_id: Optional[str] = None, created_by: Optional[str] = None
+    ) -> Dict:
+        entry = {
+            'ledger_id': self._generate_id('qledger_'),
+            'owner_id': owner_id,
+            'delta': delta,
+            'balance_after': balance_after,
+            'reason': reason,
+            'description': description,
+            'related_id': related_id,
+            'created_by': created_by,
+            'created_at': datetime.utcnow()
+        }
+        await self.db.quota_ledger.insert_one(dict(entry))
+        return self._serialize_doc(entry, 'quota_ledger')
+
+    async def deduct_quota(
+        self, owner_id: str, amount: int, reason: str, description: str,
+        related_id: Optional[str] = None, created_by: Optional[str] = None
+    ) -> Dict:
+        """
+        Atomically deduct `amount` tokens from an owner's balance.
+        Hard-blocks at zero: raises ValueError if the balance is insufficient, so callers
+        (transactions.py / rewards.py) can turn that into an HTTP 402/403 without a race window
+        between the balance check and the deduction (the $gte guard is enforced by MongoDB itself).
+        """
+        await self.get_quota_balance(owner_id)  # ensure doc exists
+        result = await self.db.quota_balances.find_one_and_update(
+            {'owner_id': owner_id, 'quota_balance': {'$gte': amount}},
+            {'$inc': {'quota_balance': -amount}, '$set': {'updated_at': datetime.utcnow()}},
+            return_document=True
+        )
+        if not result:
+            current = await self.get_quota_balance(owner_id)
+            raise ValueError(
+                f"Kuota tidak cukup. Sisa kuota: {current.get('quota_balance', 0)}, dibutuhkan: {amount}"
+            )
+        new_balance = result['quota_balance']
+        await self._write_quota_ledger(
+            owner_id=owner_id, delta=-amount, balance_after=new_balance,
+            reason=reason, description=description, related_id=related_id, created_by=created_by
+        )
+        doc = self._serialize_doc(result, 'quota_balances')
+        doc['status'] = self.get_quota_status_label(new_balance)
+        return doc
+
+    async def credit_quota(
+        self, owner_id: str, amount: int, plan_id: Optional[str] = None,
+        expires_at: Optional[datetime] = None, reason: str = "topup",
+        description: str = "Top-up kuota", related_id: Optional[str] = None,
+        created_by: Optional[str] = None
+    ) -> Dict:
+        """Credit `amount` tokens to an owner's balance (top-up verification or admin adjustment)."""
+        await self.get_quota_balance(owner_id)  # ensure doc exists
+        update_data = {'updated_at': datetime.utcnow()}
+        if plan_id is not None:
+            update_data['quota_plan'] = plan_id
+        if expires_at is not None:
+            update_data['quota_expires_at'] = expires_at
+        if reason == "topup":
+            update_data['last_topup_at'] = datetime.utcnow()
+
+        result = await self.db.quota_balances.find_one_and_update(
+            {'owner_id': owner_id},
+            {'$inc': {'quota_balance': amount}, '$set': update_data},
+            return_document=True
+        )
+        new_balance = result['quota_balance']
+        await self._write_quota_ledger(
+            owner_id=owner_id, delta=amount, balance_after=new_balance,
+            reason=reason, description=description, related_id=related_id, created_by=created_by
+        )
+        doc = self._serialize_doc(result, 'quota_balances')
+        doc['status'] = self.get_quota_status_label(new_balance)
+        return doc
+
+    async def get_quota_ledger(self, owner_id: str, limit: int = 50, skip: int = 0) -> List[Dict]:
+        """Paginated quota ledger history for an owner, newest first."""
+        cursor = self.db.quota_ledger.find({'owner_id': owner_id}).sort('created_at', -1).skip(skip).limit(limit)
+        entries = await cursor.to_list(length=limit)
+        return [self._serialize_doc(e, 'quota_ledger') for e in entries]
+
+    async def create_quota_topup(self, owner_id: str, plan: Dict, payment_method: str) -> Dict:
+        """Create a pending top-up request for a plan (price/quota resolved server-side from PRICING_PLANS)."""
+        topup_data = {
+            'topup_id': self._generate_id('topup_'),
+            'owner_id': owner_id,
+            'plan_id': plan['id'],
+            'quota': plan['quota'],
+            'amount': plan['price'],
+            'active_days': plan.get('active_days'),
+            'payment_method': payment_method,
+            'status': 'pending',
+            'payment_proof': None,
+            'rejection_reason': None,
+            'verified_at': None,
+            'created_at': datetime.utcnow(),
+            'updated_at': datetime.utcnow()
+        }
+        await self.db.quota_topups.insert_one(dict(topup_data))
+        return self._serialize_doc(topup_data, 'quota_topups')
+
+    async def get_quota_topup(self, topup_id: str) -> Optional[Dict]:
+        return await self.get('quota_topups', topup_id)
+
+    async def upload_quota_topup_proof(self, topup_id: str, file_name: str, file_url: str) -> Optional[Dict]:
+        await self.db.quota_topups.update_one(
+            {'topup_id': topup_id},
+            {'$set': {
+                'payment_proof': {'file_name': file_name, 'file_url': file_url, 'uploaded_at': datetime.utcnow()},
+                'status': 'paid',
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        return await self.get_quota_topup(topup_id)
+
+    async def verify_quota_topup(self, topup_id: str, admin_id: str) -> Optional[Dict]:
+        """Admin verifies a top-up payment: marks it verified and credits the owner's quota."""
+        topup = await self.get_quota_topup(topup_id)
+        if not topup or topup.get('status') == 'verified':
+            return topup
+
+        await self.db.quota_topups.update_one(
+            {'topup_id': topup_id},
+            {'$set': {'status': 'verified', 'verified_at': datetime.utcnow(), 'verified_by': admin_id, 'updated_at': datetime.utcnow()}}
+        )
+
+        expires_at = None
+        active_days = topup.get('active_days')
+        if active_days:
+            expires_at = datetime.utcnow() + timedelta(days=active_days)
+
+        await self.credit_quota(
+            owner_id=topup['owner_id'],
+            amount=topup['quota'],
+            plan_id=topup['plan_id'],
+            expires_at=expires_at,
+            reason='topup',
+            description=f"Top-up paket {topup['plan_id']} terverifikasi",
+            related_id=topup_id,
+            created_by=admin_id
+        )
+        return await self.get_quota_topup(topup_id)
+
+    async def reject_quota_topup(self, topup_id: str, admin_id: str, reason: str) -> Optional[Dict]:
+        await self.db.quota_topups.update_one(
+            {'topup_id': topup_id},
+            {'$set': {
+                'status': 'rejected', 'rejection_reason': reason,
+                'rejected_by': admin_id, 'updated_at': datetime.utcnow()
+            }}
+        )
+        return await self.get_quota_topup(topup_id)
+
+    async def get_quota_topups(self, status: Optional[str] = None, owner_id: Optional[str] = None, limit: int = 100) -> List[Dict]:
+        query = {}
+        if status:
+            query['status'] = status
+        if owner_id:
+            query['owner_id'] = owner_id
+        cursor = self.db.quota_topups.find(query).sort('created_at', -1).limit(limit)
+        topups = await cursor.to_list(length=limit)
+        return [self._serialize_doc(t, 'quota_topups') for t in topups]
+
+    # ==================== REGISTRATION PAYMENTS (first-time paid signup, pre-login) ====================
+    # Same pending -> uploaded -> verified/rejected lifecycle as quota_topups above, but for the
+    # one-time payment made during owner registration itself (before the account can log in).
+
+    async def create_registration_payment(self, owner_id: str, store_id: str, plan: Dict) -> Dict:
+        """Create a pending registration payment for the plan selected during signup."""
+        payment_data = {
+            'payment_id': self._generate_id('regpay_'),
+            'owner_id': owner_id,
+            'store_id': store_id,
+            'plan_id': plan['id'],
+            'quota': plan['quota'],
+            'amount': plan['price'],
+            'active_days': plan.get('active_days'),
+            'payment_method': 'bank_transfer',
+            'status': 'pending',
+            'payment_proof': None,
+            'rejection_reason': None,
+            'verified_at': None,
+            'created_at': datetime.utcnow(),
+            'updated_at': datetime.utcnow()
+        }
+        await self.db.registration_payments.insert_one(dict(payment_data))
+        return self._serialize_doc(payment_data, 'registration_payments')
+
+    async def get_registration_payment(self, payment_id: str) -> Optional[Dict]:
+        return await self.get('registration_payments', payment_id)
+
+    async def get_registration_payment_by_owner(self, owner_id: str) -> Optional[Dict]:
+        doc = await self.db.registration_payments.find_one({'owner_id': owner_id})
+        return self._serialize_doc(doc, 'registration_payments') if doc else None
+
+    async def upload_registration_payment_proof(self, payment_id: str, file_name: str, file_url: str) -> Optional[Dict]:
+        await self.db.registration_payments.update_one(
+            {'payment_id': payment_id},
+            {'$set': {
+                'payment_proof': {'file_name': file_name, 'file_url': file_url, 'uploaded_at': datetime.utcnow()},
+                'status': 'paid',
+                'updated_at': datetime.utcnow()
+            }}
+        )
+        return await self.get_registration_payment(payment_id)
+
+    async def verify_registration_payment(self, payment_id: str, admin_id: str) -> Optional[Dict]:
+        """Admin verifies a registration payment: activates the owner's login and credits quota."""
+        payment = await self.get_registration_payment(payment_id)
+        if not payment or payment.get('status') == 'verified':
+            return payment
+
+        await self.db.registration_payments.update_one(
+            {'payment_id': payment_id},
+            {'$set': {'status': 'verified', 'verified_at': datetime.utcnow(), 'verified_by': admin_id, 'updated_at': datetime.utcnow()}}
+        )
+
+        await self.db.users.update_one(
+            {'user_id': payment['owner_id']},
+            {'$set': {'payment_verified': True}}
+        )
+
+        expires_at = None
+        active_days = payment.get('active_days')
+        if active_days:
+            expires_at = datetime.utcnow() + timedelta(days=active_days)
+
+        await self.credit_quota(
+            owner_id=payment['owner_id'],
+            amount=payment['quota'],
+            plan_id=payment['plan_id'],
+            expires_at=expires_at,
+            reason='topup',
+            description=f"Pembayaran registrasi paket {payment['plan_id']} terverifikasi",
+            related_id=payment_id,
+            created_by=admin_id
+        )
+
+        return await self.get_registration_payment(payment_id)
+
+    async def reject_registration_payment(self, payment_id: str, admin_id: str, reason: str) -> Optional[Dict]:
+        await self.db.registration_payments.update_one(
+            {'payment_id': payment_id},
+            {'$set': {
+                'status': 'rejected', 'rejection_reason': reason,
+                'rejected_by': admin_id, 'updated_at': datetime.utcnow()
+            }}
+        )
+        return await self.get_registration_payment(payment_id)
+
+    async def get_registration_payments(self, status: Optional[str] = None, limit: int = 100) -> List[Dict]:
+        query = {}
+        if status:
+            query['status'] = status
+        cursor = self.db.registration_payments.find(query).sort('created_at', -1).limit(limit)
+        payments = await cursor.to_list(length=limit)
+        return [self._serialize_doc(p, 'registration_payments') for p in payments]
+
     # ==================== REWARDS ====================
     
     async def create_reward(self, reward_data: Dict) -> Dict:
@@ -1712,6 +2022,241 @@ class MongoDB:
         
         return result
     
+    async def get_merchants_quota_info(self) -> List[Dict]:
+        """Get quota/token info for all merchants — the current-model replacement for
+        get_merchants_billing_info() above, which is keyed on the deprecated trial/5%-fee/
+        monthly-invoice fields. No month/year filter: quota is a prepaid balance, not a
+        billing cycle."""
+        cursor = self.db.users.find({
+            'role': 'owner',
+            'is_active': True
+        })
+        owners = await cursor.to_list(length=None)
+
+        result = []
+        for owner in owners:
+            owner_id = owner['user_id']
+
+            stores_cursor = self.db.stores.find({
+                'owner_id': owner_id,
+                'is_active': True
+            })
+            stores = await stores_cursor.to_list(length=None)
+            store_ids = [s['store_id'] for s in stores]
+            stores_count = len(stores)
+
+            if store_ids:
+                customers_count = await self.db.customers.count_documents({
+                    '$or': [
+                        {'store_id': {'$in': store_ids}},
+                        {'memberships.store_id': {'$in': store_ids}}
+                    ]
+                })
+            else:
+                customers_count = 0
+
+            balance = await self.get_quota_balance(owner_id)
+
+            merchant_info = {
+                'merchant_id': owner_id,
+                'merchant_name': owner.get('full_name', 'Unknown'),
+                'business_name': owner.get('business_name'),
+                'email': owner.get('email', ''),
+                'whatsapp_number': owner.get('whatsapp_number', ''),
+                'total_customers': customers_count,
+                'total_stores': stores_count,
+                'store_category': stores[0].get('category') if stores else None,
+                'quota_balance': balance.get('quota_balance', 0),
+                'quota_plan': balance.get('quota_plan'),
+                'quota_expires_at': balance.get('quota_expires_at'),
+                'quota_status': balance.get('status', 'kritis'),
+                'is_suspended': owner.get('is_suspended', False),
+                'suspended_at': owner.get('suspended_at'),
+                'created_at': owner.get('created_at')
+            }
+            result.append(merchant_info)
+
+        return result
+
+    async def calculate_business_health_score(self, owner_id: str) -> Dict:
+        """
+        Business Health Score (Primadona/Enterprise feature) — a 0-100 score computed
+        entirely from transaction/customer data already flowing through the system, not
+        self-reported by the merchant. This is the foundation for the "GiftuPoint as UMKM
+        credit-scoring validator" roadmap: the score only means something if it's derived
+        independently and consistently, so every component below reads from data the
+        merchant did not directly enter (transactions, customer records), not a form.
+
+        Components (see references/proposal — weights sum to 100):
+          - Konsistensi Omset (30%): low month-to-month revenue variance over the last 6
+            months scores higher than a volatile one.
+          - Repeat-Order Ratio (30%): share of transactions from customers who had already
+            transacted before (not their first visit).
+          - Retensi Pelanggan (25%): share of customers active in the last 90 days who are
+            still transacting in the last 30 days.
+          - Umur & Kelengkapan Data (15%): how long the account has been active, and whether
+            the store profile is filled in (category, address) — a verifiable track record.
+
+        Returns a dict with the overall score, band (kritis/berkembang/sehat), each
+        component's raw score, and a `data_sufficient` flag — a merchant with under 60 days
+        of transaction history gets an explicit "not enough data yet" result instead of a
+        misleadingly low number (cold-start case flagged in the proposal's risk section).
+        """
+        now = datetime.utcnow()
+
+        owner = await self.get('users', owner_id)
+        stores = await self.get_stores_by_owner(owner_id)
+        store_ids = [s.get('store_id') or s.get('id') for s in stores]
+
+        account_created_at = owner.get('created_at') if owner else None
+        account_age_days = (now - account_created_at).days if account_created_at else 0
+
+        if account_age_days < 60 or not store_ids:
+            return {
+                'owner_id': owner_id,
+                'score': None,
+                'band': 'belum_cukup_data',
+                'data_sufficient': False,
+                'account_age_days': account_age_days,
+                'components': {},
+                'calculated_at': now,
+            }
+
+        # ---- Pull all "earn" transactions for this owner, last 6 months ----
+        six_months_ago = now - timedelta(days=180)
+        cursor = self.db.transactions.find({
+            'owner_id': owner_id,
+            'transaction_type': 'earn',
+            'created_at': {'$gte': six_months_ago}
+        })
+        transactions = await cursor.to_list(length=None)
+
+        # ---- Component 1: Konsistensi Omset (30%) ----
+        monthly_revenue: Dict[str, float] = {}
+        for t in transactions:
+            created = t.get('created_at')
+            if isinstance(created, str):
+                created = datetime.fromisoformat(created.replace("Z", "+00:00"))
+            if not created:
+                continue
+            key = f"{created.year}-{created.month:02d}"
+            monthly_revenue[key] = monthly_revenue.get(key, 0) + t.get('transaction_amount', 0)
+
+        revenue_values = list(monthly_revenue.values())
+        if len(revenue_values) >= 2 and sum(revenue_values) > 0:
+            mean_rev = sum(revenue_values) / len(revenue_values)
+            variance = sum((v - mean_rev) ** 2 for v in revenue_values) / len(revenue_values)
+            std_dev = variance ** 0.5
+            coefficient_of_variation = (std_dev / mean_rev) if mean_rev > 0 else 1.0
+            # CV of 0 -> perfectly stable (100). CV >= 1.0 -> very volatile (0). Linear between.
+            consistency_score = max(0.0, min(100.0, (1 - coefficient_of_variation) * 100))
+        else:
+            consistency_score = 0.0
+
+        # ---- Component 2: Repeat-Order Ratio (30%) ----
+        # A transaction counts as "repeat" if the customer already had a transaction
+        # before it (i.e. it isn't their first-ever recorded purchase).
+        first_tx_by_customer: Dict[str, datetime] = {}
+        for t in sorted(transactions, key=lambda x: x.get('created_at') or now):
+            cust_id = t.get('customer_id')
+            created = t.get('created_at')
+            if isinstance(created, str):
+                created = datetime.fromisoformat(created.replace("Z", "+00:00"))
+            if cust_id and cust_id not in first_tx_by_customer:
+                first_tx_by_customer[cust_id] = created
+
+        repeat_count = 0
+        for t in transactions:
+            cust_id = t.get('customer_id')
+            created = t.get('created_at')
+            if isinstance(created, str):
+                created = datetime.fromisoformat(created.replace("Z", "+00:00"))
+            if cust_id and created and first_tx_by_customer.get(cust_id) != created:
+                repeat_count += 1
+
+        repeat_order_ratio = (repeat_count / len(transactions)) if transactions else 0.0
+        repeat_order_score = min(100.0, repeat_order_ratio * 100)
+
+        # ---- Component 3: Retensi Pelanggan (25%) ----
+        ninety_days_ago = now - timedelta(days=90)
+        thirty_days_ago = now - timedelta(days=30)
+
+        active_90d_customer_ids = set()
+        active_30d_customer_ids = set()
+        for t in transactions:
+            created = t.get('created_at')
+            if isinstance(created, str):
+                created = datetime.fromisoformat(created.replace("Z", "+00:00"))
+            if not created or not t.get('customer_id'):
+                continue
+            if created >= ninety_days_ago:
+                active_90d_customer_ids.add(t['customer_id'])
+            if created >= thirty_days_ago:
+                active_30d_customer_ids.add(t['customer_id'])
+
+        retention_ratio = (
+            len(active_90d_customer_ids & active_30d_customer_ids) / len(active_90d_customer_ids)
+            if active_90d_customer_ids else 0.0
+        )
+        retention_score = min(100.0, retention_ratio * 100)
+
+        # ---- Component 4: Umur & Kelengkapan Data (15%) ----
+        # Account age maxes out its own sub-score at 365 days (a year of track record is
+        # already a strong signal; older doesn't need to keep climbing).
+        age_score = min(100.0, (account_age_days / 365) * 100)
+        profile_fields = [stores[0].get('category') if stores else None, stores[0].get('address') if stores else None]
+        completeness_score = (sum(1 for f in profile_fields if f) / len(profile_fields)) * 100 if profile_fields else 0.0
+        data_quality_score = (age_score * 0.7) + (completeness_score * 0.3)
+
+        overall = (
+            consistency_score * 0.30
+            + repeat_order_score * 0.30
+            + retention_score * 0.25
+            + data_quality_score * 0.15
+        )
+        overall = round(max(0.0, min(100.0, overall)))
+
+        if overall >= 75:
+            band = 'sehat'
+        elif overall >= 50:
+            band = 'berkembang'
+        else:
+            band = 'perlu_perhatian'
+
+        return {
+            'owner_id': owner_id,
+            'score': overall,
+            'band': band,
+            'data_sufficient': True,
+            'account_age_days': account_age_days,
+            'components': {
+                'consistency_score': round(consistency_score, 1),
+                'repeat_order_score': round(repeat_order_score, 1),
+                'retention_score': round(retention_score, 1),
+                'data_quality_score': round(data_quality_score, 1),
+            },
+            'calculated_at': now,
+        }
+
+    async def create_export_record(self, owner_id: str, snapshot: Dict) -> Dict:
+        """
+        Store a snapshot of the data that went into a generated Business Summary PDF, so
+        the public /verify/{export_id} page can show exactly what was issued — independent
+        of whatever the merchant's live numbers have become since. This is what makes the
+        exported PDF a *verifiable* document rather than an unverifiable claim.
+        """
+        record = {
+            'export_id': self._generate_id('export_'),
+            'owner_id': owner_id,
+            'snapshot': snapshot,
+            'created_at': datetime.utcnow(),
+        }
+        await self.db.export_records.insert_one(dict(record))
+        return self._serialize_doc(record, 'export_records')
+
+    async def get_export_record(self, export_id: str) -> Optional[Dict]:
+        return await self.get('export_records', export_id)
+
     async def reject_invoice_payment(self, invoice_id: str, admin_id: str, reason: str) -> Dict:
         """Admin rejects payment with reason"""
         from datetime import datetime

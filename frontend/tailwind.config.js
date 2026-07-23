@@ -11,6 +11,10 @@ export default {
         'brand-purple': '#8B5CF6',
         'brand-teal': '#5EEAD4',
         'dark-navy': '#0F172A',
+        // Reference design tokens (public/marketing pages) — names match references/src/index.css exactly
+        'brand-primary': '#925ED1',
+        'brand-primary-hover': '#7e4bb9',
+        'brand-bg': '#FAF9F8',
         // Legacy colors
         'giftu-purple': '#DDBCFD',
         'accent-mint': '#B2E0D8',
@@ -47,6 +51,10 @@ export default {
         'heading': ['"Plus Jakarta Sans"', 'sans-serif'],
         'body': ['"SF Pro"', 'system-ui', 'sans-serif'],
         'serif-elegant': ['"Playfair Display"', 'serif'],
+        // Reference redesign fonts (marketing/survey/auth pages only)
+        'poppins': ['"Poppins"', 'sans-serif'],
+        'inter': ['"Inter"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        'jetbrains-mono': ['"JetBrains Mono"', 'monospace'],
       },
       animation: {
         'sticker': 'sticker-float 4s ease-in-out infinite',

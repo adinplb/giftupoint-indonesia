@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
 
 :root {
   --brand-purple: #8B5CF6;
@@ -509,5 +509,93 @@ code {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+/* ====================================================================
+   Reference-style utility classes — used ONLY by Login.jsx.
+   LandingPage/SurveyPage/subpages port className strings verbatim from
+   references/src (using named Tailwind tokens brand-primary/brand-bg
+   in tailwind.config.js) instead of these .ref-* helper classes.
+   Dashboard views are untouched and don't use any of this.
+   ==================================================================== */
+
+.ref-theme {
+  --ref-primary: #925ED1;
+  --ref-primary-hover: #7e4bb9;
+  --ref-bg: #FAF9F8;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--ref-bg);
+  color: #1e293b;
+}
+
+.ref-theme h1,
+.ref-theme h2,
+.ref-theme h3,
+.ref-theme h4,
+.ref-theme .ref-heading {
+  font-family: "Poppins", sans-serif;
+}
+
+.ref-theme .ref-mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+.ref-theme .ref-card {
+  background: #ffffff;
+  border: 1px solid rgb(226 232 240 / 1); /* slate-200 hairline */
+  border-radius: 1.5rem; /* rounded-3xl */
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.ref-theme .ref-card-glow {
+  box-shadow: 0 8px 30px -6px rgb(146 94 209 / 0.25);
+}
+
+.ref-theme .ref-btn-primary {
+  background-color: var(--ref-primary);
+  color: #ffffff;
+  border-radius: 1rem; /* rounded-2xl */
+  font-weight: 600;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+  box-shadow: 0 10px 25px -8px rgb(146 94 209 / 0.5);
+}
+
+.ref-theme .ref-btn-primary:hover {
+  background-color: var(--ref-primary-hover);
+}
+
+.ref-theme .ref-btn-secondary {
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid rgb(226 232 240 / 1);
+  border-radius: 1rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.ref-theme .ref-btn-secondary:hover {
+  background-color: rgb(248 250 252 / 1); /* slate-50 */
+  border-color: var(--ref-primary);
+}
+
+.ref-theme .ref-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: rgb(146 94 209 / 0.1);
+  color: var(--ref-primary);
+}
+
+.ref-theme .ref-glow-bg {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(100px);
+  background: rgb(146 94 209 / 0.18);
+  pointer-events: none;
+  z-index: 0;
 }
 

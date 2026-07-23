@@ -8,7 +8,7 @@ from ..models.schemas import (
     CustomerCardsResponse,
     MerchantMembership
 )
-from ..core.security import get_current_user, require_active_billing
+from ..core.security import get_current_user, require_role, resolve_owner_plan_tier, PLAN_TIER_RANK
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 import logging
@@ -45,21 +45,36 @@ def get_customer_name_for_store(customer: dict, store_id: str) -> str:
     return customer.get("full_name", "Customer")
 
 
-def enrich_customer_with_tier(customer: dict) -> dict:
+async def get_owner_plan_rank(current_user: dict) -> int:
+    """Resolve the current user's (or their owner's, for cashiers) plan tier rank for gating.
+    Admins get the highest rank (never gated). -1 means no active paid plan."""
+    if current_user.get("role") == "admin":
+        return max(PLAN_TIER_RANK.values())
+    _, plan_id = await resolve_owner_plan_tier(current_user)
+    return PLAN_TIER_RANK.get(plan_id, -1) if plan_id else -1
+
+
+def enrich_customer_with_tier(customer: dict, owner_plan_rank: int = None) -> dict:
     """
     Enrich customer data with calculated tier based on points.
     Also enriches each membership with calculated tier.
+
+    Tiering (Bronze/Silver/Gold/Platinum) is a Penglaris-and-up feature (see
+    core/config.py PRICING_PLANS). When owner_plan_rank is below Penglaris's rank,
+    the tier fields are omitted (None) rather than computed — Pemikat merchants see
+    flat points only, matching what their package actually promises.
     """
-    # Calculate overall tier based on total_points
+    penglaris_rank = PLAN_TIER_RANK.get("penglaris", 1)
+    tiering_unlocked = owner_plan_rank is None or owner_plan_rank >= penglaris_rank
+
     total_points = customer.get("total_points", 0)
-    customer["tier"] = db.calculate_tier(total_points)
-    
-    # Also calculate tier for each membership
+    customer["tier"] = db.calculate_tier(total_points) if tiering_unlocked else None
+
     memberships = customer.get("memberships", [])
     for m in memberships:
         m_points = m.get("total_points", 0)
-        m["tier"] = db.calculate_tier(m_points)
-    
+        m["tier"] = db.calculate_tier(m_points) if tiering_unlocked else None
+
     return customer
 
 
@@ -103,12 +118,12 @@ async def debug_all_customers(current_user: dict = Depends(get_current_user)):
 @router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     customer_data: CustomerCreate,
-    current_user: dict = Depends(require_active_billing(["cashier"]))
+    current_user: dict = Depends(require_role(["cashier"]))
 ):
     """
     Create a new customer (MULTI-CARD FEATURE)
     Only cashiers can create customers. Owners have read-only access.
-    Blocked when trial is expired or account is suspended.
+    Does not itself consume quota (quota is deducted on the resulting transaction/notification).
 
     Flow:
     1. If customer exists → Add new membership to existing customer
@@ -207,7 +222,8 @@ async def create_customer(
         # Log error but don't fail customer creation
         logger.error(f"Failed to send WhatsApp welcome notification: {str(e)}", exc_info=True)
 
-    return CustomerResponse(**enrich_customer_with_tier(created_customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(created_customer, owner_plan_rank))
 
 
 @router.get("", response_model=List[CustomerResponse])
@@ -271,7 +287,8 @@ async def get_customers(
         # Apply pagination
         customers = all_customers[offset:offset + limit]
 
-    return [CustomerResponse(**enrich_customer_with_tier(customer)) for customer in customers]
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return [CustomerResponse(**enrich_customer_with_tier(customer, owner_plan_rank)) for customer in customers]
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
@@ -288,7 +305,8 @@ async def get_customer(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**enrich_customer_with_tier(customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(customer, owner_plan_rank))
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
@@ -311,7 +329,8 @@ async def update_customer(
     await db.update("customers", customer_id, update_dict)
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer, owner_plan_rank))
 
 
 @router.get("/{customer_id}/points-breakdown", response_model=List[CustomerPointsPerStore])
@@ -362,7 +381,8 @@ async def deactivate_customer(
     await db.update("customers", customer_id, {"is_active": False})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer, owner_plan_rank))
 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_200_OK)
@@ -479,7 +499,8 @@ async def reactivate_customer(
     await db.update("customers", customer_id, {"is_active": True})
 
     updated_customer = await db.get("customers", customer_id)
-    return CustomerResponse(**enrich_customer_with_tier(updated_customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(updated_customer, owner_plan_rank))
 
 
 @router.get("/search/by-whatsapp")
@@ -496,7 +517,8 @@ async def search_customer_by_whatsapp(
             detail="Customer not found"
         )
 
-    return CustomerResponse(**enrich_customer_with_tier(customer))
+    owner_plan_rank = await get_owner_plan_rank(current_user)
+    return CustomerResponse(**enrich_customer_with_tier(customer, owner_plan_rank))
 
 
 # ============= MULTI-CARD ENDPOINTS =============

@@ -4,9 +4,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing, survey
+from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, invoices, whatsapp, billing, survey, quota, analytics
 from .services.mongodb import db
-from .services.scheduler import billing_scheduler
+# NOTE: billing_scheduler (hourly trial-expiry auto-suspend) is no longer started — the
+# 14-day-trial/5%-fee model has been replaced by the token/quota system, so there is nothing
+# left for it to expire. billing.py's routes stay registered so existing admin-panel and
+# cashier billing-status calls keep responding instead of 404ing, but they act on the legacy
+# fields only (which no longer change), so their trial/suspend UI will simply show empty/idle.
 
 # Create uploads directory for store images
 UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "uploads")
@@ -18,11 +22,9 @@ async def lifespan(app: FastAPI):
     """Lifespan context manager for MongoDB connection and scheduler"""
     # Startup: Connect to MongoDB
     await db.connect()
-    # Start billing scheduler for auto trial expiry
-    await billing_scheduler.start(db)
+    # billing_scheduler intentionally not started (see import comment above)
     yield
-    # Shutdown: Stop scheduler and disconnect from MongoDB
-    await billing_scheduler.stop()
+    # Shutdown: disconnect from MongoDB
     await db.disconnect()
 
 
@@ -56,8 +58,11 @@ app.include_router(rewards.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(invoices.router, prefix=settings.API_V1_PREFIX)  # Invoice system
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
-app.include_router(billing.router, prefix=settings.API_V1_PREFIX)  # Billing & Admin Dashboard
+app.include_router(billing.router, prefix=settings.API_V1_PREFIX)  # Billing & Admin Dashboard (legacy 5% fee, deprecated)
 app.include_router(survey.router, prefix=settings.API_V1_PREFIX)   # Survey pre-registrasi
+app.include_router(quota.router, prefix=settings.API_V1_PREFIX)    # Quota/token billing (replaces 5% fee model)
+app.include_router(analytics.router, prefix=settings.API_V1_PREFIX)  # Business Health Score & verified export (Primadona+)
+app.include_router(analytics.verify_router)  # Public /verify/{export_id} — no prefix, short shareable URL
 
 # Mount static files for uploaded images
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
