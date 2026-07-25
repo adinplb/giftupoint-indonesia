@@ -11,7 +11,7 @@ from ..models.schemas import (
     RedemptionValidateResponse,
     RedemptionStatus
 )
-from ..core.security import get_current_user, require_role, require_active_billing
+from ..core.security import get_current_user, require_role, require_quota_available, resolve_owner_for_quota
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from ..utils.qrcode_generator import generate_qr_code_base64
@@ -29,9 +29,9 @@ router = APIRouter(prefix="/rewards", tags=["Rewards & Redemptions"])
 @router.post("", response_model=RewardResponse, status_code=status.HTTP_201_CREATED)
 async def create_reward(
     reward_data: RewardCreate,
-    current_user: dict = Depends(require_active_billing(["owner"]))
+    current_user: dict = Depends(require_role(["owner"]))
 ):
-    """Create a new reward (Owner only). Blocked when trial is expired."""
+    """Create a new reward (Owner only). Does not consume quota (catalog setup, not a redemption)."""
 
     # If store_id is provided, verify it belongs to the owner
     if reward_data.store_id:
@@ -433,9 +433,9 @@ async def delete_reward(
 @router.post("/redemptions", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
 async def create_redemption(
     redemption_data: RedemptionCreate,
-    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
+    current_user: dict = Depends(require_quota_available(["owner", "cashier"]))
 ):
-    """Create a new redemption request. Blocked when trial is expired."""
+    """Create a new redemption request. Blocked when the merchant's quota balance is 0."""
 
     # Verify customer exists and is active
     customer = await db.get("customers", redemption_data.customer_id)
@@ -519,6 +519,20 @@ async def create_redemption(
     # Get customer name for this specific store (may differ from global name)
     customer_name_for_store = get_customer_name_for_store(customer, redemption_data.store_id)
 
+    # Deduct 1 quota token for this redemption cycle before committing it (hard-block at zero).
+    owner_id_for_quota, _ = await resolve_owner_for_quota(current_user)
+    if owner_id_for_quota:
+        try:
+            await db.deduct_quota(
+                owner_id=owner_id_for_quota,
+                amount=1,
+                reason="reward_redemption",
+                description=f"Redeem reward: {reward['name']} oleh {customer_name_for_store}",
+                created_by=current_user["user_id"]
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(e))
+
     # Create redemption
     redemption_dict = {
         "customer_id": redemption_data.customer_id,
@@ -584,13 +598,13 @@ async def create_redemption(
 @router.post("/redemptions/pending", response_model=RedemptionResponse, status_code=status.HTTP_201_CREATED)
 async def create_pending_redemption(
     redemption_data: RedemptionCreate,
-    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
+    current_user: dict = Depends(require_quota_available(["owner", "cashier"]))
 ):
     """
     Create a pending redemption and send WhatsApp notification with code.
     Used when cashier selects a reward for customer - customer receives code via WhatsApp
     and must show it to cashier for validation.
-    Blocked when trial is expired or account is suspended.
+    Blocked when the merchant's quota balance is 0.
     """
 
     # Verify customer exists and is active
@@ -669,6 +683,20 @@ async def create_pending_redemption(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Poin tidak cukup. Dibutuhkan: {points_required}, Tersedia: {available_points}"
         )
+
+    # Deduct 1 quota token for this redemption cycle before committing it (hard-block at zero).
+    owner_id_for_quota, _ = await resolve_owner_for_quota(current_user)
+    if owner_id_for_quota:
+        try:
+            await db.deduct_quota(
+                owner_id=owner_id_for_quota,
+                amount=1,
+                reason="reward_redemption",
+                description=f"Redeem reward (pending): {reward['name']}",
+                created_by=current_user["user_id"]
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(e))
 
     # Create pending redemption
     try:

@@ -42,7 +42,7 @@ export default function OwnerBottomNav({ currentView, onViewChange }) {
         />
         <NavButton
           icon={CreditCard}
-          label="Billing"
+          label="Kuota"
           isActive={currentView === 'billing'}
           onClick={() => onViewChange('billing')}
         />

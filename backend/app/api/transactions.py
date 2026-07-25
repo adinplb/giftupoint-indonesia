@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from typing import List, Optional
 from ..models.schemas import TransactionCreate, TransactionCreateManual, TransactionResponse
-from ..core.security import get_current_user, require_role, require_active_billing
+from ..core.security import get_current_user, require_role, require_quota_available, resolve_owner_for_quota
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from .customers import get_customer_name_for_store
@@ -15,13 +15,13 @@ router = APIRouter(prefix="/transactions", tags=["Transactions"])
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 async def create_transaction(
     transaction_data: TransactionCreate,
-    current_user: dict = Depends(require_active_billing(["owner", "cashier"]))
+    current_user: dict = Depends(require_quota_available(["owner", "cashier"]))
 ):
     """
     Create a new transaction with auto-calculated points
     Cashier inputs: customer, store, transaction_amount
     System automatically calculates points based on owner's rules
-    Blocked when trial is expired or account is suspended.
+    Blocked when the merchant's quota balance is 0 (hard-block, no overdraft).
     """
 
     # Verify customer exists and is active
@@ -130,11 +130,27 @@ async def create_transaction(
             current_store_points = m.get("total_points", 0)
             break
 
+    # Deduct 1 quota token for this successful transaction cycle.
+    # Hard-block at zero: raises before the WhatsApp send below if the merchant is out of quota.
+    owner_id_for_quota, _ = await resolve_owner_for_quota(current_user)
+    if owner_id_for_quota:
+        try:
+            await db.deduct_quota(
+                owner_id=owner_id_for_quota,
+                amount=1,
+                reason="tx_notification",
+                description=f"Notifikasi transaksi: {customer_name_for_store} - Rp {transaction_data.transaction_amount:,}",
+                related_id=transaction_id,
+                created_by=current_user["user_id"]
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(e))
+
     # Send WhatsApp notification
     try:
         logger.info(f"Sending notification to {customer['whatsapp_number']} for store {store['name']}")
         logger.info(f"Points earned: {points_earned}, Total points: {current_store_points}")
-        
+
         result = await whatsapp_service.send_notification(
             customer_phone=customer["whatsapp_number"],
             customer_name=customer_name_for_store,  # Use store-specific name
@@ -156,12 +172,12 @@ async def create_transaction(
 @router.post("/manual", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 async def create_manual_transaction(
     transaction_data: TransactionCreateManual,
-    current_user: dict = Depends(require_active_billing(["owner"]))
+    current_user: dict = Depends(require_role(["owner"]))
 ):
     """
     Create a manual transaction (Owner only)
-    For manual adjustments, no auto-calculation
-    Blocked when trial is expired or account is suspended.
+    For manual adjustments, no auto-calculation.
+    Does not consume quota (no WhatsApp notification is guaranteed to be sent for adjustments).
     """
 
     # Verify customer exists

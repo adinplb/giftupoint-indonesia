@@ -118,6 +118,16 @@ async def login(credentials: UserLogin):
             detail="EMAIL_NOT_VERIFIED"
         )
 
+    # Owners who registered with a paid plan can't log in until an admin verifies their
+    # uploaded bank-transfer proof (see registration.py's /admin/pending-payments endpoints).
+    # payment_verified is only set to False at registration time for paid-plan signups, so
+    # this check is a no-op for older accounts / free signups (field absent -> defaults True).
+    if user.get("role") == "owner" and not user.get("payment_verified", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="PAYMENT_NOT_VERIFIED"
+        )
+
     # For cashiers, check if owner's email is verified
     if user.get("role") == "cashier":
         store = await db.get("stores", user.get("store_id"))

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3, Banknote } from 'lucide-react';
-import { redemptionsAPI } from '../services/api';
+import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3, Banknote, ShieldCheck, Download, Loader2 } from 'lucide-react';
+import { redemptionsAPI, analyticsAPI } from '../services/api';
 
 // Period options
 const PERIOD_OPTIONS = [
@@ -12,16 +12,66 @@ const PERIOD_OPTIONS = [
 const ITEMS_PER_PAGE = 5;
 const REDEMPTION_ITEMS_PER_PAGE = 5;
 
-export default function PerformanceView({ stats, transactions = [], stores = [], billingStatus }) {
+export default function PerformanceView({ stats, transactions = [], stores = [], quotaBalance }) {
   const [period, setPeriod] = useState(7);
   const [currentPage, setCurrentPage] = useState(1);
   const [chartType, setChartType] = useState('transactions'); // 'transactions' or 'revenue'
-  
-  // Billing status helpers
-  const isTrialActive = billingStatus?.billing_status === 'trial';
-  const isTrialExpired = billingStatus?.billing_status === 'trial_expired';
-  const trialDaysRemaining = billingStatus?.trial_days_remaining;
-  
+
+  // Quota status helpers (aman / perlu_top_up / kritis — see QuotaBalanceResponse)
+  const quotaExhausted = (quotaBalance?.quota_balance ?? 0) <= 0;
+  const quotaLow = !quotaExhausted && (quotaBalance?.status === 'perlu_top_up' || quotaBalance?.status === 'kritis');
+  const quotaExpiresLabel = quotaBalance?.quota_expires_at
+    ? new Date(quotaBalance.quota_expires_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+    : null;
+
+  // "Customer Loyalty Insights & Analytics" (trend chart) is a Penglaris-and-up feature —
+  // only unlocked once the owner has purchased at least Penglaris and still has quota left
+  // (an expired/depleted plan doesn't keep it unlocked, same rule as backend tiering gate).
+  const analyticsUnlocked = (quotaBalance?.quota_balance ?? 0) > 0 && quotaBalance?.quota_plan && quotaBalance.quota_plan !== 'pemikat';
+
+  // Business Health Score — Primadona/Enterprise only. Fetched only when the plan qualifies,
+  // since the backend 403s otherwise (require_plan_tier("primadona")).
+  const healthScoreUnlocked = (quotaBalance?.quota_balance ?? 0) > 0 && (quotaBalance?.quota_plan === 'primadona' || quotaBalance?.quota_plan === 'enterprise');
+  const [healthScore, setHealthScore] = useState(null);
+  const [loadingHealthScore, setLoadingHealthScore] = useState(false);
+
+  useEffect(() => {
+    if (!healthScoreUnlocked) {
+      setHealthScore(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingHealthScore(true);
+    analyticsAPI.getHealthScore()
+      .then((res) => { if (!cancelled) setHealthScore(res.data); })
+      .catch(() => { if (!cancelled) setHealthScore(null); })
+      .finally(() => { if (!cancelled) setLoadingHealthScore(false); });
+    return () => { cancelled = true; };
+  }, [healthScoreUnlocked]);
+
+  const healthBandMeta = {
+    sehat: { label: 'Sehat', color: 'text-green-600', bg: 'bg-green-500', track: 'bg-green-100' },
+    berkembang: { label: 'Berkembang', color: 'text-amber-600', bg: 'bg-amber-500', track: 'bg-amber-100' },
+    perlu_perhatian: { label: 'Perlu Perhatian', color: 'text-red-600', bg: 'bg-red-500', track: 'bg-red-100' },
+  };
+
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const handleExportSummary = async () => {
+    setExportingPdf(true);
+    try {
+      // Backend renders a printable HTML document (no server-side PDF dependency) — open it
+      // in a new tab so the merchant can use the browser's own "Print / Save as PDF".
+      const res = await analyticsAPI.exportBusinessSummary();
+      const blob = new Blob([res.data], { type: 'text/html' });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, '_blank');
+    } catch (err) {
+      alert('Gagal membuat dokumen ringkasan bisnis. Coba lagi.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   // Redemption history state
   const [redemptions, setRedemptions] = useState([]);
   const [loadingRedemptions, setLoadingRedemptions] = useState(true);
@@ -145,7 +195,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
         
         if (matchingDay) {
           matchingDay.count += 1;
-          matchingDay.amount += tx.order_amount || tx.amount || 0;
+          matchingDay.amount += tx.transaction_amount || 0;
         }
       } catch (e) {
         // Skip invalid dates
@@ -184,8 +234,8 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
 
   return (
     <div className="space-y-8">
-      {/* Billing Status Banner */}
-      {isTrialActive && (
+      {/* Quota Status Banner */}
+      {quotaLow && (
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 p-4 text-white shadow-lg">
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
           <div className="relative flex items-center gap-4">
@@ -193,23 +243,23 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               <Gift className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg">Free Trial</h3>
+              <h3 className="font-bold text-lg">Kuota Menipis</h3>
               <p className="text-blue-100 text-sm">
-                Anda dalam masa trial gratis. Fee 0% untuk semua transaksi.
-                {trialDaysRemaining !== null && trialDaysRemaining !== undefined && (
-                  <span className="font-bold ml-1">{trialDaysRemaining} hari tersisa</span>
+                Sisa kuota Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.
+                {quotaExpiresLabel && (
+                  <span className="font-bold ml-1">Aktif hingga {quotaExpiresLabel}</span>
                 )}
               </p>
             </div>
             <div className="text-right hidden sm:block">
-              <p className="text-3xl font-black">0%</p>
-              <p className="text-xs text-blue-100">Fee Transaksi</p>
+              <p className="text-3xl font-black">{quotaBalance?.quota_balance ?? 0}</p>
+              <p className="text-xs text-blue-100">Token Tersisa</p>
             </div>
           </div>
         </div>
       )}
-      
-      {isTrialExpired && (
+
+      {quotaExhausted && (
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-red-500 p-4 text-white shadow-lg">
           <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-xl"></div>
           <div className="relative flex items-center gap-4">
@@ -217,9 +267,9 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               <Clock className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg">Trial Berakhir</h3>
+              <h3 className="font-bold text-lg">Kuota Habis</h3>
               <p className="text-orange-100 text-sm">
-                Masa trial telah berakhir. Hubungi admin untuk mengaktifkan billing.
+                Kuota token Anda telah habis. Top up kuota di tab Billing agar notifikasi WhatsApp tetap terkirim.
               </p>
             </div>
           </div>
@@ -235,6 +285,83 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           <p className="mt-1 text-sm sm:text-base text-purple-100">Monitor your business metrics in real-time</p>
         </div>
       </div>
+
+      {/* Business Health Score — Primadona/Enterprise only */}
+      {healthScoreUnlocked && (
+        <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <ShieldCheck className="w-5 h-5 text-brand-purple" />
+            <h3 className="font-bold text-slate-800">Business Health Score</h3>
+            <span className="ml-auto text-[10px] font-bold text-violet-700 bg-violet-100 px-2 py-1 rounded-full uppercase tracking-wide">Primadona</span>
+          </div>
+
+          {loadingHealthScore ? (
+            <div className="h-16 flex items-center justify-center text-sm text-slate-400">Menghitung skor&hellip;</div>
+          ) : !healthScore || !healthScore.data_sufficient ? (
+            <div className="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl p-4">
+              <Clock className="w-5 h-5 text-slate-400 shrink-0" />
+              <p className="text-sm text-slate-500">
+                Belum cukup data untuk menghitung skor. Skor akan muncul setelah toko Anda memiliki riwayat transaksi minimal 60 hari.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-4 sm:gap-6">
+                <div className={`font-mono text-3xl sm:text-4xl font-black tabular-nums ${healthBandMeta[healthScore.band]?.color || 'text-slate-800'}`}>
+                  {healthScore.score}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs text-slate-500">Skor Kesehatan Bisnis</span>
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded ${healthBandMeta[healthScore.band]?.track || 'bg-slate-100'} ${healthBandMeta[healthScore.band]?.color || 'text-slate-600'}`}>
+                      {healthBandMeta[healthScore.band]?.label || healthScore.band}
+                    </span>
+                  </div>
+                  <div className={`h-1.5 rounded-full overflow-hidden ${healthBandMeta[healthScore.band]?.track || 'bg-slate-100'}`}>
+                    <div
+                      className={`h-full rounded-full ${healthBandMeta[healthScore.band]?.bg || 'bg-slate-400'}`}
+                      style={{ width: `${healthScore.score}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Konsistensi Omset</p>
+                  <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.consistency_score ?? '-'}</p>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Repeat-Order</p>
+                  <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.repeat_order_score ?? '-'}</p>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Retensi Pelanggan</p>
+                  <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.retention_score ?? '-'}</p>
+                </div>
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Rekam Jejak</p>
+                  <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.data_quality_score ?? '-'}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-5 pt-4 border-t border-slate-100">
+                <p className="text-[11px] text-slate-400 leading-relaxed max-w-md">
+                  Skor ini adalah indikator internal GiftuPoint berdasarkan data transaksi Anda, bukan penilaian kredit resmi dari OJK/SLIK.
+                </p>
+                <button
+                  onClick={handleExportSummary}
+                  disabled={exportingPdf}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-purple text-white text-xs font-bold rounded-xl hover:bg-brand-purple/90 transition-all disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+                >
+                  {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                  Buat Ringkasan Bisnis (PDF)
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
@@ -269,7 +396,18 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
         })}
       </div>
 
-      {/* Transaction Trend Chart */}
+      {/* Transaction Trend Chart — Penglaris and up */}
+      {!analyticsUnlocked ? (
+        <div className="relative overflow-hidden bg-white p-6 sm:p-10 rounded-2xl border border-slate-200/80 shadow-sm text-center">
+          <div className="w-12 h-12 mx-auto mb-3 bg-violet-100 rounded-xl flex items-center justify-center">
+            <BarChart3 className="w-6 h-6 text-brand-purple" />
+          </div>
+          <p className="font-bold text-slate-800 mb-1">Customer Loyalty Insights &amp; Analytics</p>
+          <p className="text-sm text-slate-500 max-w-md mx-auto">
+            Grafik tren transaksi &amp; omzet, perbandingan periode, dan insight lainnya tersedia mulai paket Penglaris.
+          </p>
+        </div>
+      ) : (
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="flex items-center gap-1 p-1.5 bg-slate-100 rounded-xl">
@@ -375,6 +513,7 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           )}
         </div>
       </div>
+      )}
 
       {/* Recent Transactions */}
       <div className="table-brutalist-wrapper">

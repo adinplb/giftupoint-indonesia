@@ -62,7 +62,7 @@ async def export_survey_csv(
     writer = csv.writer(output)
 
     writer.writerow([
-        "Submitted At", "Business Name", "Category", "Business Age",
+        "Submitted At", "Business Name", "WhatsApp", "Email", "Category", "Business Age",
         "Monthly Revenue", "Avg Transaction Value", "Peak Hours",
         "Customer Segment", "Previous Loyalty", "POS System",
         "Promotion Activity", "Goals", "Loyalty Target",
@@ -77,6 +77,8 @@ async def export_survey_csv(
         writer.writerow([
             submitted,
             r.get("business_name", ""),
+            r.get("whatsapp_number", ""),
+            r.get("email", ""),
             r.get("business_category", ""),
             r.get("business_age", ""),
             r.get("monthly_revenue", ""),

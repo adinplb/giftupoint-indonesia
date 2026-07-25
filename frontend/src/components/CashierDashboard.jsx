@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useAuthStore from '../stores/authStore';
 import { useToast } from './Toast';
-import api, { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI } from '../services/api';
+import api, { customersAPI, rewardsAPI, pointRulesAPI, transactionsAPI, redemptionsAPI, storesAPI, quotaAPI } from '../services/api';
 import CashierSidebar from './cashier/CashierSidebar';
 import CashierHeader from './cashier/CashierHeader';
 import CashierBottomNav from './cashier/CashierBottomNav';
@@ -38,7 +38,7 @@ export default function CashierDashboard() {
   const [rewards, setRewards] = useState([]);
   const [pointRules, setPointRules] = useState([]);
   const [storeData, setStoreData] = useState(null); // Store data including image_url
-  const [billingStatus, setBillingStatus] = useState(null); // Owner billing status for trial banner
+  const [quotaBalance, setQuotaBalance] = useState(null); // Owner's quota balance, for the low-quota warning banner
   const [isScannerOpen, setScannerOpen] = useState(false);
   const [scanResult, setScanResult] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -97,17 +97,17 @@ export default function CashierDashboard() {
     fetchStoreData();
   }, [user?.store_id]);
 
-  // Fetch billing status for trial banner (using cashier endpoint)
+  // Fetch owner's quota balance, for the low-quota warning banner
   useEffect(() => {
-    const fetchBillingStatus = async () => {
+    const fetchQuotaBalance = async () => {
       try {
-        const response = await api.get('/billing/cashier/billing-status');
-        setBillingStatus(response.data);
+        const response = await quotaAPI.getBalance();
+        setQuotaBalance(response.data);
       } catch (error) {
-        // Silent fail - billing status not critical for cashier
+        // Silent fail - quota balance not critical for cashier
       }
     };
-    fetchBillingStatus();
+    fetchQuotaBalance();
   }, []);
 
   const businessName = user?.store_name || storeData?.name || 'Kopi Kenangan Demo';
@@ -374,8 +374,8 @@ export default function CashierDashboard() {
           onLogout={logout}
         />
         <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
-          {/* Trial Status Banner */}
-          {billingStatus?.billing_status === 'trial' && (
+          {/* Quota Status Banner */}
+          {(quotaBalance?.status === 'perlu_top_up' || quotaBalance?.status === 'kritis') && (quotaBalance?.quota_balance ?? 0) > 0 && (
             <div className="mb-4 relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 p-3 text-white shadow-lg">
               <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
               <div className="relative flex items-center gap-3">
@@ -383,18 +383,14 @@ export default function CashierDashboard() {
                   <Gift className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-sm">Free Trial</h3>
-                  <p className="text-blue-100 text-xs">
-                    {billingStatus?.trial_days_remaining !== null && billingStatus?.trial_days_remaining !== undefined ? (
-                      <span>{billingStatus.trial_days_remaining} hari tersisa</span>
-                    ) : 'Nikmati layanan gratis selama masa trial'}
-                  </p>
+                  <h3 className="font-bold text-sm">Sisa Kuota: {quotaBalance.quota_balance} Token</h3>
+                  <p className="text-blue-100 text-xs">Kuota menipis, segera top up.</p>
                 </div>
               </div>
             </div>
           )}
-          
-          {billingStatus?.billing_status === 'trial_expired' && (
+
+          {(quotaBalance?.quota_balance ?? 0) <= 0 && quotaBalance != null && (
             <div className="mb-4 relative overflow-hidden rounded-xl bg-gradient-to-r from-orange-500 to-red-500 p-3 text-white shadow-lg">
               <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
               <div className="relative flex items-center gap-3">
@@ -402,8 +398,8 @@ export default function CashierDashboard() {
                   <Clock className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-sm">Trial Berakhir</h3>
-                  <p className="text-orange-100 text-xs">Hubungi owner untuk mengaktifkan akun.</p>
+                  <h3 className="font-bold text-sm">Kuota Habis</h3>
+                  <p className="text-orange-100 text-xs">Hubungi owner untuk top up kuota agar notifikasi WhatsApp tetap terkirim.</p>
                 </div>
               </div>
             </div>
