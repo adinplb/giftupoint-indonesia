@@ -3,6 +3,7 @@ import useAuthStore from './stores/authStore';
 
 // Pages
 import LandingPage from './pages/LandingPage';
+import SurveyPage from './pages/SurveyPage';
 import AboutPage from './pages/AboutPage';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
