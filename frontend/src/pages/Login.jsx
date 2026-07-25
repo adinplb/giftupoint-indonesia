@@ -6,9 +6,12 @@ import useAuthStore from '../stores/authStore';
 import { authAPI, registrationAPI } from '../services/api';
 
 // Check if current domain is demo environment
+// NOTE: localhost/127.0.0.1 temporarily excluded so local Docker testing hits the real
+// backend instead of the fake-token demo bypass. Re-add them here once local testing of
+// Fase 0-2 (plan-tier gating, Health Score, verified export) is done.
 const isDemoMode = () => {
   const hostname = window.location.hostname;
-  return hostname.includes('demo.') || hostname === 'localhost' || hostname === '127.0.0.1';
+  return hostname.includes('demo.');
 };
 
 // Email validation function
@@ -175,6 +178,8 @@ export default function Login() {
         setError('Pemilik toko belum memverifikasi email. Hubungi pemilik toko untuk memverifikasi email mereka.');
       } else if (errorDetail === 'ACCOUNT_SUSPENDED') {
         setError('Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.');
+      } else if (errorDetail === 'PAYMENT_NOT_VERIFIED') {
+        setError('Pembayaran Anda sedang diverifikasi oleh admin GiftuPoint. Anda akan bisa login setelah pembayaran disetujui.');
       } else {
         setError(errorDetail || 'Email atau password salah');
       }
@@ -244,14 +249,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-purple-50/30 to-slate-100 flex items-center justify-center p-6 font-sans">
+    <div className="ref-theme min-h-screen flex items-center justify-center p-6">
       {/* Background decorations */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-purple/10 rounded-full blur-3xl"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-brand-teal/10 rounded-full blur-3xl"></div>
+        <div className="ref-glow-bg -top-40 -right-40 w-80 h-80"></div>
+        <div className="ref-glow-bg -bottom-40 -left-40 w-80 h-80"></div>
       </div>
 
-      <div className="relative w-full max-w-[480px] bg-white rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] p-6 sm:p-10">
+      <div className="ref-card ref-card-glow relative w-full max-w-[480px] p-6 sm:p-10">
         <div className="text-center mb-6 sm:mb-10">
             <div 
               className="flex items-center justify-center gap-2 mb-6 cursor-pointer"
@@ -320,7 +325,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-brand-purple text-white font-black py-5 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all mt-4 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest flex items-center justify-center gap-3"
+                  className="ref-btn-primary w-full py-4 mt-4 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest text-sm flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk sebagai Kasir'}
                 </button>
@@ -421,7 +426,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-brand-purple text-white font-black py-5 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] hover:shadow-[3px_3px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all mt-2 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest flex items-center justify-center gap-3"
+                  className="ref-btn-primary w-full py-4 mt-2 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest text-sm flex items-center justify-center gap-3"
                 >
                   {isLoading ? 'Memproses...' : 'Masuk'}
                 </button>
@@ -433,7 +438,7 @@ export default function Login() {
               <div className="text-center pt-8 border-t-2 border-slate-100 mt-8">
                 <p className="text-sm font-bold text-slate-500">
                   Belum punya akun?{' '}
-                  <Link to="/survey" className="text-brand-purple font-black hover:underline">
+                  <Link to="/?openRegistration=1" className="text-brand-purple font-black hover:underline">
                     Daftar Gratis
                   </Link>
                 </p>

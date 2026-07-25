@@ -123,7 +123,15 @@ const useAuthStore = create((set) => ({
   registerOwner: async (data) => {
     try {
       const response = await registrationAPI.registerOwner(data);
-      const { access_token, user_id, store_id, access_code } = response.data;
+      const { access_token, user_id, store_id, access_code, payment_verification_required } = response.data;
+
+      // Paid-plan signups: no access_token yet, login stays blocked until an admin
+      // verifies the uploaded payment proof. Caller (RegistrationModal) is responsible
+      // for uploading the proof using user_id, then showing the "check your email /
+      // wait for admin approval" message — no session is created here.
+      if (payment_verification_required || !access_token) {
+        return { success: true, userId: user_id, storeId: store_id, accessCode: access_code, paymentVerificationRequired: true };
+      }
 
       // Format phone number to 62xxx format
       const formatPhone = (phone) => {
@@ -155,7 +163,7 @@ const useAuthStore = create((set) => ({
         accessCode: access_code,
       });
 
-      return { success: true, accessCode: access_code };
+      return { success: true, accessCode: access_code, paymentVerificationRequired: false };
     } catch (error) {
       return {
         success: false,

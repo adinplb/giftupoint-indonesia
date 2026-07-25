@@ -42,28 +42,29 @@ docker service ls
 - **WhatsApp notifications** - Transaction alerts, rewards, promos
 - **Interactive messages** - Buttons, carousels, list-pickers
 - **Multi-card wallet** - Customers manage multiple loyalty cards
-- **Pre-registration survey** - 3-step onboarding survey with XP gamification before merchant sign-up
+- **Quota/token-based pricing** - Pemikat / Penglaris / Primadona self-service tiers + Enterprise (custom quote), with plan-tier feature gating (`require_plan_tier` in `backend/app/core/security.py`)
+- **Registration + survey combined** - registration form doubles as the merchant profiling survey, no separate onboarding step
 
-## Pre-Registration Survey Flow
+## Registration Flow
 
-Calon merchant yang klik CTA (Get Started / Start Free Now / Start 14-Day Free Trial) akan diarahkan ke survey pre-registrasi sebelum mendaftar.
+Calon merchant yang klik CTA di landing page (mis. "Daftar Sekarang" / "Beli Paket Sekarang") membuka `RegistrationModal` langsung — tidak ada halaman survey terpisah lagi.
 
 ```
-CTA buttons → /survey → 3-step survey + registration form → access code modal → /login
+CTA buttons → /?openRegistration=1 → RegistrationModal (3 step) → verifikasi email → login merchant
 ```
 
-**Steps:**
-1. Profil Bisnis (nama, kategori, omzet, dll.)
-2. Situasi Saat Ini (jam ramai, POS, loyalitas sebelumnya, dll.)
-3. Tujuan & Harapan (goals multi-select, ekspektasi revenue, dll.)
-4. Form Registrasi (nama toko, pemilik, WhatsApp, email, password — dalam route /survey yang sama)
+**Steps** (`frontend/src/components/RegistrationModal.tsx`):
+1. Profil Bisnis — identitas usaha + pemilihan paket kuota (Pemikat/Penglaris/Primadona)
+2. Situasi Saat Ini — jam ramai, POS, loyalitas sebelumnya, dll.
+3. Tujuan & Harapan — goals, ekspektasi, dan upload bukti pembayaran (transfer manual ke rekening BNI founder — belum pakai payment gateway)
 
-Data survey tersimpan di MongoDB collection `survey_responses`.
+Setelah submit: merchant diminta verifikasi email, lalu menunggu admin GiftuPoint memverifikasi bukti pembayaran dari Admin Dashboard sebelum bisa login penuh. Data registrasi (yang sekaligus berfungsi sebagai survey profil bisnis) tersimpan di MongoDB collection `survey_responses` melalui endpoint registrasi — lihat `backend/app/api/registration.py` dan `backend/app/api/survey.py`.
 
 **Admin endpoints:**
-- `GET /api/v1/survey/admin` — list paginated responses
+- `GET /api/v1/survey/admin` — list paginated survey/registration responses
 - `GET /api/v1/survey/admin/export` — download CSV
-- Admin dashboard → tab **Survey Results**
+- `GET /api/v1/registration/admin/pending-payments` — antrian verifikasi bukti pembayaran
+- Admin dashboard → tab **Survey Results** / **Pending Registrations**
 
 ## Local Development
 

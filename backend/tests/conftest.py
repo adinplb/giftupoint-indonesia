@@ -1,6 +1,7 @@
 """
 Pytest configuration and fixtures for GiftuPoint backend tests.
 """
+import os
 import pytest
 import asyncio
 from typing import AsyncGenerator, Generator
@@ -10,6 +11,12 @@ from faker import Faker
 
 from httpx import AsyncClient, ASGITransport
 from asgi_lifespan import LifespanManager
+
+# Settings.SECRET_KEY has no default (correctly, so a real deployment fails loudly if
+# unset) — but test_analytics.py/test_quota.py/test_business_summary_export.py load the
+# real app.core.config module (see their _load_real_mongodb_module() helper) to exercise
+# real business logic, which otherwise crashes here in CI where no .env exists.
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest-only-not-used-for-anything-real")
 
 # Mock MongoDB before importing app
 import sys

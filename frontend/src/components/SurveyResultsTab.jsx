@@ -23,7 +23,7 @@ function formatDate(val) {
 }
 
 const COLUMNS = [
-  'Tanggal', 'Nama Bisnis', 'Kategori', 'Usia Bisnis', 'Omzet/Bulan',
+  'Tanggal', 'Nama Bisnis', 'WhatsApp', 'Email', 'Kategori', 'Usia Bisnis', 'Omzet/Bulan',
   'Rata-rata Transaksi', 'Jam Ramai', 'Segmen Pelanggan', 'Program Loyalitas Sebelumnya',
   'POS System', 'Aktivitas Promosi', 'Tujuan', 'Target Loyalitas',
   'Ekspektasi Pendapatan', 'Sumber Info', 'Catatan',
@@ -184,6 +184,12 @@ export default function SurveyResultsTab() {
                     </td>
                     <td className="px-4 py-3 text-sm font-semibold text-slate-800 whitespace-nowrap">
                       {r.business_name || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap font-mono">
+                      {r.whatsapp_number || '—'}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                      {r.email || '—'}
                     </td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 whitespace-nowrap">
