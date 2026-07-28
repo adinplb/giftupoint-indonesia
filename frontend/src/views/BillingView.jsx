@@ -174,7 +174,7 @@ export default function BillingView() {
       )}
 
       {/* Quota Status Card */}
-      <div className="stat-card" style={{ '--stat-color': balance?.status === 'aman' ? '#22c55e' : balance?.status === 'perlu_top_up' ? '#f59e0b' : '#ef4444' }}>
+      <div className="stat-card" style={{ '--stat-color': balance?.status === 'aman' ? '#22c55e' : '#ef4444' }}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-brand-purple/10 flex items-center justify-center shrink-0">
@@ -213,7 +213,11 @@ export default function BillingView() {
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
             {balance?.quota_balance <= 0
               ? 'Kuota Anda habis. Transaksi baru dan klaim reward akan ditolak sampai Anda melakukan top-up.'
-              : 'Kuota Anda mulai menipis. Segera top-up untuk menghindari gangguan layanan.'}
+              : balance?.status_reason === 'expiry_soon'
+                ? 'Masa aktif paket Anda akan segera berakhir. Segera top-up untuk memperpanjang masa aktif.'
+                : balance?.status_reason === 'both'
+                  ? 'Sisa token dan masa aktif paket Anda sama-sama mulai menipis. Segera top-up untuk menghindari gangguan layanan.'
+                  : 'Sisa token Anda mulai menipis. Segera top-up untuk menghindari gangguan layanan.'}
           </div>
         )}
       </div>

@@ -8,7 +8,7 @@ from ..models.schemas import (
     CustomerCardsResponse,
     MerchantMembership
 )
-from ..core.security import get_current_user, require_role, resolve_owner_plan_tier, PLAN_TIER_RANK
+from ..core.security import get_current_user, require_role, require_quota_available, resolve_owner_plan_tier, PLAN_TIER_RANK
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 import logging
@@ -118,12 +118,15 @@ async def debug_all_customers(current_user: dict = Depends(get_current_user)):
 @router.post("", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
 async def create_customer(
     customer_data: CustomerCreate,
-    current_user: dict = Depends(require_role(["cashier"]))
+    current_user: dict = Depends(require_quota_available(["cashier"]))
 ):
     """
     Create a new customer (MULTI-CARD FEATURE)
     Only cashiers can create customers. Owners have read-only access.
-    Does not itself consume quota (quota is deducted on the resulting transaction/notification).
+    Does not itself deduct quota (quota is deducted on the resulting transaction/notification),
+    but IS gated behind an active plan (quota_balance > 0 AND quota_expires_at not lapsed) —
+    a merchant whose plan is exhausted or expired must not be able to keep growing their
+    customer base while unable to actually notify or serve those customers.
 
     Flow:
     1. If customer exists → Add new membership to existing customer

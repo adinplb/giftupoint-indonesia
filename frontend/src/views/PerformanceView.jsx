@@ -18,12 +18,32 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
   const [currentPage, setCurrentPage] = useState(1);
   const [chartType, setChartType] = useState('transactions'); // 'transactions' or 'revenue'
 
-  // Quota status helpers (aman / perlu_top_up / kritis — see QuotaBalanceResponse)
+  // Quota status helpers (aman / kritis — see QuotaBalanceResponse). "kritis" fires when
+  // EITHER the token balance OR the days-remaining leg is low; status_reason says which,
+  // so the banner below can show the matching message instead of one generic text.
   const quotaExhausted = (quotaBalance?.quota_balance ?? 0) <= 0;
-  const quotaLow = !quotaExhausted && (quotaBalance?.status === 'perlu_top_up' || quotaBalance?.status === 'kritis');
+  const quotaLow = !quotaExhausted && quotaBalance?.status === 'kritis';
+  const quotaStatusReason = quotaBalance?.status_reason;
   const quotaExpiresLabel = quotaBalance?.quota_expires_at
     ? new Date(quotaBalance.quota_expires_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
     : null;
+  const quotaLowBannerCopy = {
+    expiry_soon: {
+      title: 'Perpanjang Masa Aktif Dengan Top Up Kuota',
+      body: 'Masa aktif paket Anda akan segera berakhir, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+    token_low: {
+      title: 'Perpanjang Penggunaan Giftupoint Dengan Top Up Kuota',
+      body: 'Sisa token Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+    both: {
+      title: 'Kuota & Masa Aktif Menipis, Segera Top Up',
+      body: 'Sisa token dan masa aktif paket Anda sama-sama mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+  }[quotaStatusReason] || {
+    title: 'Perpanjang Penggunaan Giftupoint Dengan Top Up Kuota',
+    body: 'Sisa kuota Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+  };
 
   // "Customer Loyalty Insights & Analytics" (trend chart) is a Penglaris-and-up feature —
   // only unlocked once the owner has purchased at least Penglaris and still has quota left
@@ -244,9 +264,9 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               <Gift className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg">Kuota Menipis</h3>
+              <h3 className="font-bold text-lg">{quotaLowBannerCopy.title}</h3>
               <p className="text-blue-100 text-sm">
-                Sisa kuota Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.
+                {quotaLowBannerCopy.body}
                 {quotaExpiresLabel && (
                   <span className="font-bold ml-1">Aktif hingga {quotaExpiresLabel}</span>
                 )}
