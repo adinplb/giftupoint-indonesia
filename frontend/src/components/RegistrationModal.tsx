@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, Check, Building, Receipt, ArrowRight, ArrowLeft, Landmark, Copy, Eye, EyeOff, Upload, Mail
+  X, Check, Building, Receipt, ArrowRight, ArrowLeft, Landmark, Copy, Eye, EyeOff, Upload, Mail, MessageCircle
 } from 'lucide-react';
 import api, { surveyAPI, registrationAPI } from '../services/api';
 import useAuthStore from '../stores/authStore';
@@ -41,6 +41,39 @@ function FieldError({ msg }: { msg?: string }) {
   return <p className="mt-1 text-xs text-red-500 font-medium">{msg}</p>;
 }
 
+interface SelectWithOtherProps {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+  otherValue: string;
+  onOtherChange: (value: string) => void;
+  error?: string;
+}
+
+function SelectWithOther({ label, placeholder, value, onChange, options, otherValue, onOtherChange, error }: SelectWithOtherProps) {
+  return (
+    <div>
+      <label className={labelClass}>{label}</label>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        <option value="">{placeholder}</option>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      {value === 'Lainnya' && (
+        <input
+          type="text"
+          value={otherValue}
+          onChange={(e) => onOtherChange(e.target.value)}
+          placeholder="Tulis jawaban Anda..."
+          className={`${inputClass} mt-2`}
+        />
+      )}
+      <FieldError msg={error} />
+    </div>
+  );
+}
+
 export default function RegistrationModal({ isOpen, onClose, initialPlanId }: RegistrationModalProps) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [plans, setPlans] = useState<any[]>([]);
@@ -75,10 +108,14 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
   const [proofFileName, setProofFileName] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const [otherValues, setOtherValues] = useState<Record<string, string>>({});
+  const setOtherValue = (field: string, value: string) => setOtherValues((prev) => ({ ...prev, [field]: value }));
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [paymentRequired, setPaymentRequired] = useState(false);
+  const [showConsentModal, setShowConsentModal] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -95,7 +132,8 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
       setPeakHours(''); setCustomerSegment(''); setPreviousLoyalty(''); setPosSystem(''); setPromotionActivity('');
       setGoals([]); setLoyaltyTarget(''); setRevenueExpectation(''); setReferralSource(''); setAdditionalNotes('');
       setProofFile(null); setProofFileName('');
-      setErrors({}); setSubmitError(''); setIsSubmitting(false); setPaymentRequired(false);
+      setOtherValues({});
+      setErrors({}); setSubmitError(''); setIsSubmitting(false); setPaymentRequired(false); setShowConsentModal(false);
     }
   }, [isOpen]);
 
@@ -112,14 +150,29 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // Resolves the actual value for a "Lainnya"-capable field: the manual input if "Lainnya" was chosen, otherwise the select value.
+  const resolveValue = (field: string, value: string) => (value === 'Lainnya' ? (otherValues[field] || '') : value);
+
+  const checkOtherField = (field: string, value: string, e: Record<string, string>) => {
+    if (value === 'Lainnya' && !otherValues[field]?.trim()) {
+      e[field] = 'Isi jawaban manual Anda';
+      return true;
+    }
+    return false;
+  };
+
   const validateStep1 = () => {
     const e: Record<string, string> = {};
     if (!selectedPlanId) e.plan = 'Pilih salah satu paket kuota';
     if (!businessName.trim()) e.businessName = 'Wajib diisi';
     if (!businessCategory) e.businessCategory = 'Wajib diisi';
+    else if (businessCategory === 'other' && !otherValues.businessCategory?.trim()) e.businessCategory = 'Isi jawaban manual Anda';
     if (!businessAge) e.businessAge = 'Wajib diisi';
+    else checkOtherField('businessAge', businessAge, e);
     if (!monthlyRevenue) e.monthlyRevenue = 'Wajib diisi';
+    else checkOtherField('monthlyRevenue', monthlyRevenue, e);
     if (!avgTransactionValue) e.avgTransactionValue = 'Wajib diisi';
+    else checkOtherField('avgTransactionValue', avgTransactionValue, e);
     if (!ownerName.trim()) e.ownerName = 'Wajib diisi';
     const digits = whatsappNumber.replace(/\D/g, '');
     if (!digits || digits.length < 9) e.whatsappNumber = 'Minimal 9 digit';
@@ -132,10 +185,15 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
   const validateStep2 = () => {
     const e: Record<string, string> = {};
     if (!peakHours) e.peakHours = 'Wajib diisi';
+    else checkOtherField('peakHours', peakHours, e);
     if (!customerSegment) e.customerSegment = 'Wajib diisi';
+    else checkOtherField('customerSegment', customerSegment, e);
     if (!previousLoyalty) e.previousLoyalty = 'Wajib diisi';
+    else checkOtherField('previousLoyalty', previousLoyalty, e);
     if (!posSystem) e.posSystem = 'Wajib diisi';
+    else checkOtherField('posSystem', posSystem, e);
     if (!promotionActivity) e.promotionActivity = 'Wajib diisi';
+    else checkOtherField('promotionActivity', promotionActivity, e);
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -144,8 +202,11 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
     const e: Record<string, string> = {};
     if (goals.length === 0) e.goals = 'Pilih minimal satu tujuan';
     if (!loyaltyTarget) e.loyaltyTarget = 'Wajib diisi';
+    else checkOtherField('loyaltyTarget', loyaltyTarget, e);
     if (!revenueExpectation) e.revenueExpectation = 'Wajib diisi';
+    else checkOtherField('revenueExpectation', revenueExpectation, e);
     if (!referralSource) e.referralSource = 'Wajib diisi';
+    else checkOtherField('referralSource', referralSource, e);
     if (!proofFile) e.proof = 'Unggah bukti transfer terlebih dahulu';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -167,9 +228,12 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
     return '62' + c;
   };
 
-  const handleSubmit = async (ev: React.FormEvent) => {
+  const handleSubmitClick = (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!validateStep3()) return;
+    if (validateStep3()) setShowConsentModal(true);
+  };
+
+  const handleSubmit = async () => {
     setIsSubmitting(true);
     setSubmitError('');
     try {
@@ -179,19 +243,19 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
           whatsapp_number: formatPhone(whatsappNumber),
           email,
           business_name: businessName,
-          business_category: businessCategory,
-          business_age: businessAge,
-          monthly_revenue: monthlyRevenue,
-          avg_transaction_value: avgTransactionValue,
-          peak_hours: peakHours,
-          customer_segment: customerSegment,
-          previous_loyalty: previousLoyalty,
-          pos_system: posSystem,
-          promotion_activity: promotionActivity,
+          business_category: businessCategory === 'other' ? (otherValues.businessCategory || '') : businessCategory,
+          business_age: resolveValue('businessAge', businessAge),
+          monthly_revenue: resolveValue('monthlyRevenue', monthlyRevenue),
+          avg_transaction_value: resolveValue('avgTransactionValue', avgTransactionValue),
+          peak_hours: resolveValue('peakHours', peakHours),
+          customer_segment: resolveValue('customerSegment', customerSegment),
+          previous_loyalty: resolveValue('previousLoyalty', previousLoyalty),
+          pos_system: resolveValue('posSystem', posSystem),
+          promotion_activity: resolveValue('promotionActivity', promotionActivity),
           goals,
-          loyalty_target: loyaltyTarget,
-          revenue_expectation: revenueExpectation,
-          referral_source: referralSource,
+          loyalty_target: resolveValue('loyaltyTarget', loyaltyTarget),
+          revenue_expectation: resolveValue('revenueExpectation', revenueExpectation),
+          referral_source: resolveValue('referralSource', referralSource),
           additional_notes: additionalNotes || '',
           submitted_at: new Date().toISOString(),
         });
@@ -248,6 +312,7 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
   };
 
   return (
+    <>
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
         <motion.div
@@ -315,13 +380,13 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                     className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-sm text-slate-950 font-bold focus:border-brand-primary focus:ring-1 focus:ring-brand-primary outline-none cursor-pointer"
                   >
                     <option value="">Pilih paket...</option>
-                    {plans.map((p) => (
+                    {plans.filter((p) => p.id !== 'enterprise').map((p) => (
                       <option key={p.id} value={p.id}>
-                        Paket {p.name} - {p.id === 'enterprise' ? 'Enterprise / Corporate' : `Rp ${new Intl.NumberFormat('id-ID').format(p.price)} (${p.quota} Token)`}
+                        Paket {p.name} - Rp {new Intl.NumberFormat('id-ID').format(p.price)} ({p.quota} Token)
                       </option>
                     ))}
                   </select>
-                  {selectedPlan && selectedPlan.id !== 'enterprise' && (
+                  {selectedPlan && (
                     <div className="flex justify-between items-center pt-2 border-t border-slate-200/50 text-[11px] text-slate-500">
                       <span>Kuota {selectedPlan.quota} Token &middot; Masa Aktif {selectedPlan.active_days} Hari</span>
                       <span className="text-sm font-black text-brand-primary">Rp {new Intl.NumberFormat('id-ID').format(selectedPlan.price)}</span>
@@ -345,45 +410,60 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                     <option value="">Pilih kategori...</option>
                     {STORE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
+                  {businessCategory === 'other' && (
+                    <input
+                      type="text"
+                      value={otherValues.businessCategory || ''}
+                      onChange={(e) => setOtherValue('businessCategory', e.target.value)}
+                      placeholder="Tulis jawaban Anda..."
+                      className={`${inputClass} mt-2`}
+                    />
+                  )}
                   <FieldError msg={errors.businessCategory} />
                 </div>
 
-                <div>
-                  <label className={labelClass}>Lama Bisnis Berjalan</label>
-                  <select value={businessAge} onChange={(e) => setBusinessAge(e.target.value)} className={inputClass}>
-                    <option value="">Pilih durasi...</option>
-                    {['<1 tahun', '1–2 tahun', '3–5 tahun', '>5 tahun'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.businessAge} />
-                </div>
+                <SelectWithOther
+                  label="Lama Bisnis Berjalan"
+                  placeholder="Pilih durasi..."
+                  value={businessAge}
+                  onChange={setBusinessAge}
+                  options={['<1 tahun', '1–2 tahun', '3–5 tahun', '>5 tahun', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.businessAge || ''}
+                  onOtherChange={(v) => setOtherValue('businessAge', v)}
+                  error={errors.businessAge}
+                />
 
-                <div>
-                  <label className={labelClass}>Rata-rata Omzet Bulanan</label>
-                  <select value={monthlyRevenue} onChange={(e) => setMonthlyRevenue(e.target.value)} className={inputClass}>
-                    <option value="">Pilih kisaran omzet...</option>
-                    {['<5jt', '5–20jt', '20–50jt', '50–100jt', '>100jt'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.monthlyRevenue} />
-                </div>
+                <SelectWithOther
+                  label="Rata-rata Omzet Bulanan"
+                  placeholder="Pilih kisaran omzet..."
+                  value={monthlyRevenue}
+                  onChange={setMonthlyRevenue}
+                  options={['<5jt', '5–20jt', '20–50jt', '50–100jt', '>100jt', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.monthlyRevenue || ''}
+                  onOtherChange={(v) => setOtherValue('monthlyRevenue', v)}
+                  error={errors.monthlyRevenue}
+                />
 
-                <div>
-                  <label className={labelClass}>Nilai Transaksi per Pelanggan</label>
-                  <select value={avgTransactionValue} onChange={(e) => setAvgTransactionValue(e.target.value)} className={inputClass}>
-                    <option value="">Pilih kisaran nilai...</option>
-                    {['<20rb', '20–50rb', '50–100rb', '>100rb'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.avgTransactionValue} />
-                </div>
+                <SelectWithOther
+                  label="Nilai Transaksi per Pelanggan"
+                  placeholder="Pilih kisaran nilai..."
+                  value={avgTransactionValue}
+                  onChange={setAvgTransactionValue}
+                  options={['<20rb', '20–50rb', '50–100rb', '>100rb', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.avgTransactionValue || ''}
+                  onOtherChange={(v) => setOtherValue('avgTransactionValue', v)}
+                  error={errors.avgTransactionValue}
+                />
 
                 <div className="pt-2 border-t border-slate-100 space-y-4">
                   <div>
-                    <label className={labelClass}>Nama Pemilik</label>
+                    <label className={labelClass}>Nama Pemilik Bisnis</label>
                     <input type="text" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Nama lengkap Anda" className={inputClass} />
                     <FieldError msg={errors.ownerName} />
                   </div>
 
                   <div>
-                    <label className={labelClass}>Nomor WhatsApp Pemilik (Untuk Dashboard Admin)</label>
+                    <label className={labelClass}>Nomor WhatsApp Yang Bisa Dihubungi</label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">62</span>
                       <input
@@ -398,7 +478,7 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                   </div>
 
                   <div>
-                    <label className={labelClass}>Email</label>
+                    <label className={labelClass}>Email Aktif</label>
                     <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@bisnis.com" className={inputClass} />
                     <FieldError msg={errors.email} />
                   </div>
@@ -432,50 +512,60 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
             {/* STEP 2 */}
             {step === 2 && (
               <form onSubmit={handleNext2} className="space-y-4">
-                <div>
-                  <label className={labelClass}>Jam / Periode Ramai</label>
-                  <select value={peakHours} onChange={(e) => setPeakHours(e.target.value)} className={inputClass}>
-                    <option value="">Pilih periode...</option>
-                    {['Pagi', 'Siang', 'Sore', 'Malam', 'Weekend'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.peakHours} />
-                </div>
+                <SelectWithOther
+                  label="Jam / Periode Ramai"
+                  placeholder="Pilih periode..."
+                  value={peakHours}
+                  onChange={setPeakHours}
+                  options={['Pagi', 'Siang', 'Sore', 'Malam', 'Weekend', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.peakHours || ''}
+                  onOtherChange={(v) => setOtherValue('peakHours', v)}
+                  error={errors.peakHours}
+                />
 
-                <div>
-                  <label className={labelClass}>Segmen Pelanggan Utama</label>
-                  <select value={customerSegment} onChange={(e) => setCustomerSegment(e.target.value)} className={inputClass}>
-                    <option value="">Pilih segmen...</option>
-                    {['Mahasiswa', 'Pekerja Kantoran', 'Ibu Rumah Tangga', 'Campuran'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.customerSegment} />
-                </div>
+                <SelectWithOther
+                  label="Segmen Pelanggan Utama"
+                  placeholder="Pilih segmen..."
+                  value={customerSegment}
+                  onChange={setCustomerSegment}
+                  options={['Mahasiswa', 'Pekerja Kantoran', 'Ibu Rumah Tangga', 'Campuran', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.customerSegment || ''}
+                  onOtherChange={(v) => setOtherValue('customerSegment', v)}
+                  error={errors.customerSegment}
+                />
 
-                <div>
-                  <label className={labelClass}>Program Loyalitas Sebelumnya</label>
-                  <select value={previousLoyalty} onChange={(e) => setPreviousLoyalty(e.target.value)} className={inputClass}>
-                    <option value="">Pilih opsi...</option>
-                    {['Manual (stamp/kartu)', 'Via POS', 'Belum ada'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.previousLoyalty} />
-                </div>
+                <SelectWithOther
+                  label="Program Loyalitas Sebelumnya"
+                  placeholder="Pilih opsi..."
+                  value={previousLoyalty}
+                  onChange={setPreviousLoyalty}
+                  options={['Manual (stamp/kartu)', 'Via POS', 'Belum ada', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.previousLoyalty || ''}
+                  onOtherChange={(v) => setOtherValue('previousLoyalty', v)}
+                  error={errors.previousLoyalty}
+                />
 
-                <div>
-                  <label className={labelClass}>Sistem Kasir / POS</label>
-                  <select value={posSystem} onChange={(e) => setPosSystem(e.target.value)} className={inputClass}>
-                    <option value="">Pilih sistem kasir...</option>
-                    {['Moka', 'Majoo', 'Kasir Pintar', 'Manual', 'Lainnya'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.posSystem} />
-                </div>
+                <SelectWithOther
+                  label="Sistem Kasir / POS"
+                  placeholder="Pilih sistem kasir..."
+                  value={posSystem}
+                  onChange={setPosSystem}
+                  options={['Moka', 'Majoo', 'Kasir Pintar', 'Manual', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.posSystem || ''}
+                  onOtherChange={(v) => setOtherValue('posSystem', v)}
+                  error={errors.posSystem}
+                />
 
-                <div>
-                  <label className={labelClass}>Kegiatan Promosi</label>
-                  <select value={promotionActivity} onChange={(e) => setPromotionActivity(e.target.value)} className={inputClass}>
-                    <option value="">Pilih opsi...</option>
-                    {['Rutin', 'Tidak konsisten', 'Belum ada'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.promotionActivity} />
-                </div>
+                <SelectWithOther
+                  label="Kegiatan Promosi"
+                  placeholder="Pilih opsi..."
+                  value={promotionActivity}
+                  onChange={setPromotionActivity}
+                  options={['Rutin', 'Tidak konsisten', 'Belum ada', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.promotionActivity || ''}
+                  onOtherChange={(v) => setOtherValue('promotionActivity', v)}
+                  error={errors.promotionActivity}
+                />
 
                 <div className="pt-4 flex justify-between space-x-3">
                   <button type="button" onClick={() => setStep(1)} className="flex-1 py-2.5 text-xs font-bold border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors">
@@ -490,7 +580,7 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
 
             {/* STEP 3 */}
             {step === 3 && (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmitClick} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-2">
                     Yang Ingin Dicapai (pilih semua yang sesuai)
@@ -515,32 +605,38 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                   <FieldError msg={errors.goals} />
                 </div>
 
-                <div>
-                  <label className={labelClass}>Target Kenaikan Pelanggan Setia</label>
-                  <select value={loyaltyTarget} onChange={(e) => setLoyaltyTarget(e.target.value)} className={inputClass}>
-                    <option value="">Pilih target...</option>
-                    {['Sedikit tapi konsisten', 'Cukup signifikan', 'Sebesar mungkin'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.loyaltyTarget} />
-                </div>
+                <SelectWithOther
+                  label="Target Kenaikan Pelanggan Setia"
+                  placeholder="Pilih target..."
+                  value={loyaltyTarget}
+                  onChange={setLoyaltyTarget}
+                  options={['Sedikit tapi konsisten', 'Cukup signifikan', 'Sebesar mungkin', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.loyaltyTarget || ''}
+                  onOtherChange={(v) => setOtherValue('loyaltyTarget', v)}
+                  error={errors.loyaltyTarget}
+                />
 
-                <div>
-                  <label className={labelClass}>Ekspektasi Kenaikan Omzet (3 bulan)</label>
-                  <select value={revenueExpectation} onChange={(e) => setRevenueExpectation(e.target.value)} className={inputClass}>
-                    <option value="">Pilih ekspektasi...</option>
-                    {['<10%', '10–25%', '25–50%', '>50%'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.revenueExpectation} />
-                </div>
+                <SelectWithOther
+                  label="Ekspektasi Kenaikan Omzet (3 bulan)"
+                  placeholder="Pilih ekspektasi..."
+                  value={revenueExpectation}
+                  onChange={setRevenueExpectation}
+                  options={['<10%', '10–25%', '25–50%', '>50%', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.revenueExpectation || ''}
+                  onOtherChange={(v) => setOtherValue('revenueExpectation', v)}
+                  error={errors.revenueExpectation}
+                />
 
-                <div>
-                  <label className={labelClass}>Dari Mana Tahu GiftuPoint</label>
-                  <select value={referralSource} onChange={(e) => setReferralSource(e.target.value)} className={inputClass}>
-                    <option value="">Pilih sumber...</option>
-                    {['Instagram/TikTok', 'Rekomendasi teman', 'Google Search', 'Event/Komunitas', 'Lainnya'].map((o) => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                  <FieldError msg={errors.referralSource} />
-                </div>
+                <SelectWithOther
+                  label="Dari Mana Tahu GiftuPoint"
+                  placeholder="Pilih sumber..."
+                  value={referralSource}
+                  onChange={setReferralSource}
+                  options={['Instagram/TikTok', 'Rekomendasi teman', 'Google Search', 'Event/Komunitas', 'Lainnya'].map((o) => ({ value: o, label: o }))}
+                  otherValue={otherValues.referralSource || ''}
+                  onOtherChange={(v) => setOtherValue('referralSource', v)}
+                  error={errors.referralSource}
+                />
 
                 <div>
                   <label className={labelClass}>Harapan / Pertanyaan (opsional)</label>
@@ -646,7 +742,7 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                   </div>
                   <div className="flex items-start space-x-2">
                     <span className="h-4 w-4 rounded-full bg-brand-primary text-white text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
-                    <span className="text-slate-600">Tim GiftuPoint memverifikasi bukti transfer Anda (biasanya beberapa jam kerja).</span>
+                    <span className="text-slate-600">Tim GiftuPoint akan segera memverifikasi bukti transfer Anda.</span>
                   </div>
                   <div className="flex items-start space-x-2">
                     <span className="h-4 w-4 rounded-full bg-brand-primary text-white text-[9px] font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
@@ -654,12 +750,16 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
                   </div>
                 </div>
 
-                <button
-                  onClick={() => { onClose(); window.location.href = '/login'; }}
-                  className="flex w-full items-center justify-center rounded-xl bg-brand-primary py-3 text-xs font-bold text-white shadow-lg hover:bg-brand-primary-hover transition-colors"
+                <a
+                  href={`https://wa.me/6281255411444?text=${encodeURIComponent(
+                    `Halo tim GiftuPoint, saya ${businessName || 'merchant baru'} (${ownerName || ''}) baru saja mendaftar dan mengirim bukti pembayaran. Mohon bantu verifikasi & aktivasi akun saya.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-bold text-white shadow-lg hover:bg-emerald-700 transition-colors"
                 >
-                  Ke Halaman Login Merchant <ArrowRight className="ml-1.5 h-4 w-4" />
-                </button>
+                  <MessageCircle className="h-4 w-4" /> Hubungi Customer Service Giftu Untuk Percepat Aktivasi Akun
+                </a>
               </div>
             )}
 
@@ -667,5 +767,56 @@ export default function RegistrationModal({ isOpen, onClose, initialPlanId }: Re
         </motion.div>
       </div>
     </AnimatePresence>
+
+    {/* Modal Konfirmasi Persetujuan Data */}
+    <AnimatePresence>
+      {showConsentModal && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowConsentModal(false)}
+            className="fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm"
+          />
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+            transition={{ type: 'spring', duration: 0.4 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          >
+            <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-primary/10 text-brand-primary">
+                <Receipt className="h-6 w-6" />
+              </div>
+              <h3 className="font-poppins text-base font-black text-slate-900 mb-2">
+                Persetujuan Penggunaan Data
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed mb-6">
+                Data yang Anda isi akan disimpan dan digunakan secara aman oleh tim GiftuPoint untuk memahami kondisi dan kebutuhan bisnis Anda, sehingga kami dapat membangun fitur yang benar-benar sesuai dengan kebutuhan Anda. Data ini tidak akan dibagikan ke pihak ketiga tanpa izin Anda.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowConsentModal(false)}
+                  className="flex-1 py-2.5 text-xs font-bold border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowConsentModal(false); handleSubmit(); }}
+                  className="flex-1 py-2.5 text-xs font-bold bg-brand-primary text-white rounded-xl hover:bg-brand-primary-hover transition-colors"
+                >
+                  Iya, Saya Setuju
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+    </>
   );
 }

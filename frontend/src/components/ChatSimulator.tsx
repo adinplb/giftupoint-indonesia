@@ -15,7 +15,9 @@ import {
   ChevronRight,
   Sparkles,
   Zap,
-  ArrowRight
+  ArrowRight,
+  X,
+  List
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -31,94 +33,359 @@ const CAROUSEL_CARDS: CarouselCard[] = [
     id: 1,
     title: "Coffee & Bakery Shops",
     description: "Nikmati kopi hangat dan pastry favorit sambil menukarkan poin untuk diskon atau hidangan spesial!",
-    image: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/coffee-shop.png?ref_type=heads"
   },
   {
     id: 2,
     title: "General Retail",
     description: "Belanja lebih hemat! Gunakan poin untuk potongan harga eksklusif di toko fashion, elektronik, dan lainnya.",
-    image: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/general-retail.png?ref_type=heads"
   },
   {
     id: 3,
     title: "Salon & Barbershop",
     description: "Manfaatkan poin Anda untuk diskon potong rambut, perawatan wajah, atau layanan salon lainnya!",
-    image: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/barbershop.png?ref_type=heads"
   },
   {
     id: 4,
     title: "Laundry & Garment Care",
     description: "Tukarkan poin Anda untuk layanan laundry kiloan, cuci sepatu, atau perawatan pakaian premium!",
-    image: "https://images.unsplash.com/photo-1545173168-9f1947eebd01?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/laundrycare.png?ref_type=heads"
   },
   {
     id: 5,
     title: "Book Store",
     description: "Dapatkan akses ke koleksi buku terbaru dengan menukarkan poin loyalitas Anda!",
-    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/bookstore.png?ref_type=heads"
   },
   {
     id: 6,
     title: "Beauty & Personal Care",
     description: "Manjakan diri Anda dengan perawatan kecantikan, skincare, atau terapi kesehatan pilihan kami!",
-    image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/beautycare.png?ref_type=heads"
   },
   {
     id: 7,
     title: "Meat & Grocery Shops",
     description: "Belanja kebutuhan harian lebih hemat dengan menukarkan poin Anda di sini!",
-    image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/groceries.png?ref_type=heads"
   },
   {
     id: 8,
     title: "Restaurant",
     description: "Nikmati hidangan lezat dan kumpulkan poin untuk makan gratis berikutnya!",
-    image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=400"
+    image: "https://gitlab.com/giftu/artwork/-/raw/main/twilio/v2/restaurant.png?ref_type=heads"
   }
 ];
 
-const MERCHANT_LISTS: { [key: string]: string[] } = {
-  "Coffee Shops": [
-    "Wakijan Coffee (Pusat Kota) - Cashback Poin 10%",
-    "D'Langgu Coffee (Selatan) - Diskon Member Gold",
-    "SETTE Coffeeshop (Utara) - Free Pastry Promo"
+interface MerchantEntry {
+  name: string;
+  points: number;
+}
+
+const MERCHANT_LISTS: { [key: string]: MerchantEntry[] } = {
+  "Coffee & Bakery Shops": [
+    { name: "Wakijan Coffee", points: 275 },
+    { name: "D'Langgu Coffee", points: 375 },
+    { name: "SETTE Coffeeshop", points: 500 }
   ],
   "General Retail": [
-    "Toko Busana Mulia - Potongan Langsung Rp15.000",
-    "Sentra Elektronik - Poin Ganda Akhir Pekan",
-    "Retail Mart - Bonus Poin Pendaftaran"
+    { name: "Toko Busana Mulia", points: 210 },
+    { name: "Sentra Elektronik", points: 640 },
+    { name: "Retail Mart", points: 155 }
   ],
   "Salon & Barbershop": [
-    "Barbershop Gentlemans - Free Hair Tonic Treatment",
-    "Salon Cantika - Diskon Creambath 15%",
-    "Barbershop Modern - Ekstra Poin Jam Sibuk"
+    { name: "Barbershop Gentlemans", points: 320 },
+    { name: "Salon Cantika", points: 450 },
+    { name: "Barbershop Modern", points: 180 }
   ],
   "Laundry & Garment Care": [
-    "Premium Laundry & Dry Clean - Cuci 5 Kg Gratis 1 Kg",
-    "Cuci Sepatu Bersih - Diskon Cuci Sneaker 10%",
-    "Garment Care Express - Layanan Express Kilat"
+    { name: "Premium Laundry & Dry Clean", points: 260 },
+    { name: "Cuci Sepatu Bersih", points: 140 },
+    { name: "Garment Care Express", points: 390 }
   ],
   "Book Store": [
-    "Toko Buku Aksara - Potongan Rp10.000 Novel Best Seller",
-    "Graha Pustaka - Poin 2x untuk Buku Anak",
-    "Pustaka Rakyat - Diskon Alat Tulis 5%"
+    { name: "Toko Buku Aksara", points: 300 },
+    { name: "Graha Pustaka", points: 175 },
+    { name: "Pustaka Rakyat", points: 225 }
   ],
   "Beauty & Personal Care": [
-    "Skincare Glow - Bonus Serum Alami (Min 100 Poin)",
-    "Terapi Sehat Sentosa - Voucher Refleksi 20%",
-    "Klinik Kecantikan Ayu - Konsultasi Dokter Gratis"
+    { name: "Skincare Glow", points: 410 },
+    { name: "Terapi Sehat Sentosa", points: 290 },
+    { name: "Klinik Kecantikan Ayu", points: 560 }
   ],
   "Meat & Grocery Shops": [
-    "Toko Daging Segar - Ekstra 20 Poin Belanja Sayur",
-    "Warung Sembako Kita - Hemat Sembako Mingguan",
-    "Supermarket Utama - Tebus Murah Minyak Goreng"
+    { name: "Toko Daging Segar", points: 195 },
+    { name: "Warung Sembako Kita", points: 340 },
+    { name: "Supermarket Utama", points: 720 }
   ],
   "Restaurant": [
-    "Rumah Makan Nusantara - Free Es Teh Manis Jumbo",
-    "Gembul Grande Eatery - Diskon Paket Keluarga 15%",
-    "Sate Khas Senayan - Poin Ganda Menu Spesial"
+    { name: "Rumah Makan Nusantara", points: 245 },
+    { name: "Gembul Grande Eatery", points: 505 },
+    { name: "Sate Khas Senayan", points: 330 }
   ]
 };
+
+interface RewardEntry {
+  name: string;
+  pointsRequired: number;
+}
+
+const REWARD_LISTS: { [key: string]: RewardEntry[] } = {
+  "Coffee & Bakery Shops": [
+    { name: "Kopi Susu Gratis", pointsRequired: 500 },
+    { name: "Diskon 20% Semua Menu", pointsRequired: 750 },
+    { name: "Paket Kopi & Pastry", pointsRequired: 1000 }
+  ],
+  "General Retail": [
+    { name: "Voucher Belanja Rp25.000", pointsRequired: 600 },
+    { name: "Diskon 15% Produk Pilihan", pointsRequired: 800 },
+    { name: "Voucher Belanja Rp50.000", pointsRequired: 1200 }
+  ],
+  "Salon & Barbershop": [
+    { name: "Potong Rambut Gratis", pointsRequired: 700 },
+    { name: "Diskon 25% Creambath", pointsRequired: 900 },
+    { name: "Paket Perawatan Lengkap", pointsRequired: 1500 }
+  ],
+  "Laundry & Garment Care": [
+    { name: "Cuci 3 Kg Gratis", pointsRequired: 550 },
+    { name: "Diskon 20% Dry Clean", pointsRequired: 850 },
+    { name: "Cuci Sepatu Gratis 2x", pointsRequired: 950 }
+  ],
+  "Book Store": [
+    { name: "Voucher Buku Rp20.000", pointsRequired: 500 },
+    { name: "Diskon 15% Novel Terbaru", pointsRequired: 700 },
+    { name: "Alat Tulis Gratis", pointsRequired: 900 }
+  ],
+  "Beauty & Personal Care": [
+    { name: "Serum Wajah Gratis", pointsRequired: 800 },
+    { name: "Diskon 20% Treatment", pointsRequired: 1000 },
+    { name: "Konsultasi + Facial Gratis", pointsRequired: 1400 }
+  ],
+  "Meat & Grocery Shops": [
+    { name: "Voucher Belanja Rp30.000", pointsRequired: 600 },
+    { name: "Diskon 10% Belanja Bulanan", pointsRequired: 850 },
+    { name: "Paket Sembako Gratis", pointsRequired: 1300 }
+  ],
+  "Restaurant": [
+    { name: "Es Teh Manis Gratis", pointsRequired: 400 },
+    { name: "Diskon 20% Paket Keluarga", pointsRequired: 900 },
+    { name: "Menu Spesial Gratis", pointsRequired: 1200 }
+  ]
+};
+
+type BottomSheetMode = 'store' | 'reward';
+
+interface BottomSheetProps {
+  open: boolean;
+  mode: BottomSheetMode;
+  category: CarouselCard | null;
+  compact?: boolean;
+  onClose: () => void;
+  onSelectMerchant: (merchant: MerchantEntry) => void;
+  onSelectReward: (reward: RewardEntry) => void;
+  onKategoriLainnya: () => void;
+}
+
+function BottomSheet({ open, mode, category, compact = false, onClose, onSelectMerchant, onSelectReward, onKategoriLainnya }: BottomSheetProps) {
+  const merchants = category ? MERCHANT_LISTS[category.title] || [] : [];
+  const rewards = category ? REWARD_LISTS[category.title] || [] : [];
+  const isStoreMode = mode === 'store';
+
+  return (
+    <AnimatePresence>
+      {open && category && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/40 z-30"
+          />
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
+            className="absolute bottom-0 left-0 right-0 z-40 bg-white rounded-t-2xl shadow-2xl max-h-[80%] flex flex-col"
+          >
+            <div className={`flex items-center justify-between border-b border-slate-100 shrink-0 ${compact ? 'px-3 py-2.5' : 'px-5 py-4'}`}>
+              <div className={compact ? 'w-6' : 'w-8'} />
+              <h3 className={`font-bold text-slate-900 text-center ${compact ? 'text-[12px]' : 'text-sm'}`}>
+                {isStoreMode ? 'Pilih Toko' : 'Pilih Reward'}
+              </h3>
+              <button
+                type="button"
+                onClick={onClose}
+                className={`rounded-full hover:bg-slate-100 transition-colors flex items-center justify-center text-slate-500 shrink-0 ${compact ? 'h-6 w-6' : 'h-8 w-8'}`}
+                aria-label="Tutup"
+              >
+                <X className={compact ? 'h-3.5 w-3.5' : 'h-4.5 w-4.5'} />
+              </button>
+            </div>
+
+            <div className={`bg-slate-50 text-slate-500 font-bold uppercase tracking-wide shrink-0 ${compact ? 'px-3 py-1.5 text-[8px]' : 'px-5 py-2 text-[10px]'}`}>
+              {category.title}
+            </div>
+
+            <div className="overflow-y-auto flex-1 divide-y divide-slate-100">
+              {isStoreMode ? (
+                <>
+                  {merchants.map((merchant) => (
+                    <button
+                      key={merchant.name}
+                      type="button"
+                      onClick={() => onSelectMerchant(merchant)}
+                      className={`w-full text-left flex items-center justify-between hover:bg-slate-50 transition-colors ${compact ? 'px-3 py-2.5' : 'px-5 py-3.5'}`}
+                    >
+                      <span className={`font-bold text-slate-900 ${compact ? 'text-[11px]' : 'text-sm'}`}>{merchant.name}</span>
+                      <span className={`font-semibold text-brand-primary ${compact ? 'text-[10px]' : 'text-xs'}`}>{merchant.points} Poin</span>
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={onKategoriLainnya}
+                    className={`w-full text-left flex flex-col hover:bg-slate-50 transition-colors ${compact ? 'px-3 py-2.5' : 'px-5 py-3.5'}`}
+                  >
+                    <span className={`font-bold text-slate-900 ${compact ? 'text-[11px]' : 'text-sm'}`}>Kategori Lainnya</span>
+                    <span className={`text-slate-400 mt-0.5 ${compact ? 'text-[9px]' : 'text-[11px]'}`}>Kembali pilih kategori merchant</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  {rewards.map((reward) => (
+                    <button
+                      key={reward.name}
+                      type="button"
+                      onClick={() => onSelectReward(reward)}
+                      className={`w-full text-left flex items-center justify-between hover:bg-slate-50 transition-colors ${compact ? 'px-3 py-2.5' : 'px-5 py-3.5'}`}
+                    >
+                      <span className={`font-bold text-slate-900 ${compact ? 'text-[11px]' : 'text-sm'}`}>{reward.name}</span>
+                      <span className={`font-semibold text-brand-primary ${compact ? 'text-[10px]' : 'text-xs'}`}>{reward.pointsRequired} Poin</span>
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+
+            <div className={`border-t border-slate-100 shrink-0 flex flex-col items-center ${compact ? 'py-2' : 'py-3'}`}>
+              <p className={`text-slate-400 ${compact ? 'text-[8px] mb-1.5' : 'text-[10px] mb-2'}`}>
+                {isStoreMode ? 'Tap merchant untuk melihat rincian' : 'Tap reward untuk menukarkan poin'}
+              </p>
+              <div className={`bg-slate-300 rounded-full ${compact ? 'h-0.5 w-9' : 'h-1 w-12'}`} />
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
+type MessageCta =
+  | { type: 'pilih-toko'; category: CarouselCard }
+  | { type: 'reward-atau-kategori'; category: CarouselCard }
+  | { type: 'kategori-lainnya' };
+
+interface ChatMessage {
+  sender: 'bot' | 'user';
+  text: string;
+  time: string;
+  category?: CarouselCard;
+  cta?: MessageCta;
+  titleLine?: string;
+}
+
+interface ChatBubbleProps {
+  msg: ChatMessage;
+  compact?: boolean;
+  onPilihToko: (category: CarouselCard) => void;
+  onLihatReward: (category: CarouselCard) => void;
+  onKategoriLainnya: () => void;
+}
+
+function ChatBubble({ msg, compact = false, onPilihToko, onLihatReward, onKategoriLainnya }: ChatBubbleProps) {
+  const isUser = msg.sender === 'user';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`flex ${isUser ? 'justify-end' : 'justify-start'} ${compact ? 'max-w-[90%]' : 'max-w-lg'} ${isUser ? 'ml-auto' : ''}`}
+    >
+      <div className={`rounded-2xl shadow-sm relative text-left overflow-hidden ${compact ? 'p-0' : 'p-0'} ${isUser ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none border border-slate-200/50'}`}>
+        {msg.category && (
+          <div className={`w-full bg-slate-100 ${compact ? 'h-24' : 'h-36'}`}>
+            <img
+              src={msg.category.image}
+              alt={msg.category.title}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        )}
+        <div className={compact ? 'p-2.5' : 'p-3.5'}>
+          {msg.titleLine && (
+            <p className={`font-bold text-slate-900 font-sans mb-1.5 ${compact ? 'text-[10px]' : 'text-xs'}`}>
+              {msg.titleLine}
+            </p>
+          )}
+          <p className={`text-slate-800 leading-relaxed whitespace-pre-line font-sans ${compact ? 'text-[10px]' : 'text-xs'}`}>
+            {msg.text}
+          </p>
+
+          {msg.cta?.type === 'pilih-toko' && (
+            <button
+              type="button"
+              onClick={() => onPilihToko(msg.cta!.type === 'pilih-toko' ? msg.cta.category : msg.category!)}
+              className={`w-full text-center font-bold transition-colors cursor-pointer text-[#5c2d91] hover:text-[#492275] flex items-center justify-center gap-1.5 border-t border-slate-100 ${compact ? 'text-[10px] py-2 mt-2.5' : 'text-[12px] py-2.5 mt-3.5'}`}
+            >
+              <List className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
+              <span>Pilih Toko</span>
+            </button>
+          )}
+
+          {msg.cta?.type === 'reward-atau-kategori' && (
+            <div className={`flex gap-1.5 ${compact ? 'mt-2' : 'mt-3'}`}>
+              <button
+                type="button"
+                onClick={() => onLihatReward(msg.cta!.type === 'reward-atau-kategori' ? msg.cta.category : msg.category!)}
+                className={`flex-1 text-center font-bold rounded-xl transition-all cursor-pointer bg-[#5c2d91] text-white hover:bg-[#492275] shadow-sm ${compact ? 'text-[9px] py-1.5' : 'text-[11px] py-2'}`}
+              >
+                Lihat Reward
+              </button>
+              <button
+                type="button"
+                onClick={onKategoriLainnya}
+                className={`flex-1 text-center font-bold rounded-xl transition-all cursor-pointer bg-white text-[#5c2d91] border border-[#5c2d91]/30 hover:bg-[#5c2d91]/5 ${compact ? 'text-[9px] py-1.5' : 'text-[11px] py-2'}`}
+              >
+                Kategori Lainnya
+              </button>
+            </div>
+          )}
+
+          {msg.cta?.type === 'kategori-lainnya' && (
+            <button
+              type="button"
+              onClick={onKategoriLainnya}
+              className={`w-full text-center font-bold rounded-xl transition-all cursor-pointer bg-white text-[#5c2d91] border border-[#5c2d91]/30 hover:bg-[#5c2d91]/5 ${compact ? 'text-[9px] py-1.5 mt-2' : 'text-[11px] py-2 mt-3'}`}
+            >
+              Kategori Lainnya
+            </button>
+          )}
+
+          <div className="flex items-center justify-end space-x-1 mt-1 text-slate-400">
+            <span className={compact ? 'text-[8px] font-mono' : 'text-[9px] font-mono'}>{msg.time}</span>
+            {isUser && <CheckCheck className={compact ? 'h-3 w-3 text-blue-500' : 'h-3.5 w-3.5 text-blue-500'} />}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
 interface ChatSimulatorProps {
   compact?: boolean;
@@ -127,10 +394,22 @@ interface ChatSimulatorProps {
 export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
   const [selectedMerchant, setSelectedMerchant] = useState('wakijan');
   const [adinText, setAdinText] = useState('');
-  const [customMessages, setCustomMessages] = useState<Array<{ sender: 'bot' | 'user'; text: string; time: string }>>([]);
+  const [customMessages, setCustomMessages] = useState<ChatMessage[]>([]);
   const [currentTime, setCurrentTime] = useState('11:42');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<BottomSheetMode>('store');
+  const [sheetCategory, setSheetCategory] = useState<CarouselCard | null>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const prevMessageCountRef = useRef(0);
+
+  useEffect(() => {
+    if (customMessages.length > prevMessageCountRef.current) {
+      chatScrollRef.current?.scrollTo({ top: chatScrollRef.current.scrollHeight, behavior: 'smooth' });
+    }
+    prevMessageCountRef.current = customMessages.length;
+  }, [customMessages]);
 
   useEffect(() => {
     const updateTime = () => {
@@ -175,27 +454,77 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
     }, 1200);
   };
 
-  const handleLihatMerchant = (category: string) => {
-    const userMsg = {
-      sender: 'user' as const,
-      text: `Lihat merchant untuk kategori: ${category}`,
+  const handleLihatMerchant = (card: CarouselCard) => {
+    const userMsg: ChatMessage = {
+      sender: 'user',
+      text: 'Lihat Merchant',
       time: currentTime
     };
 
     setCustomMessages(prev => [...prev, userMsg]);
-    setActiveCategory(category);
+    setActiveCategory(card.title);
 
     setTimeout(() => {
-      const merchants = MERCHANT_LISTS[category] || [];
-      const listText = merchants.map((m, idx) => `${idx + 1}. ${m}`).join('\n');
-
-      const botMsg = {
-        sender: 'bot' as const,
-        text: `Berikut adalah daftar merchant aktif untuk kategori ${category} di dalam ekosistem kami:\n\n${listText}\n\nKunjungi salah satu merchant di atas untuk mulai mengumpulkan poin dan mengklaim reward menarik langsung via WhatsApp Anda!`,
-        time: currentTime
+      const botMsg: ChatMessage = {
+        sender: 'bot',
+        titleLine: `${card.title.toUpperCase()} CATEGORY:`,
+        text: `Halo, Adin!\nAnda bisa melihat berbagai ${card.title} yang telah menggunakan platform GiftuPoint dan Anda bagian di dalamnya!\n\n✅ Pantau point di semua Merchant\n✅ Cek Tier Level Anda\n✅ Tukar poin dengan reward menarik\n✅ Redeem tiap poin sesuai Merchant dituju`,
+        time: currentTime,
+        category: card,
+        cta: { type: 'pilih-toko', category: card }
       };
       setCustomMessages(prev => [...prev, botMsg]);
-    }, 1000);
+    }, 800);
+  };
+
+  const handleOpenStoreSheet = (category: CarouselCard) => {
+    setSheetMode('store');
+    setSheetCategory(category);
+    setSheetOpen(true);
+  };
+
+  const handleSelectMerchant = (merchant: MerchantEntry) => {
+    const category = sheetCategory;
+    setSheetOpen(false);
+
+    setTimeout(() => {
+      const botMsg: ChatMessage = {
+        sender: 'bot',
+        text: `Anda memilih ${merchant.name}.\n\nPoin Anda saat ini di merchant ini: ${merchant.points} Poin.\n\nTunjukkan nomor WhatsApp Anda ke kasir setiap transaksi untuk terus mengumpulkan poin dan menukarkan reward menarik!`,
+        time: currentTime,
+        cta: category ? { type: 'reward-atau-kategori', category } : undefined
+      };
+      setCustomMessages(prev => [...prev, botMsg]);
+    }, 400);
+  };
+
+  const handleOpenRewardSheet = (category: CarouselCard) => {
+    setSheetMode('reward');
+    setSheetCategory(category);
+    setSheetOpen(true);
+  };
+
+  const handleSelectReward = (reward: RewardEntry) => {
+    setSheetOpen(false);
+
+    setTimeout(() => {
+      const botMsg: ChatMessage = {
+        sender: 'bot',
+        text: `Mohon maaf, poin Anda belum mencukupi untuk menukar "${reward.name}" (dibutuhkan ${reward.pointsRequired} Poin).\n\nTerus kumpulkan poin dengan bertransaksi di merchant favorit Anda, atau jelajahi kategori lain untuk melihat reward menarik lainnya!`,
+        time: currentTime,
+        cta: { type: 'kategori-lainnya' }
+      };
+      setCustomMessages(prev => [...prev, botMsg]);
+    }, 400);
+  };
+
+  const handleKategoriLainnya = () => {
+    setSheetOpen(false);
+    setActiveCategory(null);
+
+    setTimeout(() => {
+      chatScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 250);
   };
 
   const scrollCarousel = (direction: 'left' | 'right') => {
@@ -242,7 +571,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-4 text-left" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundBlendMode: 'overlay' }}>
+            <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-3 space-y-4 text-left" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundBlendMode: 'overlay' }}>
 
               <div className="flex justify-center">
                 <span className="bg-white/80 text-slate-500 text-[8px] font-bold px-2 py-0.5 rounded shadow-sm font-mono uppercase tracking-wider">
@@ -299,7 +628,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                         <div className="mt-2.5">
                           <button
                             type="button"
-                            onClick={() => handleLihatMerchant(card.title)}
+                            onClick={() => handleLihatMerchant(card)}
                             className="w-full text-center text-[8.5px] font-bold py-1.5 rounded-lg transition-all cursor-pointer bg-[#5c2d91] text-white hover:bg-[#492275] shadow-sm flex items-center justify-center space-x-0.5"
                           >
                             <span>Lihat Merchant</span>
@@ -314,22 +643,14 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
 
               <AnimatePresence>
                 {customMessages.map((msg, index) => (
-                  <motion.div
+                  <ChatBubble
                     key={index}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} max-w-[90%] ${msg.sender === 'user' ? 'ml-auto' : ''}`}
-                  >
-                    <div className={`rounded-2xl p-2.5 shadow-sm relative text-left ${msg.sender === 'user' ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none border border-slate-200/50'}`}>
-                      <p className="text-[10px] text-slate-800 leading-relaxed whitespace-pre-line font-sans">
-                        {msg.text}
-                      </p>
-                      <div className="flex items-center justify-end space-x-1 mt-1 text-slate-400">
-                        <span className="text-[8px] font-mono">{msg.time}</span>
-                        {msg.sender === 'user' && <CheckCheck className="h-3 w-3 text-blue-500" />}
-                      </div>
-                    </div>
-                  </motion.div>
+                    msg={msg}
+                    compact
+                    onPilihToko={handleOpenStoreSheet}
+                    onLihatReward={handleOpenRewardSheet}
+                    onKategoriLainnya={handleKategoriLainnya}
+                  />
                 ))}
               </AnimatePresence>
 
@@ -350,6 +671,17 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                 <Send className="h-3 w-3" />
               </button>
             </form>
+
+            <BottomSheet
+              open={sheetOpen}
+              mode={sheetMode}
+              category={sheetCategory}
+              compact
+              onClose={() => setSheetOpen(false)}
+              onSelectMerchant={handleSelectMerchant}
+              onSelectReward={handleSelectReward}
+              onKategoriLainnya={handleKategoriLainnya}
+            />
 
           </div>
         </div>
@@ -479,7 +811,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundBlendMode: 'overlay' }}>
+            <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundBlendMode: 'overlay' }}>
 
               <div className="flex justify-center">
                 <span className="bg-white/90 text-slate-600 text-[11px] font-bold px-3 py-1 rounded-lg shadow-sm font-mono uppercase tracking-wider">
@@ -547,7 +879,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                         </div>
                         <div className="mt-3.5">
                           <button
-                            onClick={() => handleLihatMerchant(card.title)}
+                            onClick={() => handleLihatMerchant(card)}
                             className="w-full text-center text-[10px] font-bold py-2 rounded-xl transition-all cursor-pointer bg-[#5c2d91] text-white hover:bg-[#492275] shadow-sm flex items-center justify-center space-x-1"
                           >
                             <span>Lihat Merchant</span>
@@ -562,22 +894,13 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
 
               <AnimatePresence>
                 {customMessages.map((msg, index) => (
-                  <motion.div
+                  <ChatBubble
                     key={index}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} max-w-lg ${msg.sender === 'user' ? 'ml-auto' : ''}`}
-                  >
-                    <div className={`rounded-2xl p-3 shadow-md relative text-left ${msg.sender === 'user' ? 'bg-[#d9fdd3] rounded-tr-none' : 'bg-white rounded-tl-none border border-slate-200/50'}`}>
-                      <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line">
-                        {msg.text}
-                      </p>
-                      <div className="flex items-center justify-end space-x-1 mt-1 text-slate-400">
-                        <span className="text-[9px] font-mono">{msg.time}</span>
-                        {msg.sender === 'user' && <CheckCheck className="h-3.5 w-3.5 text-blue-500" />}
-                      </div>
-                    </div>
-                  </motion.div>
+                    msg={msg}
+                    onPilihToko={handleOpenStoreSheet}
+                    onLihatReward={handleOpenRewardSheet}
+                    onKategoriLainnya={handleKategoriLainnya}
+                  />
                 ))}
               </AnimatePresence>
 
@@ -604,6 +927,16 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                 <Send className="h-4 w-4" />
               </button>
             </form>
+
+            <BottomSheet
+              open={sheetOpen}
+              mode={sheetMode}
+              category={sheetCategory}
+              onClose={() => setSheetOpen(false)}
+              onSelectMerchant={handleSelectMerchant}
+              onSelectReward={handleSelectReward}
+              onKategoriLainnya={handleKategoriLainnya}
+            />
 
           </div>
 
