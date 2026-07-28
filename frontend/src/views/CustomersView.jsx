@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Users, Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { customersAPI } from '../services/api';
+import MetricTooltip from '../components/MetricTooltip';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -297,7 +298,6 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       gold: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'GOLD').length,
       silver: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'SILVER').length,
       bronze: transformedCustomers.filter((c) => c.tier?.toUpperCase() === 'BRONZE').length,
-      totalPoints: transformedCustomers.reduce((sum, c) => sum + (c.total_points || 0), 0),
     };
   }, [transformedCustomers]);
 
@@ -317,7 +317,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
       </div>
 
       {/* Stats Cards */}
-      <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4 ${tieringUnlocked ? 'md:grid-cols-6' : 'md:grid-cols-2'}`}>
+      <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4 ${tieringUnlocked ? 'md:grid-cols-5' : 'md:grid-cols-2'}`}>
         <div className="stat-card" style={{'--stat-color': '#64748B'}}>
           <p className="text-[9px] md:text-xs font-bold text-slate-400 uppercase tracking-wider">
             Total
@@ -327,46 +327,43 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 to-purple-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-purple-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <p className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider">
+          <div className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider inline-flex items-center gap-1">
             Platinum
-          </p>
+            <MetricTooltip text="Pelanggan dengan 1000 poin atau lebih. Ini pelanggan paling loyal Anda — cocok diberi perlakuan atau reward paling istimewa." variant="modal" className="text-purple-200 hover:text-white" />
+          </div>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.platinum}</p>
         </div>
         )}
         {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-amber-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <p className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider">
+          <div className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider inline-flex items-center gap-1">
             Gold
-          </p>
+            <MetricTooltip text="Pelanggan dengan 720 hingga 999 poin. Sudah cukup sering bertransaksi, hampir naik ke level Platinum." variant="modal" className="text-amber-200 hover:text-white" />
+          </div>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.gold}</p>
         </div>
         )}
         {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-slate-400 to-slate-500 p-3 md:p-4 rounded-2xl shadow-lg text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <p className="text-[9px] md:text-xs font-bold text-slate-100 uppercase tracking-wider">
+          <div className="text-[9px] md:text-xs font-bold text-slate-100 uppercase tracking-wider inline-flex items-center gap-1">
             Silver
-          </p>
+            <MetricTooltip text="Pelanggan dengan 120 hingga 719 poin. Level tengah — pelanggan reguler yang sudah beberapa kali bertransaksi." variant="modal" className="text-slate-200 hover:text-white" />
+          </div>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.silver}</p>
         </div>
         )}
         {tieringUnlocked && (
         <div className="relative overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-orange-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <p className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider">
+          <div className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider inline-flex items-center gap-1">
             Bronze
-          </p>
+            <MetricTooltip text="Pelanggan dengan kurang dari 120 poin. Biasanya pelanggan baru atau yang baru beberapa kali bertransaksi. Poin dihitung otomatis dari setiap transaksi dan tier akan naik sendiri saat poin bertambah." variant="modal" className="text-orange-200 hover:text-white" />
+          </div>
           <p className="text-xl md:text-2xl font-black mt-1">{stats.bronze}</p>
         </div>
         )}
-        <div className="relative overflow-hidden bg-gradient-to-br from-brand-teal to-teal-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-teal-500/20 text-white">
-          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <p className="text-[9px] md:text-xs font-bold text-teal-100 uppercase tracking-wider">
-            Points
-          </p>
-          <p className="text-xl md:text-2xl font-black mt-1">{stats.totalPoints.toLocaleString('id-ID')}</p>
-        </div>
       </div>
 
       {/* Customer List */}
@@ -380,6 +377,7 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 input-modern"
+              style={{ paddingLeft: '3rem' }}
             />
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           </div>

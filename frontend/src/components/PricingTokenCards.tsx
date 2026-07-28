@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Sparkles, Loader2 } from 'lucide-react';
+import { Check, Sparkles, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../services/api';
 
 export interface QuotaPlan {
@@ -29,8 +29,80 @@ const PLAN_ACCENT: Record<string, { ring: string; badgeBg: string; badgeText: st
 interface PricingTokenCardsProps {
   /** Called with the selected plan id when a CTA is clicked. If omitted, CTA links to /survey?plan=<id>. */
   onSelectPlan?: (planId: string) => void;
-  /** Compact mode: smaller cards, used inside modals (e.g. top-up flow, survey plan step) */
+  /** Compact mode: single-card carousel with left/right navigation, used inside modals (e.g. top-up flow). */
   compact?: boolean;
+}
+
+function PlanCard({ plan, onSelectPlan }: { plan: QuotaPlan; onSelectPlan?: (planId: string) => void }) {
+  const accent = PLAN_ACCENT[plan.id] || PLAN_ACCENT.pemikat;
+  const isEnterprise = plan.id === 'enterprise';
+
+  return (
+    <div
+      className={`relative flex flex-col p-6 bg-white border border-slate-200 rounded-3xl ${
+        plan.is_popular ? `ring-2 ${accent.ring} shadow-lg` : 'shadow-sm'
+      }`}
+    >
+      {plan.badge && (
+        <div className={`absolute -top-3 left-6 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${accent.badgeBg} ${accent.badgeText}`}>
+          <Sparkles className="w-3 h-3" />
+          {plan.badge}
+        </div>
+      )}
+
+      <h3 className="font-poppins text-xl font-bold text-slate-900 mt-2">{plan.name}</h3>
+      <p className="text-sm text-slate-500 mt-2 leading-relaxed min-h-[3rem]">{plan.description}</p>
+
+      <div className="mt-5">
+        {isEnterprise ? (
+          <div className="font-poppins text-3xl font-black text-slate-900">Hubungi Kami</div>
+        ) : (
+          <>
+            <div className="flex items-baseline gap-2">
+              <span className="font-poppins text-3xl font-black text-slate-900">
+                Rp{formatRupiah(plan.price)}
+              </span>
+            </div>
+            {plan.original_price && plan.original_price > plan.price && (
+              <div className="text-sm text-slate-400 line-through mt-1">
+                Rp{formatRupiah(plan.original_price)}
+              </div>
+            )}
+            <div className="text-xs text-slate-500 mt-1">
+              {plan.quota} Token &middot; Aktif {plan.active_days} Hari
+            </div>
+          </>
+        )}
+      </div>
+
+      <ul className="mt-6 space-y-3 flex-1">
+        {plan.features.map((feature, i) => (
+          <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
+            <Check className="w-4 h-4 text-brand-primary mt-0.5 shrink-0" />
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        onClick={() => {
+          if (onSelectPlan) {
+            onSelectPlan(plan.id);
+          } else {
+            window.location.href = `/survey?plan=${plan.id}`;
+          }
+        }}
+        className={`mt-6 w-full py-3 px-4 rounded-2xl text-sm font-bold transition-all ${
+          plan.is_popular
+            ? 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-md shadow-brand-primary/20'
+            : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+        }`}
+      >
+        {isEnterprise ? 'Hubungi Tim Eksekutif' : `Pilih Paket ${plan.name}`}
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -42,12 +114,16 @@ export default function PricingTokenCards({ onSelectPlan, compact = false }: Pri
   const [plans, setPlans] = useState<QuotaPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     let mounted = true;
     api.get('/quota/plans')
       .then((res) => {
-        if (mounted) setPlans(res.data);
+        if (mounted) {
+          setPlans(res.data);
+          setActiveIndex(0);
+        }
       })
       .catch(() => {
         if (mounted) setError(true);
@@ -76,80 +152,60 @@ export default function PricingTokenCards({ onSelectPlan, compact = false }: Pri
     );
   }
 
-  return (
-    <div className={`grid grid-cols-1 md:grid-cols-2 ${compact ? 'lg:grid-cols-2' : 'lg:grid-cols-4'} gap-6`}>
-      {plans.map((plan) => {
-        const accent = PLAN_ACCENT[plan.id] || PLAN_ACCENT.pemikat;
-        const isEnterprise = plan.id === 'enterprise';
+  if (compact) {
+    const activePlan = plans[activeIndex];
+    if (!activePlan) return null;
 
-        return (
-          <div
-            key={plan.id}
-            className={`relative flex flex-col p-6 ${compact ? '' : 'lg:p-7'} bg-white border border-slate-200 rounded-3xl ${
-              plan.is_popular ? `ring-2 ${accent.ring} shadow-lg` : 'shadow-sm'
-            }`}
+    return (
+      <div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+            disabled={activeIndex === 0}
+            aria-label="Paket sebelumnya"
+            className="shrink-0 h-10 w-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            {plan.badge && (
-              <div className={`absolute -top-3 left-6 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${accent.badgeBg} ${accent.badgeText}`}>
-                <Sparkles className="w-3 h-3" />
-                {plan.badge}
-              </div>
-            )}
+            <ChevronLeft className="w-5 h-5" />
+          </button>
 
-            <h3 className="font-poppins text-xl font-bold text-slate-900 mt-2">{plan.name}</h3>
-            <p className="text-sm text-slate-500 mt-2 leading-relaxed min-h-[3rem]">{plan.description}</p>
-
-            <div className="mt-5">
-              {isEnterprise ? (
-                <div className="font-poppins text-3xl font-black text-slate-900">Hubungi Kami</div>
-              ) : (
-                <>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-poppins text-3xl font-black text-slate-900">
-                      Rp{formatRupiah(plan.price)}
-                    </span>
-                  </div>
-                  {plan.original_price && plan.original_price > plan.price && (
-                    <div className="text-sm text-slate-400 line-through mt-1">
-                      Rp{formatRupiah(plan.original_price)}
-                    </div>
-                  )}
-                  <div className="text-xs text-slate-500 mt-1">
-                    {plan.quota} Token &middot; Aktif {plan.active_days} Hari
-                  </div>
-                </>
-              )}
-            </div>
-
-            <ul className="mt-6 space-y-3 flex-1">
-              {plan.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-brand-primary mt-0.5 shrink-0" />
-                  <span>{feature}</span>
-                </li>
-              ))}
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (onSelectPlan) {
-                  onSelectPlan(plan.id);
-                } else {
-                  window.location.href = `/survey?plan=${plan.id}`;
-                }
-              }}
-              className={`mt-6 w-full py-3 px-4 rounded-2xl text-sm font-bold transition-all ${
-                plan.is_popular
-                  ? 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-md shadow-brand-primary/20'
-                  : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-              }`}
-            >
-              {isEnterprise ? 'Hubungi Tim Eksekutif' : `Pilih Paket ${plan.name}`}
-            </button>
+          <div className="flex-1">
+            <PlanCard plan={activePlan} onSelectPlan={onSelectPlan} />
           </div>
-        );
-      })}
+
+          <button
+            type="button"
+            onClick={() => setActiveIndex((i) => Math.min(plans.length - 1, i + 1))}
+            disabled={activeIndex === plans.length - 1}
+            aria-label="Paket berikutnya"
+            className="shrink-0 h-10 w-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 mt-5">
+          {plans.map((plan, i) => (
+            <button
+              key={plan.id}
+              type="button"
+              onClick={() => setActiveIndex(i)}
+              aria-label={`Ke paket ${plan.name}`}
+              className={`h-1.5 rounded-full transition-all ${
+                i === activeIndex ? 'w-6 bg-brand-primary' : 'w-1.5 bg-slate-200 hover:bg-slate-300'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {plans.map((plan) => (
+        <PlanCard key={plan.id} plan={plan} onSelectPlan={onSelectPlan} />
+      ))}
     </div>
   );
 }
