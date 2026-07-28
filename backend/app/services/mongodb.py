@@ -940,17 +940,24 @@ class MongoDB:
 
     async def credit_quota(
         self, owner_id: str, amount: int, plan_id: Optional[str] = None,
-        expires_at: Optional[datetime] = None, reason: str = "topup",
+        active_days: Optional[int] = None, reason: str = "topup",
         description: str = "Top-up kuota", related_id: Optional[str] = None,
         created_by: Optional[str] = None
     ) -> Dict:
-        """Credit `amount` tokens to an owner's balance (top-up verification or admin adjustment)."""
-        await self.get_quota_balance(owner_id)  # ensure doc exists
+        """Credit `amount` tokens to an owner's balance (top-up verification or admin adjustment).
+        If `active_days` is given, the new expiry extends from whichever is later — the owner's
+        existing (still-active) quota_expires_at, or now — so an unexpired plan's remaining time
+        is never shortened or lost by topping up.
+        """
+        current = await self.get_quota_balance(owner_id)  # ensure doc exists, read existing expiry
         update_data = {'updated_at': datetime.utcnow()}
         if plan_id is not None:
             update_data['quota_plan'] = plan_id
-        if expires_at is not None:
-            update_data['quota_expires_at'] = expires_at
+        if active_days is not None:
+            existing_expiry = current.get('quota_expires_at')
+            now = datetime.utcnow()
+            base = existing_expiry if existing_expiry and existing_expiry > now else now
+            update_data['quota_expires_at'] = base + timedelta(days=active_days)
         if reason == "topup":
             update_data['last_topup_at'] = datetime.utcnow()
 
@@ -1019,16 +1026,11 @@ class MongoDB:
             {'$set': {'status': 'verified', 'verified_at': datetime.utcnow(), 'verified_by': admin_id, 'updated_at': datetime.utcnow()}}
         )
 
-        expires_at = None
-        active_days = topup.get('active_days')
-        if active_days:
-            expires_at = datetime.utcnow() + timedelta(days=active_days)
-
         await self.credit_quota(
             owner_id=topup['owner_id'],
             amount=topup['quota'],
             plan_id=topup['plan_id'],
-            expires_at=expires_at,
+            active_days=topup.get('active_days'),
             reason='topup',
             description=f"Top-up paket {topup['plan_id']} terverifikasi",
             related_id=topup_id,
@@ -1115,16 +1117,11 @@ class MongoDB:
             {'$set': {'payment_verified': True}}
         )
 
-        expires_at = None
-        active_days = payment.get('active_days')
-        if active_days:
-            expires_at = datetime.utcnow() + timedelta(days=active_days)
-
         await self.credit_quota(
             owner_id=payment['owner_id'],
             amount=payment['quota'],
             plan_id=payment['plan_id'],
-            expires_at=expires_at,
+            active_days=payment.get('active_days'),
             reason='topup',
             description=f"Pembayaran registrasi paket {payment['plan_id']} terverifikasi",
             related_id=payment_id,
