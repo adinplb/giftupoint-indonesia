@@ -5,9 +5,9 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
-import { 
-  Send, Smartphone, Landmark, Check, RefreshCw, Sparkles, MessageSquare, 
-  ShieldAlert, ArrowRight, Award, Phone, Video, Coins, Sliders, TrendingUp, 
+import {
+  Send, Landmark, Check, RefreshCw, Sparkles, MessageSquare,
+  ShieldAlert, ArrowRight, Award, Phone, Video, Sliders,
   TrendingDown, HelpCircle, CheckCircle2, ChevronRight, Calculator, Plus, Info,
   LayoutDashboard, Trophy, Cpu
 } from 'lucide-react';
@@ -137,80 +137,28 @@ export default function InteractiveDemo() {
               </p>
             </div>
 
-            {/* Subsection Label 1 */}
-            <div className="flex justify-center mb-8">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider bg-[#925ED1]/10 text-[#925ED1] rounded-full">
-                ⚡ ALUR OTOMATISASI (4 LANGKAH MUDAH)
-              </span>
-            </div>
-
-            {/* 4-STEP DYNAMIC WORKFLOW FLOW */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 relative">
-              <div className="absolute hidden lg:block top-12 left-24 right-24 h-0.5 border-t border-dashed border-slate-200 z-0 pointer-events-none" />
-              
-              {/* Step 1 */}
-              <div className="p-6 rounded-2xl border bg-white border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 relative z-10 text-left">
-                <div className="absolute top-4 right-4 h-8 w-8 rounded-full bg-brand-primary/10 text-brand-primary font-bold flex items-center justify-center text-xs">
-                  01
-                </div>
-                <div className="h-12 w-12 rounded-xl bg-brand-primary/15 text-brand-primary flex items-center justify-center mb-4">
-                  <Smartphone className="h-6 w-6" />
-                </div>
-                <h4 className="font-bold text-slate-900 text-sm">Kasir Input Transaksi</h4>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                  Kasir Anda memasukkan nomor WhatsApp pelanggan & jumlah transaksi lewat web app kasir dalam 2 detik.
-                </p>
-              </div>
-
-              {/* Step 2 */}
-              <div className="p-6 rounded-2xl border bg-white border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 relative z-10 text-left">
-                <div className="absolute top-4 right-4 h-8 w-8 rounded-full bg-brand-primary/10 text-brand-primary font-bold flex items-center justify-center text-xs">
-                  02
-                </div>
-                <div className="h-12 w-12 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mb-4">
-                  <Coins className="h-6 w-6" />
-                </div>
-                <h4 className="font-bold text-slate-900 text-sm">Token Terpotong (-1)</h4>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                  Sistem memotong 1 token transaksi dari saldo bisnis Anda sebagai biaya operasional gateway otomatis.
-                </p>
-              </div>
-
-              {/* Step 3 */}
-              <div className="p-6 rounded-2xl border bg-white border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 relative z-10 text-left">
-                <div className="absolute top-4 right-4 h-8 w-8 rounded-full bg-brand-primary/10 text-brand-primary font-bold flex items-center justify-center text-xs">
-                  03
-                </div>
-                <div className="h-12 w-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
-                  <MessageSquare className="h-6 w-6" />
-                </div>
-                <h4 className="font-bold text-slate-900 text-sm">WhatsApp Berdering</h4>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                  WhatsApp pelanggan berdering otomatis membawa info poin baru, bonus kupon, dan mini-katalog reward digital.
-                </p>
-              </div>
-
-              {/* Step 4 */}
-              <div className="p-6 rounded-2xl border border-slate-100 bg-white shadow-sm hover:shadow-md transition-all duration-300 relative z-10 text-left">
-                <div className="absolute top-4 right-4 h-8 w-8 rounded-full bg-brand-primary/10 text-brand-primary font-bold flex items-center justify-center text-xs">
-                  04
-                </div>
-                <div className="h-12 w-12 rounded-xl bg-purple-100 text-[#925ED1] flex items-center justify-center mb-4">
-                  <TrendingUp className="h-6 w-6" />
-                </div>
-                <h4 className="font-bold text-slate-900 text-sm">Repeat Order Naik!</h4>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                  Pelanggan termotivasi kembali berbelanja demi melengkapi sisa poin. Profit toko Anda meroket secara alami.
-                </p>
+            {/* Video Tutorial: Cara Kerja Giftupoint */}
+            <div className="max-w-4xl mx-auto mb-16">
+              <div className="relative w-full rounded-2xl overflow-hidden shadow-lg border border-slate-100" style={{ paddingTop: '56.25%' }}>
+                <iframe
+                  src="https://www.youtube.com/embed/qmmdX2cwJB4"
+                  title="Cara Kerja Giftupoint"
+                  className="absolute inset-0 h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
               </div>
             </div>
 
             {/* MERGED CORE FEATURES (FROM SECTION "Semua Senjata Retensi") */}
-            <div className="pt-8 pb-10 flex flex-col items-center">
+            <div className="pt-8 pb-10 flex flex-col items-center text-center" id="fitur-utama">
               <div className="w-full max-w-lg h-[1px] bg-gradient-to-r from-transparent via-slate-200 to-transparent mb-10" />
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/50 rounded-full shadow-sm">
-                💎 FITUR UTAMA PENDUKUNG RETENSI
-              </span>
+              <h3 className="font-poppins text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                Satu Platform, Empat Fitur Retensi
+              </h3>
+              <p className="mt-3 text-sm md:text-base text-slate-600 max-w-2xl leading-relaxed">
+                Dashboard Analytics Real Time, Data Insight, WhatsApp Integration, Gamifikasi, dan POS Integrations dalam satu sistem terpadu yang dirancang khusus untuk menaikkan repeat order bisnis UMKM Anda.
+              </p>
             </div>
 
             <div className="pt-2">
@@ -274,7 +222,7 @@ export default function InteractiveDemo() {
                     <ul className="space-y-3 text-[11px] text-slate-600">
                       <li className="flex items-start space-x-2">
                         <Check className="h-3.5 w-3.5 text-[#925ED1] stroke-[2.5] mt-0.5 shrink-0" />
-                        <span><strong>Dynamic Transaction Insights:</strong> Ubah struk jadi senjata marketing. Sisipkan pesan cross-selling, info nutrisi, atau Eco-Points otomatis.</span>
+                        <span><strong>Dynamic Transaction Insights:</strong> Ubah struk jadi senjata marketing. Sisipkan pesan cross-selling atau info nutrisi otomatis.</span>
                       </li>
                       <li className="flex items-start space-x-2">
                         <Check className="h-3.5 w-3.5 text-[#925ED1] stroke-[2.5] mt-0.5 shrink-0" />
@@ -325,10 +273,6 @@ export default function InteractiveDemo() {
                       <li className="flex items-start space-x-2">
                         <Check className="h-3.5 w-3.5 text-[#925ED1] stroke-[2.5] mt-0.5 shrink-0" />
                         <span><strong>Misi Belanja:</strong> Gamifikasi pencapaian untuk dorongan belanja ekstra.</span>
-                      </li>
-                      <li className="flex items-start space-x-2">
-                        <Check className="h-3.5 w-3.5 text-[#925ED1] stroke-[2.5] mt-0.5 shrink-0" />
-                        <span><strong>Eco-Points:</strong> Tukarkan sampah daur ulang menjadi poin kebaikan untuk keberlanjutan.</span>
                       </li>
                     </ul>
                   </div>
