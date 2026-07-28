@@ -124,6 +124,111 @@ class TestDeductQuota:
             await db.deduct_quota("user_1", amount=1, reason="transaction", description="test")
 
 
+class TestCreditQuotaExtendsExpiry:
+    """credit_quota's active_days handling — a merchant topping up while an existing,
+    unexpired quota_expires_at is on file must have that time ADDED to, never shortened
+    or replaced outright. See mongodb.py credit_quota()."""
+
+    @pytest.mark.asyncio
+    async def test_topup_with_unexpired_balance_extends_from_existing_expiry(self):
+        """Existing expiry is far in the future and the new plan's active_days is shorter —
+        the bug this guards against would have set the new expiry to now+active_days,
+        which is EARLIER than the existing expiry (a regression that shortens paid-for time)."""
+        from datetime import datetime, timedelta
+
+        db = MongoDB.__new__(MongoDB)
+        db.db = MagicMock()
+        existing_expiry = datetime.utcnow() + timedelta(days=60)
+        db.get_quota_balance = AsyncMock(return_value={
+            "quota_balance": 10, "quota_expires_at": existing_expiry,
+        })
+        db.db.quota_balances.find_one_and_update = AsyncMock(
+            return_value={"quota_balance": 35, "owner_id": "user_1"}
+        )
+        db._write_quota_ledger = AsyncMock()
+        db._serialize_doc = MagicMock(side_effect=lambda d, *_: dict(d))
+
+        await db.credit_quota("user_1", amount=25, plan_id="pemikat", active_days=14)
+
+        set_data = db.db.quota_balances.find_one_and_update.call_args.args[1]['$set']
+        new_expiry = set_data['quota_expires_at']
+        assert new_expiry == existing_expiry + timedelta(days=14)
+        assert new_expiry > existing_expiry  # never shortened
+
+    @pytest.mark.asyncio
+    async def test_topup_with_expired_balance_starts_from_now(self):
+        """Existing quota_expires_at is already in the past — it must not be used as the
+        base (that would resurrect a dead plan's stale date); the new window starts fresh
+        from now."""
+        from datetime import datetime, timedelta
+
+        db = MongoDB.__new__(MongoDB)
+        db.db = MagicMock()
+        past_expiry = datetime.utcnow() - timedelta(days=5)
+        db.get_quota_balance = AsyncMock(return_value={
+            "quota_balance": 0, "quota_expires_at": past_expiry,
+        })
+        db.db.quota_balances.find_one_and_update = AsyncMock(
+            return_value={"quota_balance": 25, "owner_id": "user_1"}
+        )
+        db._write_quota_ledger = AsyncMock()
+        db._serialize_doc = MagicMock(side_effect=lambda d, *_: dict(d))
+
+        before = datetime.utcnow()
+        await db.credit_quota("user_1", amount=25, plan_id="pemikat", active_days=28)
+        after = datetime.utcnow()
+
+        set_data = db.db.quota_balances.find_one_and_update.call_args.args[1]['$set']
+        new_expiry = set_data['quota_expires_at']
+        assert before + timedelta(days=28) <= new_expiry <= after + timedelta(days=28)
+
+    @pytest.mark.asyncio
+    async def test_first_ever_topup_with_no_prior_expiry_starts_from_now(self):
+        """Brand-new owner, quota_expires_at is None — baseline behavior must still work."""
+        from datetime import datetime, timedelta
+
+        db = MongoDB.__new__(MongoDB)
+        db.db = MagicMock()
+        db.get_quota_balance = AsyncMock(return_value={
+            "quota_balance": 0, "quota_expires_at": None,
+        })
+        db.db.quota_balances.find_one_and_update = AsyncMock(
+            return_value={"quota_balance": 25, "owner_id": "user_1"}
+        )
+        db._write_quota_ledger = AsyncMock()
+        db._serialize_doc = MagicMock(side_effect=lambda d, *_: dict(d))
+
+        before = datetime.utcnow()
+        await db.credit_quota("user_1", amount=25, plan_id="pemikat", active_days=28)
+        after = datetime.utcnow()
+
+        set_data = db.db.quota_balances.find_one_and_update.call_args.args[1]['$set']
+        new_expiry = set_data['quota_expires_at']
+        assert before + timedelta(days=28) <= new_expiry <= after + timedelta(days=28)
+
+    @pytest.mark.asyncio
+    async def test_quota_balance_still_accumulates_via_inc(self):
+        """Regression guard: the token balance itself must keep using $inc regardless of
+        the expiry-date fix — this is the part that was already correct."""
+        from datetime import datetime, timedelta
+
+        db = MongoDB.__new__(MongoDB)
+        db.db = MagicMock()
+        db.get_quota_balance = AsyncMock(return_value={
+            "quota_balance": 10, "quota_expires_at": datetime.utcnow() + timedelta(days=10),
+        })
+        db.db.quota_balances.find_one_and_update = AsyncMock(
+            return_value={"quota_balance": 35, "owner_id": "user_1"}
+        )
+        db._write_quota_ledger = AsyncMock()
+        db._serialize_doc = MagicMock(side_effect=lambda d, *_: dict(d))
+
+        await db.credit_quota("user_1", amount=25, plan_id="pemikat", active_days=28)
+
+        update_ops = db.db.quota_balances.find_one_and_update.call_args.args[1]
+        assert update_ops['$inc'] == {'quota_balance': 25}
+
+
 class TestQuotaTopupBusinessRules:
     """POST /quota/owner/topup — Enterprise must never be auto-purchasable; price/quota
     amounts must come from server-side PRICING_PLANS_BY_ID, never trusted from the client."""

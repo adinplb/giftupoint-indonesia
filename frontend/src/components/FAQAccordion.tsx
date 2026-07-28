@@ -76,7 +76,7 @@ export default function FAQAccordion() {
             </div>
           </div>
           <a
-            href="https://wa.me/6285123342224"
+            href="https://wa.me/6281255411444"
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center space-x-2 rounded-xl bg-brand-primary hover:bg-brand-primary-hover text-white px-5 py-2.5 text-xs font-bold shadow-md shadow-brand-primary/15 shrink-0 transition-colors"

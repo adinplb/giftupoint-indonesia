@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { quotaAPI } from '../services/api';
 import {
   Coins, Clock, AlertTriangle, CheckCircle, XCircle, RefreshCw, Loader2,
-  ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Upload, X, Sparkles
+  ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Upload, X, Sparkles, MessageCircle
 } from 'lucide-react';
 import PricingTokenCards from '../components/PricingTokenCards';
 
@@ -101,7 +101,8 @@ export default function BillingView() {
 
   const handleSelectPlan = async (planId) => {
     if (planId === 'enterprise') {
-      window.open('https://wa.me/6285123342224', '_blank', 'noopener');
+      const message = 'Halo Tim Eksekutif GiftuPoint, saya tertarik dengan solusi loyalty untuk skala Enterprise/Corporate. Kami [nama perusahaan] bergerak di bidang [industri], dengan [jumlah cabang/outlet] cabang. Kami ingin mendiskusikan kebutuhan integrasi sistem loyalty yang sesuai dengan kebutuhan bisnis kami, termasuk kemungkinan integrasi dengan sistem POS yang sudah kami gunakan. Mohon informasi lebih lanjut mengenai penawaran khusus untuk Enterprise.';
+      window.open(`https://wa.me/6282363341964?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
       return;
     }
     setSubmitting(true);
@@ -344,7 +345,7 @@ export default function BillingView() {
                     <span>Rp{formatRupiah(activeTopup.amount)}</span>
                   </div>
                   <div className="text-xs text-slate-400 mt-2">
-                    Bank BNI &middot; 8888-8888-88 a.n. PT Nexaops Solusi Digital
+                    Bank BNI &middot; 1884353429 a.n. Muhammad Adin Palimbani
                   </div>
                 </div>
 
@@ -380,6 +381,16 @@ export default function BillingView() {
                 <p className="text-sm text-slate-500 mb-6">
                   Admin akan memverifikasi pembayaran Anda. Kuota akan otomatis bertambah setelah terverifikasi.
                 </p>
+                <a
+                  href={`https://wa.me/6281255411444?text=${encodeURIComponent(
+                    `Halo tim GiftuPoint, saya sudah upload bukti pembayaran top-up ${activeTopup?.plan_id || ''} (${activeTopup ? `Rp${formatRupiah(activeTopup.amount)}` : ''}). Mohon bantu percepat verifikasinya.`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full border-2 border-emerald-500 bg-emerald-50 text-emerald-700 font-bold py-3 rounded-xl hover:bg-emerald-100 transition-all mb-3"
+                >
+                  <MessageCircle className="w-4 h-4" /> Chat CS untuk Percepat Verifikasi
+                </a>
                 <button
                   onClick={() => setShowTopupModal(false)}
                   className="bg-brand-purple text-white font-bold px-6 py-3 rounded-xl hover:bg-brand-purple/90 transition-all"

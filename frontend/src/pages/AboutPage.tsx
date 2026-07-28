@@ -77,7 +77,7 @@ const AboutPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-bold text-slate-950 text-xs">Inovasi Berkelanjutan</p>
-                      <p className="text-[11px] text-slate-500 mt-1">Kami terus memperbarui interaksi bot, kupon diskon, misi belanja, dan fitur Eco-Points agar selalu relevan dengan tren masa depan.</p>
+                      <p className="text-[11px] text-slate-500 mt-1">Kami terus memperbarui interaksi bot, kupon diskon, dan misi belanja agar selalu relevan dengan tren masa depan.</p>
                     </div>
                   </div>
                 </div>
