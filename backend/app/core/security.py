@@ -114,7 +114,10 @@ async def resolve_owner_for_quota(current_user: dict) -> tuple[str, dict]:
 
 def require_quota_available(allowed_roles: list[str] = None):
     """
-    Dependency that checks role AND that the merchant has quota remaining (hard-block at 0).
+    Dependency that checks role AND that the merchant's plan is usable right now: quota
+    balance above zero AND the active period (quota_expires_at) not yet lapsed. Either leg
+    alone is a hard-block — a merchant with tokens left but a lapsed active period, or an
+    active period but zero tokens, must be blocked the same as a merchant with both gone.
     Replaces require_active_billing/check_billing_active (legacy 5%-fee trial/suspension gate)
     now that pricing is token/quota-based. Does not itself deduct — callers must call
     db.deduct_quota(...) after this passes, inside the same request, so the action that
@@ -135,11 +138,18 @@ def require_quota_available(allowed_roles: list[str] = None):
                 )
 
         owner_id, balance = await resolve_owner_for_quota(current_user)
-        if balance is not None and balance.get("quota_balance", 0) <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_402_PAYMENT_REQUIRED,
-                detail="Kuota Anda telah habis. Silakan top-up kuota untuk melanjutkan."
-            )
+        if balance is not None:
+            if balance.get("quota_balance", 0) <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail="Kuota Anda telah habis. Silakan top-up kuota untuk melanjutkan."
+                )
+            expires_at = balance.get("quota_expires_at")
+            if expires_at is not None and expires_at <= datetime.utcnow():
+                raise HTTPException(
+                    status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                    detail="Masa aktif paket Anda telah berakhir. Silakan top-up kuota untuk memperpanjang."
+                )
 
         return current_user
     return quota_checker
