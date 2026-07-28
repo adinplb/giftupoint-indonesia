@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight, Sparkles, TrendingUp, Users, MessageSquareCode, ShieldCheck, HeartHandshake,
-  Send, Twitter, Instagram, Linkedin, Youtube, Mail, Phone, MapPin
+  Send, Instagram, Linkedin, Youtube, Mail, Phone, MapPin
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
@@ -105,7 +105,14 @@ const LandingPage: React.FC = () => {
       <InteractiveDemo />
 
       {/* Paket Harga (Pricing, token/kuota) */}
-      <Pricing onSelectPlan={(planId) => openRegistration(planId)} />
+      <Pricing onSelectPlan={(planId) => {
+        if (planId === 'enterprise') {
+          const message = 'Halo Tim Eksekutif GiftuPoint, saya tertarik dengan solusi loyalty untuk skala Enterprise/Corporate. Kami [nama perusahaan] bergerak di bidang [industri], dengan [jumlah cabang/outlet] cabang. Kami ingin mendiskusikan kebutuhan integrasi sistem loyalty yang sesuai dengan kebutuhan bisnis kami, termasuk kemungkinan integrasi dengan sistem POS yang sudah kami gunakan. Mohon informasi lebih lanjut mengenai penawaran khusus untuk Enterprise.';
+          window.open(`https://wa.me/6282363341964?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+          return;
+        }
+        openRegistration(planId);
+      }} />
 
       {/* Kata Mitra UMKM (Testimonials) */}
       <Testimonials />
@@ -172,7 +179,7 @@ const LandingPage: React.FC = () => {
               </p>
               <div className="flex items-center space-x-1.5 text-xs text-brand-primary font-bold">
                 <ShieldCheck className="h-4 w-4" />
-                <span>GPN Resmi & WhatsApp API Terdaftar</span>
+                <span>Terintegrasi WhatsApp Business API</span>
               </div>
             </div>
 
@@ -181,7 +188,7 @@ const LandingPage: React.FC = () => {
               <h4 className="font-poppins text-sm font-bold text-slate-800 uppercase tracking-wider">Navigasi</h4>
               <ul className="space-y-2 text-xs">
                 <li>
-                  <button onClick={() => scrollToSection('cara-kerja')} className="hover:text-brand-primary transition-colors cursor-pointer">
+                  <button onClick={() => scrollToSection('fitur-utama')} className="hover:text-brand-primary transition-colors cursor-pointer">
                     Fitur Utama
                   </button>
                 </li>
@@ -209,15 +216,15 @@ const LandingPage: React.FC = () => {
               <ul className="space-y-2 text-xs text-slate-500">
                 <li className="flex items-start space-x-2">
                   <MapPin className="h-4 w-4 text-brand-primary shrink-0 mt-0.5" />
-                  <span>Kuningan Space Lantai 12, Jl. H. R. Rasuna Said No. 12, Karet Kuningan, Jakarta Selatan, DKI Jakarta 12940</span>
+                  <span>Sendangadi, Kec. Mlati, Kabupaten Sleman, Daerah Istimewa Yogyakarta, Indonesia</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Mail className="h-4 w-4 text-brand-primary shrink-0" />
-                  <span>support@giftupoint.com</span>
+                  <span>giftupoint@gmail.com</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <Phone className="h-4 w-4 text-brand-primary shrink-0" />
-                  <span>+62 21 5092 8839 (Kantor)</span>
+                  <span>+62 21 1255411444</span>
                 </li>
               </ul>
             </div>
@@ -227,14 +234,12 @@ const LandingPage: React.FC = () => {
           {/* Bottom Segment */}
           <div className="flex flex-col sm:flex-row justify-between items-center pt-8 text-xs text-slate-400 gap-4 text-left w-full">
             <div>
-              © {new Date().getFullYear()} <strong>GiftuPoint Indonesia</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.
-              <span className="block mt-1 sm:inline sm:mt-0 sm:ml-2 text-[10px] text-slate-400">Terdaftar di PSE Kominfo & Kementerian Koperasi & UMKM RI</span>
+              © {new Date().getFullYear()} <strong>Giftupoint Indonesia</strong>. Terpilih Top 480 Inovasi Terbaik dari Program Bank Indonesia Hub (PIDI Digdaya x Hackaton) 2026.
             </div>
             <div className="flex space-x-4">
               <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Instagram className="w-4 h-4" /></a>
               <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Linkedin className="w-4 h-4" /></a>
-              <a href="https://twitter.com/giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Twitter className="w-4 h-4" /></a>
-              <a href="https://youtube.com/@giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Youtube className="w-4 h-4" /></a>
+              <a href="https://www.youtube.com/watch?v=yTMuSJhr3Bg" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Youtube className="w-4 h-4" /></a>
             </div>
           </div>
         </div>
