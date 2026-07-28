@@ -29,9 +29,12 @@ router = APIRouter(prefix="/rewards", tags=["Rewards & Redemptions"])
 @router.post("", response_model=RewardResponse, status_code=status.HTTP_201_CREATED)
 async def create_reward(
     reward_data: RewardCreate,
-    current_user: dict = Depends(require_role(["owner"]))
+    current_user: dict = Depends(require_quota_available(["owner"]))
 ):
-    """Create a new reward (Owner only). Does not consume quota (catalog setup, not a redemption)."""
+    """Create a new reward (Owner only). Does not itself deduct quota (catalog setup, not a
+    redemption), but IS gated behind an active plan (quota_balance > 0 AND quota_expires_at
+    not lapsed) — an exhausted or expired plan must not be able to keep expanding the
+    rewards catalog either."""
 
     # If store_id is provided, verify it belongs to the owner
     if reward_data.store_id:

@@ -923,7 +923,7 @@ class MerchantQuotaInfo(BaseModel):
     quota_balance: int = 0
     quota_plan: Optional[QuotaPlanId] = None
     quota_expires_at: Optional[datetime] = None
-    quota_status: str = "kritis"  # aman / perlu_top_up / kritis
+    quota_status: str = "kritis"  # aman / kritis
     is_suspended: bool = False
     suspended_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
@@ -995,7 +995,8 @@ class QuotaBalanceResponse(BaseModel):
     quota_plan: Optional[QuotaPlanId] = None
     quota_expires_at: Optional[datetime] = None
     last_topup_at: Optional[datetime] = None
-    status: str = "kritis"  # "aman" (>=50), "perlu_top_up" (10-49), "kritis" (<10)
+    status: str = "kritis"  # "aman", atau "kritis" (token <=10 ATAU sisa aktif <=7 hari)
+    status_reason: str = "exhausted"  # "aman" / "token_low" / "expiry_soon" / "both" / "exhausted"
     updated_at: Optional[datetime] = None
 
 

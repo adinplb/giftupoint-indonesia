@@ -176,5 +176,6 @@ PRICING_PLANS = [
 PRICING_PLANS_BY_ID = {p["id"]: p for p in PRICING_PLANS}
 
 # Quota balance status thresholds (used by GET /quota/owner/balance and the frontend badge coloring)
-QUOTA_STATUS_SAFE_THRESHOLD = 50      # >= this => "aman" (green)
-QUOTA_STATUS_LOW_THRESHOLD = 10       # >= this and < SAFE => "perlu_top_up" (amber); below => "kritis" (red)
+# "kritis" requires BOTH conditions: token balance this low AND active period this close to ending.
+QUOTA_STATUS_LOW_THRESHOLD = 10   # token balance <= this (combined with day check below) => "kritis"
+QUOTA_STATUS_LOW_DAYS = 7         # days remaining <= this (combined with token check above) => "kritis"

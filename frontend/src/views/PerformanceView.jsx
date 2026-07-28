@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, ChevronLeft, ChevronRight, Landmark, Users, Wallet, Gift, Clock, CheckCircle, XCircle, AlertCircle, History, BarChart3, Banknote, ShieldCheck, Download, Loader2 } from 'lucide-react';
 import { redemptionsAPI, analyticsAPI } from '../services/api';
+import MetricTooltip from '../components/MetricTooltip';
 
 // Period options
 const PERIOD_OPTIONS = [
@@ -17,12 +18,32 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
   const [currentPage, setCurrentPage] = useState(1);
   const [chartType, setChartType] = useState('transactions'); // 'transactions' or 'revenue'
 
-  // Quota status helpers (aman / perlu_top_up / kritis — see QuotaBalanceResponse)
+  // Quota status helpers (aman / kritis — see QuotaBalanceResponse). "kritis" fires when
+  // EITHER the token balance OR the days-remaining leg is low; status_reason says which,
+  // so the banner below can show the matching message instead of one generic text.
   const quotaExhausted = (quotaBalance?.quota_balance ?? 0) <= 0;
-  const quotaLow = !quotaExhausted && (quotaBalance?.status === 'perlu_top_up' || quotaBalance?.status === 'kritis');
+  const quotaLow = !quotaExhausted && quotaBalance?.status === 'kritis';
+  const quotaStatusReason = quotaBalance?.status_reason;
   const quotaExpiresLabel = quotaBalance?.quota_expires_at
     ? new Date(quotaBalance.quota_expires_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
     : null;
+  const quotaLowBannerCopy = {
+    expiry_soon: {
+      title: 'Perpanjang Masa Aktif Dengan Top Up Kuota',
+      body: 'Masa aktif paket Anda akan segera berakhir, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+    token_low: {
+      title: 'Perpanjang Penggunaan Giftupoint Dengan Top Up Kuota',
+      body: 'Sisa token Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+    both: {
+      title: 'Kuota & Masa Aktif Menipis, Segera Top Up',
+      body: 'Sisa token dan masa aktif paket Anda sama-sama mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+    },
+  }[quotaStatusReason] || {
+    title: 'Perpanjang Penggunaan Giftupoint Dengan Top Up Kuota',
+    body: 'Sisa kuota Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.',
+  };
 
   // "Customer Loyalty Insights & Analytics" (trend chart) is a Penglaris-and-up feature —
   // only unlocked once the owner has purchased at least Penglaris and still has quota left
@@ -243,9 +264,9 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
               <Gift className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h3 className="font-bold text-lg">Kuota Menipis</h3>
+              <h3 className="font-bold text-lg">{quotaLowBannerCopy.title}</h3>
               <p className="text-blue-100 text-sm">
-                Sisa kuota Anda mulai menipis, segera top up agar notifikasi WhatsApp tetap terkirim.
+                {quotaLowBannerCopy.body}
                 {quotaExpiresLabel && (
                   <span className="font-bold ml-1">Aktif hingga {quotaExpiresLabel}</span>
                 )}
@@ -312,7 +333,10 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-slate-500">Skor Kesehatan Bisnis</span>
+                    <span className="text-xs text-slate-500 inline-flex items-center gap-1">
+                      Skor Kesehatan Bisnis
+                      <MetricTooltip text="Skor 0-100 yang merangkum kesehatan bisnis Anda dari 4 komponen di bawah. Band 'Sehat' (≥75), 'Berkembang' (50-74), atau 'Perlu Perhatian' (<50). Ini adalah indikator internal GiftuPoint, bukan penilaian kredit resmi dari OJK/SLIK atau lembaga keuangan manapun." />
+                    </span>
                     <span className={`text-xs font-bold px-2 py-0.5 rounded ${healthBandMeta[healthScore.band]?.track || 'bg-slate-100'} ${healthBandMeta[healthScore.band]?.color || 'text-slate-600'}`}>
                       {healthBandMeta[healthScore.band]?.label || healthScore.band}
                     </span>
@@ -328,19 +352,31 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Konsistensi Omset</p>
+                  <div className="text-[9px] font-bold uppercase text-slate-400 tracking-wide inline-flex items-center gap-1">
+                    Konsistensi Omset
+                    <MetricTooltip text="Mengukur seberapa stabil omzet bulanan toko Anda dalam 6 bulan terakhir. Jika omzet Anda naik-turun drastis dari bulan ke bulan, skor ini akan rendah; jika omzetnya cenderung rata setiap bulan, skor ini tinggi. Skor 100 berarti omzet sangat stabil, skor mendekati 0 berarti sangat fluktuatif. (Bobot 30% dari skor total)" />
+                  </div>
                   <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.consistency_score ?? '-'}</p>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Repeat-Order</p>
+                  <div className="text-[9px] font-bold uppercase text-slate-400 tracking-wide inline-flex items-center gap-1">
+                    Repeat-Order
+                    <MetricTooltip text="Persentase transaksi dalam 6 bulan terakhir yang berasal dari pelanggan yang SUDAH PERNAH bertransaksi sebelumnya (bukan pelanggan baru). Semakin banyak pelanggan yang balik lagi berbelanja, semakin tinggi skor ini — indikator kuat bahwa program loyalitas Anda berhasil membuat pelanggan setia. (Bobot 30% dari skor total)" />
+                  </div>
                   <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.repeat_order_score ?? '-'}</p>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Retensi Pelanggan</p>
+                  <div className="text-[9px] font-bold uppercase text-slate-400 tracking-wide inline-flex items-center gap-1">
+                    Retensi Pelanggan
+                    <MetricTooltip text="Dari semua pelanggan yang aktif berbelanja dalam 90 hari terakhir, berapa persen di antaranya masih aktif juga dalam 30 hari terakhir. Skor tinggi berarti pelanggan Anda tidak 'menghilang' setelah beberapa kali transaksi, mereka tetap kembali secara rutin. (Bobot 25% dari skor total)" />
+                  </div>
                   <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.retention_score ?? '-'}</p>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-[9px] font-bold uppercase text-slate-400 tracking-wide">Rekam Jejak</p>
+                  <div className="text-[9px] font-bold uppercase text-slate-400 tracking-wide inline-flex items-center gap-1">
+                    Rekam Jejak
+                    <MetricTooltip text="Gabungan dari dua hal: usia akun GiftuPoint Anda (semakin lama berjalan, semakin tinggi, maksimal di 1 tahun) dan kelengkapan data profil toko seperti kategori usaha dan alamat. Melengkapi profil toko Anda bisa langsung menaikkan skor ini. (Bobot 15% dari skor total)" />
+                  </div>
                   <p className="text-sm font-black text-slate-800 mt-1">{healthScore.components?.data_quality_score ?? '-'}</p>
                 </div>
               </div>
@@ -483,12 +519,18 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
           {chartType === 'transactions' ? (
             <>
               <div className="p-3 sm:p-4 bg-gradient-to-br from-slate-50 to-white border border-slate-100 rounded-xl">
-                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">TOTAL TRANSAKSI</p>
+                <div className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400 inline-flex items-center gap-1">
+                  TOTAL TRANSAKSI
+                  <MetricTooltip text={`Jumlah total transaksi dalam ${period} hari terakhir, dihitung langsung dari data transaksi toko Anda — bukan dari server, jadi selalu real-time sesuai apa yang tampil di grafik.`} />
+                </div>
                 <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.totalVolume}</p>
                 <p className="text-[10px] sm:text-xs text-slate-400 font-semibold">{period} hari terakhir</p>
               </div>
               <div className="p-3 sm:p-4 border border-slate-100 rounded-xl">
-                <p className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">RATA-RATA / HARI</p>
+                <div className="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400 inline-flex items-center gap-1">
+                  RATA-RATA / HARI
+                  <MetricTooltip text={`Rata-rata jumlah transaksi per hari dalam ${period} hari terakhir. Angka persentase di bawah membandingkan paruh KEDUA periode dengan paruh PERTAMA periode yang sama (bukan dibandingkan minggu lalu) — jadi angka seperti -100% berarti tidak ada transaksi sama sekali di paruh kedua periode ini, bukan berarti bisnis Anda turun drastis dibanding sebelumnya.`} />
+                </div>
                 <p className="text-xl sm:text-2xl font-black text-slate-800">{summaryMetrics.avgPerDay}</p>
                 <p className={`text-[10px] sm:text-xs font-bold ${summaryMetrics.trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
                   {summaryMetrics.trend === 'up' ? '+' : ''}{summaryMetrics.trendPercent}%

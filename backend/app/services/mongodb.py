@@ -853,14 +853,43 @@ class MongoDB:
     # ==================== QUOTA / TOKEN BILLING ====================
     # Replaces the legacy 5%-fee model above. 1 quota token = 1 successful transaction cycle.
 
-    def get_quota_status_label(self, quota_balance: int) -> str:
-        """Map a balance to its status band: aman (green) / perlu_top_up (amber) / kritis (red)."""
-        from ..core.config import QUOTA_STATUS_SAFE_THRESHOLD, QUOTA_STATUS_LOW_THRESHOLD
-        if quota_balance >= QUOTA_STATUS_SAFE_THRESHOLD:
-            return "aman"
-        if quota_balance >= QUOTA_STATUS_LOW_THRESHOLD:
-            return "perlu_top_up"
-        return "kritis"
+    def get_quota_status_reason(self, quota_balance: int, quota_expires_at: Optional[datetime] = None) -> str:
+        """Map a balance + expiry to a status reason code.
+        "kritis" whenever EITHER leg is low — token balance <=10 OR active period <=7 days
+        remaining — since each condition independently stops the merchant from operating
+        normally (token exhaustion halts WhatsApp notifications; expiry halts everything
+        regardless of leftover tokens). The reason code lets callers show the right message:
+        - "exhausted": balance is already at/below zero
+        - "token_low": only the token leg is low (plenty of active days left)
+        - "expiry_soon": only the days-remaining leg is low (plenty of tokens left)
+        - "both": both legs are low
+        - "aman": neither leg is low
+        """
+        from ..core.config import QUOTA_STATUS_LOW_THRESHOLD, QUOTA_STATUS_LOW_DAYS
+        if quota_balance <= 0:
+            return "exhausted"
+        token_low = quota_balance <= QUOTA_STATUS_LOW_THRESHOLD
+        days_remaining = (
+            (quota_expires_at - datetime.utcnow()).total_seconds() / 86400
+            if quota_expires_at is not None else None
+        )
+        days_low = days_remaining is not None and days_remaining <= QUOTA_STATUS_LOW_DAYS
+        if token_low and days_low:
+            return "both"
+        if token_low:
+            return "token_low"
+        if days_low:
+            return "expiry_soon"
+        return "aman"
+
+    def get_quota_status_label(self, quota_balance: int, quota_expires_at: Optional[datetime] = None) -> str:
+        """Map a balance + expiry to its status band: aman (green) / kritis (red).
+        "kritis" when EITHER the token balance is low (<=10) OR the active period is
+        about to end (<=7 days remaining) — either condition alone independently warrants
+        a top-up prompt (see get_quota_status_reason for which one).
+        """
+        reason = self.get_quota_status_reason(quota_balance, quota_expires_at)
+        return "aman" if reason == "aman" else "kritis"
 
     async def get_quota_balance(self, owner_id: str) -> Dict:
         """Get (or lazily create) an owner's quota balance document."""
@@ -878,7 +907,9 @@ class MongoDB:
             }
             await self.db.quota_balances.insert_one(dict(doc))
         doc = self._serialize_doc(doc, 'quota_balances')
-        doc['status'] = self.get_quota_status_label(doc.get('quota_balance', 0))
+        reason = self.get_quota_status_reason(doc.get('quota_balance', 0), doc.get('quota_expires_at'))
+        doc['status'] = "aman" if reason == "aman" else "kritis"
+        doc['status_reason'] = reason
         return doc
 
     async def set_preferred_plan(self, owner_id: str, plan_id: Optional[str]) -> Dict:
@@ -910,22 +941,35 @@ class MongoDB:
 
     async def deduct_quota(
         self, owner_id: str, amount: int, reason: str, description: str,
-        related_id: Optional[str] = None, created_by: Optional[str] = None
+        related_id: Optional[str] = None, created_by: Optional[str] = None,
+        require_active_period: bool = True
     ) -> Dict:
         """
         Atomically deduct `amount` tokens from an owner's balance.
         Hard-blocks at zero: raises ValueError if the balance is insufficient, so callers
         (transactions.py / rewards.py) can turn that into an HTTP 402/403 without a race window
         between the balance check and the deduction (the $gte guard is enforced by MongoDB itself).
+
+        `require_active_period` (default True) also blocks the deduction once quota_expires_at
+        has lapsed, even if tokens remain — a merchant whose active period ended must not keep
+        consuming quota. This mirrors require_quota_available's pre-check as a second, atomic
+        line of defense against the same race window. Admin manual corrections (quota.py
+        admin_adjust_quota) pass require_active_period=False since those must always succeed
+        regardless of the merchant's plan state.
         """
         await self.get_quota_balance(owner_id)  # ensure doc exists
+        query = {'owner_id': owner_id, 'quota_balance': {'$gte': amount}}
+        if require_active_period:
+            query['quota_expires_at'] = {'$gt': datetime.utcnow()}
         result = await self.db.quota_balances.find_one_and_update(
-            {'owner_id': owner_id, 'quota_balance': {'$gte': amount}},
+            query,
             {'$inc': {'quota_balance': -amount}, '$set': {'updated_at': datetime.utcnow()}},
             return_document=True
         )
         if not result:
             current = await self.get_quota_balance(owner_id)
+            if require_active_period and current.get('quota_balance', 0) >= amount:
+                raise ValueError("Masa aktif paket Anda telah berakhir. Silakan top-up kuota untuk memperpanjang.")
             raise ValueError(
                 f"Kuota tidak cukup. Sisa kuota: {current.get('quota_balance', 0)}, dibutuhkan: {amount}"
             )
@@ -935,22 +979,31 @@ class MongoDB:
             reason=reason, description=description, related_id=related_id, created_by=created_by
         )
         doc = self._serialize_doc(result, 'quota_balances')
-        doc['status'] = self.get_quota_status_label(new_balance)
+        reason = self.get_quota_status_reason(new_balance, result.get('quota_expires_at'))
+        doc['status'] = "aman" if reason == "aman" else "kritis"
+        doc['status_reason'] = reason
         return doc
 
     async def credit_quota(
         self, owner_id: str, amount: int, plan_id: Optional[str] = None,
-        expires_at: Optional[datetime] = None, reason: str = "topup",
+        active_days: Optional[int] = None, reason: str = "topup",
         description: str = "Top-up kuota", related_id: Optional[str] = None,
         created_by: Optional[str] = None
     ) -> Dict:
-        """Credit `amount` tokens to an owner's balance (top-up verification or admin adjustment)."""
-        await self.get_quota_balance(owner_id)  # ensure doc exists
+        """Credit `amount` tokens to an owner's balance (top-up verification or admin adjustment).
+        If `active_days` is given, the new expiry extends from whichever is later — the owner's
+        existing (still-active) quota_expires_at, or now — so an unexpired plan's remaining time
+        is never shortened or lost by topping up.
+        """
+        current = await self.get_quota_balance(owner_id)  # ensure doc exists, read existing expiry
         update_data = {'updated_at': datetime.utcnow()}
         if plan_id is not None:
             update_data['quota_plan'] = plan_id
-        if expires_at is not None:
-            update_data['quota_expires_at'] = expires_at
+        if active_days is not None:
+            existing_expiry = current.get('quota_expires_at')
+            now = datetime.utcnow()
+            base = existing_expiry if existing_expiry and existing_expiry > now else now
+            update_data['quota_expires_at'] = base + timedelta(days=active_days)
         if reason == "topup":
             update_data['last_topup_at'] = datetime.utcnow()
 
@@ -965,7 +1018,9 @@ class MongoDB:
             reason=reason, description=description, related_id=related_id, created_by=created_by
         )
         doc = self._serialize_doc(result, 'quota_balances')
-        doc['status'] = self.get_quota_status_label(new_balance)
+        reason = self.get_quota_status_reason(new_balance, result.get('quota_expires_at'))
+        doc['status'] = "aman" if reason == "aman" else "kritis"
+        doc['status_reason'] = reason
         return doc
 
     async def get_quota_ledger(self, owner_id: str, limit: int = 50, skip: int = 0) -> List[Dict]:
@@ -1019,16 +1074,11 @@ class MongoDB:
             {'$set': {'status': 'verified', 'verified_at': datetime.utcnow(), 'verified_by': admin_id, 'updated_at': datetime.utcnow()}}
         )
 
-        expires_at = None
-        active_days = topup.get('active_days')
-        if active_days:
-            expires_at = datetime.utcnow() + timedelta(days=active_days)
-
         await self.credit_quota(
             owner_id=topup['owner_id'],
             amount=topup['quota'],
             plan_id=topup['plan_id'],
-            expires_at=expires_at,
+            active_days=topup.get('active_days'),
             reason='topup',
             description=f"Top-up paket {topup['plan_id']} terverifikasi",
             related_id=topup_id,
@@ -1115,16 +1165,11 @@ class MongoDB:
             {'$set': {'payment_verified': True}}
         )
 
-        expires_at = None
-        active_days = payment.get('active_days')
-        if active_days:
-            expires_at = datetime.utcnow() + timedelta(days=active_days)
-
         await self.credit_quota(
             owner_id=payment['owner_id'],
             amount=payment['quota'],
             plan_id=payment['plan_id'],
-            expires_at=expires_at,
+            active_days=payment.get('active_days'),
             reason='topup',
             description=f"Pembayaran registrasi paket {payment['plan_id']} terverifikasi",
             related_id=payment_id,

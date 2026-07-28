@@ -375,7 +375,7 @@ export default function CashierDashboard() {
         />
         <main className="flex-1 p-4 md:p-8 pb-24 overflow-y-auto">
           {/* Quota Status Banner */}
-          {(quotaBalance?.status === 'perlu_top_up' || quotaBalance?.status === 'kritis') && (quotaBalance?.quota_balance ?? 0) > 0 && (
+          {quotaBalance?.status === 'kritis' && (quotaBalance?.quota_balance ?? 0) > 0 && (
             <div className="mb-4 relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 p-3 text-white shadow-lg">
               <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-white/10 blur-xl"></div>
               <div className="relative flex items-center gap-3">
@@ -383,8 +383,16 @@ export default function CashierDashboard() {
                   <Gift className="w-5 h-5" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-bold text-sm">Sisa Kuota: {quotaBalance.quota_balance} Token</h3>
-                  <p className="text-blue-100 text-xs">Kuota menipis, segera top up.</p>
+                  <h3 className="font-bold text-sm">
+                    {quotaBalance.status_reason === 'expiry_soon'
+                      ? 'Perpanjang Masa Aktif Dengan Top Up Kuota'
+                      : 'Perpanjang Penggunaan Giftupoint Dengan Top Up Kuota'}
+                  </h3>
+                  <p className="text-blue-100 text-xs">
+                    {quotaBalance.status_reason === 'expiry_soon'
+                      ? 'Masa aktif akan segera berakhir, segera top up.'
+                      : `Sisa ${quotaBalance.quota_balance} token, segera top up.`}
+                  </p>
                 </div>
               </div>
             </div>

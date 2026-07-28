@@ -34,7 +34,7 @@ async def get_plans():
 
 @router.get("/owner/balance", response_model=QuotaBalanceResponse)
 async def get_owner_balance(current_user: dict = Depends(get_current_user)):
-    """Current quota balance, plan, expiry and status band (aman/perlu_top_up/kritis)."""
+    """Current quota balance, plan, expiry and status band (aman/kritis)."""
     owner_id = _resolve_owner_id(current_user)
     balance = await db.get_quota_balance(owner_id)
     return QuotaBalanceResponse(**balance)
@@ -163,7 +163,8 @@ async def admin_adjust_quota(
         try:
             balance = await db.deduct_quota(
                 owner_id=owner_id, amount=abs(data.delta), reason="admin_adjustment",
-                description=data.reason, created_by=current_user["user_id"]
+                description=data.reason, created_by=current_user["user_id"],
+                require_active_period=False
             )
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

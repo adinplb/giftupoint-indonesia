@@ -75,11 +75,16 @@ export default function FiturGamifikasi() {
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm opacity-60">
               <div className="h-12 w-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-6">
                 <ShieldCheck className="h-6 w-6 text-emerald-600" />
               </div>
-              <h3 className="font-poppins font-bold text-xl text-slate-900 mb-3">Eco-Points</h3>
+              <div className="flex items-center gap-2 mb-3">
+                <h3 className="font-poppins font-bold text-xl text-slate-900">Eco-Points</h3>
+                <span className="bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-bold px-2 py-0.5">
+                  Segera Hadir
+                </span>
+              </div>
               <p className="text-sm text-slate-500 leading-relaxed">
                 Tukarkan sampah kemasan daur ulang toko Anda menjadi poin kebaikan sosial untuk program keberlanjutan lingkungan, membangun ikatan emosional mendalam.
               </p>

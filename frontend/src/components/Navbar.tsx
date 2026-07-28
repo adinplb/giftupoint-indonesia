@@ -130,7 +130,7 @@ export default function Navbar() {
                     <Trophy className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
                     <div>
                       <p className="font-bold text-slate-950 text-xs">Gamifikasi</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">Tiers, misi belanja, & Eco-Points</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">Tiers & misi belanja</p>
                     </div>
                   </button>
                   <button

@@ -105,7 +105,7 @@ export default function TentangTanyaKami() {
                   Staf support kami selalu siap sedia membantu setup, menjawab pertanyaan teknis, atau menangani kendala pengiriman poin kapan saja.
                 </p>
                 <a
-                  href="https://wa.me/6285123342224"
+                  href="https://wa.me/6281255411444"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center space-x-2 text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-3 rounded-xl transition-all cursor-pointer shadow-md shadow-emerald-500/10"

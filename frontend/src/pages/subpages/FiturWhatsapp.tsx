@@ -41,7 +41,7 @@ export default function FiturWhatsapp() {
               </div>
               <h3 className="font-poppins font-bold text-xl text-slate-900 mb-3">Dynamic Transaction Insights</h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Ubah struk biasa jadi senjata pemasaran digital. Sisipkan rekomendasi belanja silang (cross-selling), kandungan gizi produk, atau Eco-Points secara otomatis.
+                Ubah struk biasa jadi senjata pemasaran digital. Sisipkan rekomendasi belanja silang (cross-selling) atau kandungan gizi produk secara otomatis.
               </p>
             </div>
 
