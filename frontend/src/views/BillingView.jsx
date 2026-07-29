@@ -325,7 +325,7 @@ export default function BillingView() {
                 {topupError && (
                   <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-600">{topupError}</div>
                 )}
-                <PricingTokenCards compact onSelectPlan={handleSelectPlan} />
+                <PricingTokenCards onSelectPlan={handleSelectPlan} highlightPlanId="primadona" />
                 {submitting && (
                   <div className="flex justify-center mt-4">
                     <Loader2 className="w-6 h-6 text-ref-primary animate-spin" />

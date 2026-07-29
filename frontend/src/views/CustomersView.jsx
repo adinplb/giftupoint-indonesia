@@ -325,23 +325,13 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
           <p className="text-xl md:text-2xl font-black text-slate-800 mt-1">{stats.total}</p>
         </div>
         {tieringUnlocked && (
-        <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 to-purple-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-purple-500/20 text-white">
+        <div className="relative overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-orange-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <div className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider inline-flex items-center gap-1">
-            Platinum
-            <MetricTooltip text="Pelanggan dengan 1000 poin atau lebih. Ini pelanggan paling loyal Anda — cocok diberi perlakuan atau reward paling istimewa." variant="modal" className="text-purple-200 hover:text-white" />
+          <div className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider inline-flex items-center gap-1">
+            Bronze
+            <MetricTooltip text="Pelanggan dengan kurang dari 120 poin. Biasanya pelanggan baru atau yang baru beberapa kali bertransaksi. Poin dihitung otomatis dari setiap transaksi dan tier akan naik sendiri saat poin bertambah." variant="modal" className="text-orange-200 hover:text-white" />
           </div>
-          <p className="text-xl md:text-2xl font-black mt-1">{stats.platinum}</p>
-        </div>
-        )}
-        {tieringUnlocked && (
-        <div className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-amber-500/20 text-white">
-          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <div className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider inline-flex items-center gap-1">
-            Gold
-            <MetricTooltip text="Pelanggan dengan 720 hingga 999 poin. Sudah cukup sering bertransaksi, hampir naik ke level Platinum." variant="modal" className="text-amber-200 hover:text-white" />
-          </div>
-          <p className="text-xl md:text-2xl font-black mt-1">{stats.gold}</p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.bronze}</p>
         </div>
         )}
         {tieringUnlocked && (
@@ -355,13 +345,23 @@ export default function CustomersView({ customers = [], ownerId, businessName, s
         </div>
         )}
         {tieringUnlocked && (
-        <div className="relative overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-orange-500/20 text-white">
+        <div className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 p-3 md:p-4 rounded-2xl shadow-lg shadow-amber-500/20 text-white">
           <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
-          <div className="text-[9px] md:text-xs font-bold text-orange-100 uppercase tracking-wider inline-flex items-center gap-1">
-            Bronze
-            <MetricTooltip text="Pelanggan dengan kurang dari 120 poin. Biasanya pelanggan baru atau yang baru beberapa kali bertransaksi. Poin dihitung otomatis dari setiap transaksi dan tier akan naik sendiri saat poin bertambah." variant="modal" className="text-orange-200 hover:text-white" />
+          <div className="text-[9px] md:text-xs font-bold text-amber-100 uppercase tracking-wider inline-flex items-center gap-1">
+            Gold
+            <MetricTooltip text="Pelanggan dengan 720 hingga 999 poin. Sudah cukup sering bertransaksi, hampir naik ke level Platinum." variant="modal" className="text-amber-200 hover:text-white" />
           </div>
-          <p className="text-xl md:text-2xl font-black mt-1">{stats.bronze}</p>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.gold}</p>
+        </div>
+        )}
+        {tieringUnlocked && (
+        <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 to-purple-600 p-3 md:p-4 rounded-2xl shadow-lg shadow-purple-500/20 text-white">
+          <div className="absolute -right-4 -top-4 w-12 h-12 bg-white/10 rounded-full blur-xl"></div>
+          <div className="text-[9px] md:text-xs font-bold text-purple-100 uppercase tracking-wider inline-flex items-center gap-1">
+            Platinum
+            <MetricTooltip text="Pelanggan dengan 1000 poin atau lebih. Ini pelanggan paling loyal Anda — cocok diberi perlakuan atau reward paling istimewa." variant="modal" className="text-purple-200 hover:text-white" />
+          </div>
+          <p className="text-xl md:text-2xl font-black mt-1">{stats.platinum}</p>
         </div>
         )}
       </div>

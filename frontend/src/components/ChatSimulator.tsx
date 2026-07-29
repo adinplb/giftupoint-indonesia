@@ -305,9 +305,10 @@ interface ChatBubbleProps {
   onPilihToko: (category: CarouselCard) => void;
   onLihatReward: (category: CarouselCard) => void;
   onKategoriLainnya: () => void;
+  showContinueHint?: boolean;
 }
 
-function ChatBubble({ msg, compact = false, onPilihToko, onLihatReward, onKategoriLainnya }: ChatBubbleProps) {
+function ChatBubble({ msg, compact = false, onPilihToko, onLihatReward, onKategoriLainnya, showContinueHint = false }: ChatBubbleProps) {
   const isUser = msg.sender === 'user';
 
   return (
@@ -338,14 +339,24 @@ function ChatBubble({ msg, compact = false, onPilihToko, onLihatReward, onKatego
           </p>
 
           {msg.cta?.type === 'pilih-toko' && (
-            <button
-              type="button"
-              onClick={() => onPilihToko(msg.cta!.type === 'pilih-toko' ? msg.cta.category : msg.category!)}
-              className={`w-full text-center font-bold transition-colors cursor-pointer text-[#5c2d91] hover:text-[#492275] flex items-center justify-center gap-1.5 border-t border-slate-100 ${compact ? 'text-[10px] py-2 mt-2.5' : 'text-[12px] py-2.5 mt-3.5'}`}
-            >
-              <List className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
-              <span>Pilih Toko</span>
-            </button>
+            <div className={showContinueHint ? 'relative pt-6' : 'relative'}>
+              {showContinueHint && (
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center animate-bounce pointer-events-none">
+                  <span className="whitespace-nowrap bg-amber-400 text-slate-900 text-[8px] font-bold px-2 py-1 rounded-full shadow-md">
+                    Klik Untuk Melanjutkan
+                  </span>
+                  <span className="w-0 h-0 border-x-4 border-x-transparent border-t-4 border-t-amber-400 -mt-px" />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => onPilihToko(msg.cta!.type === 'pilih-toko' ? msg.cta.category : msg.category!)}
+                className={`w-full text-center font-bold transition-colors cursor-pointer text-[#5c2d91] hover:text-[#492275] flex items-center justify-center gap-1.5 border-t border-slate-100 ${compact ? 'text-[10px] py-2 mt-2.5' : 'text-[12px] py-2.5 mt-3.5'} ${showContinueHint ? 'ring-2 ring-amber-400 rounded-lg' : ''}`}
+              >
+                <List className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
+                <span>Pilih Toko</span>
+              </button>
+            </div>
           )}
 
           {msg.cta?.type === 'reward-atau-kategori' && (
@@ -403,6 +414,12 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const prevMessageCountRef = useRef(0);
+  const hasAutoPlayedRef = useRef(false);
+  const autoPlayTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [showContinueHint, setShowContinueHint] = useState(false);
+  const [autoPlayedMessageIndex, setAutoPlayedMessageIndex] = useState<number | null>(null);
+  const [autoClickCardId, setAutoClickCardId] = useState<number | null>(null);
+  const [isBotTyping, setIsBotTyping] = useState(false);
 
   useEffect(() => {
     if (customMessages.length > prevMessageCountRef.current) {
@@ -423,6 +440,66 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
     return () => clearInterval(interval);
   }, []);
 
+  // Auto-play a short demo once on mount, so first-time visitors notice the hero chat
+  // widget is interactive instead of seeing a static mockup with no obvious cue to click:
+  // swipe the carousel card-by-card (1 -> 2 -> 3 -> Laundry) so the motion reads as a real
+  // swipe rather than an instant jump, "click" Lihat Merchant on the Laundry card (with a
+  // brief press-flash so the click itself is visible), then hint at the resulting
+  // "Pilih Toko" button so the visitor takes over from there themselves.
+  const awaitingHintRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoPlayedRef.current) return;
+    hasAutoPlayedRef.current = true;
+
+    const timers = autoPlayTimersRef.current;
+    const scrollToCard = (cardId: number) => {
+      const card = carouselRef.current?.querySelector<HTMLElement>(`[data-card-id="${cardId}"]`);
+      if (card && carouselRef.current) {
+        carouselRef.current.scrollTo({ left: card.offsetLeft - 12, behavior: 'smooth' });
+      }
+    };
+
+    timers.push(setTimeout(() => {
+      scrollToCard(1);
+      timers.push(setTimeout(() => {
+        scrollToCard(2);
+        timers.push(setTimeout(() => {
+          scrollToCard(3);
+          timers.push(setTimeout(() => {
+            scrollToCard(4); // Laundry & Garment Care
+            timers.push(setTimeout(() => {
+              setAutoClickCardId(4);
+              timers.push(setTimeout(() => {
+                setAutoClickCardId(null);
+                awaitingHintRef.current = true;
+                handleLihatMerchant(CAROUSEL_CARDS[3]); // Laundry & Garment Care
+              }, 250));
+            }, 900));
+          }, 900));
+        }, 900));
+      }, 900));
+    }, 1500));
+
+    return () => {
+      timers.forEach(clearTimeout);
+      timers.length = 0;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Once the auto-played bot message (with its "Pilih Toko" CTA) actually lands in
+  // customMessages, resolve its index and show the "Klik Untuk Melanjutkan" hint next to it.
+  useEffect(() => {
+    if (!awaitingHintRef.current) return;
+    const lastIndex = customMessages.length - 1;
+    const lastMsg = customMessages[lastIndex];
+    if (lastMsg?.cta?.type === 'pilih-toko') {
+      awaitingHintRef.current = false;
+      setAutoPlayedMessageIndex(lastIndex);
+      setShowContinueHint(true);
+    }
+  }, [customMessages]);
+
   const handleSendCustomMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!adinText.trim()) return;
@@ -436,6 +513,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
     const originalText = adinText;
     setAdinText('');
 
+    setIsBotTyping(true);
     setTimeout(() => {
       let botResponse = "Adin! Halo Silakan geser katalog di atas dan klik tombol Lihat Merchant untuk melihat daftar outlet yang berpartisipasi di dekat Anda.";
       const lower = originalText.toLowerCase();
@@ -446,6 +524,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
         botResponse = "Poin Anda tercatat terpisah untuk masing-masing merchant. Poin di Wakijan Coffee adalah +7 Poin.";
       }
 
+      setIsBotTyping(false);
       setCustomMessages(prev => [...prev, {
         sender: 'bot',
         text: botResponse,
@@ -478,6 +557,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
   };
 
   const handleOpenStoreSheet = (category: CarouselCard) => {
+    setShowContinueHint(false);
     setSheetMode('store');
     setSheetCategory(category);
     setSheetOpen(true);
@@ -608,6 +688,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                   {CAROUSEL_CARDS.map((card) => (
                     <div
                       key={card.id}
+                      data-card-id={card.id}
                       className="bg-white rounded-2xl shadow-sm border border-slate-100 shrink-0 w-48 overflow-hidden flex flex-col justify-between"
                       style={{ scrollSnapAlign: 'start' }}
                     >
@@ -629,7 +710,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                           <button
                             type="button"
                             onClick={() => handleLihatMerchant(card)}
-                            className="w-full text-center text-[8.5px] font-bold py-1.5 rounded-lg transition-all cursor-pointer bg-[#5c2d91] text-white hover:bg-[#492275] shadow-sm flex items-center justify-center space-x-0.5"
+                            className={`w-full text-center text-[8.5px] font-bold py-1.5 rounded-lg transition-all cursor-pointer bg-[#5c2d91] text-white hover:bg-[#492275] shadow-sm flex items-center justify-center space-x-0.5 ${autoClickCardId === card.id ? 'scale-90 ring-2 ring-amber-300' : 'scale-100'}`}
                           >
                             <span>Lihat Merchant</span>
                             <ChevronRight className="h-2.5 w-2.5" />
@@ -650,8 +731,23 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                     onPilihToko={handleOpenStoreSheet}
                     onLihatReward={handleOpenRewardSheet}
                     onKategoriLainnya={handleKategoriLainnya}
+                    showContinueHint={showContinueHint && index === autoPlayedMessageIndex}
                   />
                 ))}
+                {isBotTyping && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="flex justify-start"
+                  >
+                    <div className="bg-white rounded-2xl rounded-tl-none border border-slate-200/50 shadow-sm px-3 py-2.5 flex items-center space-x-1">
+                      <span className="h-1.5 w-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                      <span className="h-1.5 w-1.5 bg-slate-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                      <span className="h-1.5 w-1.5 bg-slate-400 rounded-full animate-bounce" />
+                    </div>
+                  </motion.div>
+                )}
               </AnimatePresence>
 
             </div>
@@ -661,7 +757,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                 type="text"
                 value={adinText}
                 onChange={(e) => setAdinText(e.target.value)}
-                placeholder="Tulis balasan Adin..."
+                placeholder="Tulis balasan..."
                 className="flex-1 bg-white border border-slate-200 rounded-full px-3 py-1.5 text-[9px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-primary"
               />
               <button
@@ -917,7 +1013,7 @@ export default function ChatSimulator({ compact = false }: ChatSimulatorProps) {
                 type="text"
                 value={adinText}
                 onChange={(e) => setAdinText(e.target.value)}
-                placeholder="Tulis balasan Adin ke chatbot..."
+                placeholder="Tulis balasan ke chatbot..."
                 className="flex-1 bg-white border border-slate-200 rounded-2xl px-4 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-primary"
               />
               <button

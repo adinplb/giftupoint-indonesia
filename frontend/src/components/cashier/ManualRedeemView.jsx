@@ -1,7 +1,15 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter, Gem, Trophy } from 'lucide-react';
+import MetricTooltip from '../MetricTooltip';
 
 const ITEMS_PER_PAGE = 10;
+
+const TIER_TOOLTIPS = {
+  bronze: 'Pelanggan dengan kurang dari 120 poin. Biasanya pelanggan baru atau yang baru beberapa kali bertransaksi. Poin dihitung otomatis dari setiap transaksi dan tier akan naik sendiri saat poin bertambah.',
+  silver: 'Pelanggan dengan 120 hingga 719 poin. Level tengah — pelanggan reguler yang sudah beberapa kali bertransaksi.',
+  gold: 'Pelanggan dengan 720 hingga 999 poin. Sudah cukup sering bertransaksi, hampir naik ke level Platinum.',
+  platinum: 'Pelanggan dengan 1000 poin atau lebih. Ini pelanggan paling loyal Anda — cocok diberi perlakuan atau reward paling istimewa.',
+};
 
 const getTierBadge = (tier) => {
   switch (tier?.toUpperCase()) {
@@ -77,7 +85,8 @@ export default function ManualRedeemView({
   onOpenRedeemModal,
   onOpenNotificationModal,
   onOpenDeactivateModal,
-  onOpenEditModal
+  onOpenEditModal,
+  tieringUnlocked = true
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -135,71 +144,93 @@ export default function ManualRedeemView({
       </div>
 
       {/* Summary Boxes */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4 mb-4 sm:mb-8">
+      <div className={`grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-8 ${tieringUnlocked ? 'sm:grid-cols-5' : 'sm:grid-cols-2'}`}>
         {/* Total Customers */}
-        <div className="bg-gradient-to-br from-brand-purple to-violet-600 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
+        <div className="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-5 text-slate-900 border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Total</p>
+              <p className="text-slate-400 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Total</p>
               <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.total}</p>
             </div>
-            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
-              <Users className="w-4 h-4 sm:w-6 sm:h-6" />
+            <div className="bg-slate-100 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+              <Users className="w-4 h-4 sm:w-6 sm:h-6 text-slate-500" />
             </div>
           </div>
         </div>
 
-        {/* Bronze */}
-        <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-orange-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Bronze</p>
-              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.bronze}</p>
+        {tieringUnlocked ? (
+          <>
+            {/* Bronze */}
+            <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-orange-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-1">
+                    Bronze
+                    <MetricTooltip text={TIER_TOOLTIPS.bronze} variant="modal" className="text-orange-200 hover:text-white" />
+                  </p>
+                  <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.bronze}</p>
+                </div>
+                <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+                  <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
+                </div>
+              </div>
             </div>
-            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
-              <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-          </div>
-        </div>
 
-        {/* Silver - Hidden on very small screens */}
-        <div className="hidden sm:block bg-gradient-to-br from-slate-400 to-slate-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-slate-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Silver</p>
-              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.silver}</p>
+            {/* Silver - Hidden on very small screens */}
+            <div className="hidden sm:block bg-gradient-to-br from-slate-400 to-slate-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-1">
+                    Silver
+                    <MetricTooltip text={TIER_TOOLTIPS.silver} variant="modal" className="text-slate-200 hover:text-white" />
+                  </p>
+                  <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.silver}</p>
+                </div>
+                <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+                  <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
+                </div>
+              </div>
             </div>
-            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
-              <Medal className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-          </div>
-        </div>
 
-        {/* Gold */}
-        <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-amber-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Gold</p>
-              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.gold}</p>
+            {/* Gold */}
+            <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-amber-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-1">
+                    Gold
+                    <MetricTooltip text={TIER_TOOLTIPS.gold} variant="modal" className="text-amber-200 hover:text-white" />
+                  </p>
+                  <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.gold}</p>
+                </div>
+                <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+                  <Award className="w-4 h-4 sm:w-6 sm:h-6" />
+                </div>
+              </div>
             </div>
-            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
-              <Award className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
-          </div>
-        </div>
 
-        {/* Platinum - Hidden on very small screens */}
-        <div className="hidden sm:block bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-violet-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest">Platinum</p>
-              <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.platinum}</p>
+            {/* Platinum - Hidden on very small screens */}
+            <div className="hidden sm:block bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl sm:rounded-2xl p-3 sm:p-5 text-white border-2 sm:border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[8px_8px_0_#1e1e1e]">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-violet-100 text-[8px] sm:text-[10px] font-black uppercase tracking-widest inline-flex items-center gap-1">
+                    Platinum
+                    <MetricTooltip text={TIER_TOOLTIPS.platinum} variant="modal" className="text-purple-200 hover:text-white" />
+                  </p>
+                  <p className="text-xl sm:text-3xl font-black mt-0.5 sm:mt-1">{tierStats.platinum}</p>
+                </div>
+                <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
+                  <Crown className="w-4 h-4 sm:w-6 sm:h-6" />
+                </div>
+              </div>
             </div>
-            <div className="bg-white/20 p-2 sm:p-3 rounded-lg sm:rounded-xl hidden sm:block">
-              <Crown className="w-4 h-4 sm:w-6 sm:h-6" />
-            </div>
+          </>
+        ) : (
+          <div className="col-span-2 flex items-center justify-center rounded-xl sm:rounded-2xl p-3 sm:p-5 bg-slate-50 border-2 border-dashed border-slate-200 text-center">
+            <p className="text-[10px] sm:text-xs font-bold text-slate-400">
+              Upgrade ke Paket Penglaris untuk buka Tiering Bronze/Silver/Gold/Platinum
+            </p>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Member List Table */}
@@ -218,7 +249,7 @@ export default function ManualRedeemView({
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-slate-400" />
           <div className="flex gap-2 flex-1">
-            {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
+            {(tieringUnlocked ? ['all', 'bronze', 'silver', 'gold', 'platinum'] : ['all']).map((tier) => (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
@@ -255,7 +286,7 @@ export default function ManualRedeemView({
           <div className="flex items-center gap-2">
             <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Filter:</span>
             <div className="flex gap-1 bg-white/10 p-1 rounded-xl">
-              {['all', 'bronze', 'silver', 'gold', 'platinum'].map((tier) => (
+              {(tieringUnlocked ? ['all', 'bronze', 'silver', 'gold', 'platinum'] : ['all']).map((tier) => (
                 <button
                   key={tier}
                   onClick={() => setTierFilter(tier)}
@@ -321,7 +352,7 @@ export default function ManualRedeemView({
                         </div>
                       </td>
                       <td className="px-6 py-5 whitespace-nowrap">
-                        {getTierBadge(customer.tier)}
+                        {tieringUnlocked && getTierBadge(customer.tier)}
                       </td>
                       <td className="px-6 py-5 whitespace-nowrap text-center">
                         <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-black bg-brand-purple/10 text-brand-purple border border-brand-purple/20">
@@ -457,7 +488,7 @@ export default function ManualRedeemView({
                       <p className="text-sm text-slate-500">{customer.whatsapp}</p>
                     </div>
                   </div>
-                  {getTierBadge(customer.tier)}
+                  {tieringUnlocked && getTierBadge(customer.tier)}
                 </div>
 
                 {/* Stats Grid */}
