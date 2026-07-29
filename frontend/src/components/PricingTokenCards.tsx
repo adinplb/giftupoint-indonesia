@@ -31,22 +31,27 @@ interface PricingTokenCardsProps {
   onSelectPlan?: (planId: string) => void;
   /** Compact mode: single-card carousel with left/right navigation, used inside modals (e.g. top-up flow). */
   compact?: boolean;
+  /** Override which plan is visually highlighted (ring + badge), independent of the backend's
+   * is_popular flag — e.g. the dashboard top-up modal wants to steer existing merchants toward
+   * Primadona while the public landing page keeps highlighting Penglaris (is_popular default). */
+  highlightPlanId?: string;
 }
 
-function PlanCard({ plan, onSelectPlan }: { plan: QuotaPlan; onSelectPlan?: (planId: string) => void }) {
+function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: QuotaPlan; onSelectPlan?: (planId: string) => void; highlighted: boolean; badgeOverride?: string | null }) {
   const accent = PLAN_ACCENT[plan.id] || PLAN_ACCENT.pemikat;
   const isEnterprise = plan.id === 'enterprise';
+  const badge = badgeOverride !== undefined ? badgeOverride : plan.badge;
 
   return (
     <div
       className={`relative flex flex-col p-6 bg-white border border-slate-200 rounded-3xl ${
-        plan.is_popular ? `ring-2 ${accent.ring} shadow-lg` : 'shadow-sm'
+        highlighted ? `ring-2 ${accent.ring} shadow-lg` : 'shadow-sm'
       }`}
     >
-      {plan.badge && (
+      {badge && (
         <div className={`absolute -top-3 left-6 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${accent.badgeBg} ${accent.badgeText}`}>
           <Sparkles className="w-3 h-3" />
-          {plan.badge}
+          {badge}
         </div>
       )}
 
@@ -94,7 +99,7 @@ function PlanCard({ plan, onSelectPlan }: { plan: QuotaPlan; onSelectPlan?: (pla
           }
         }}
         className={`mt-6 w-full py-3 px-4 rounded-2xl text-sm font-bold transition-all ${
-          plan.is_popular
+          highlighted
             ? 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-md shadow-brand-primary/20'
             : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
         }`}
@@ -110,11 +115,16 @@ function PlanCard({ plan, onSelectPlan }: { plan: QuotaPlan; onSelectPlan?: (pla
  * The public landing page uses components/Pricing.tsx instead, which matches the
  * references/ prototype's visual structure exactly.
  */
-export default function PricingTokenCards({ onSelectPlan, compact = false }: PricingTokenCardsProps) {
+export default function PricingTokenCards({ onSelectPlan, compact = false, highlightPlanId }: PricingTokenCardsProps) {
   const [plans, setPlans] = useState<QuotaPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const isHighlighted = (plan: QuotaPlan) =>
+    highlightPlanId ? plan.id === highlightPlanId : plan.is_popular;
+  const badgeFor = (plan: QuotaPlan) =>
+    highlightPlanId ? (plan.id === highlightPlanId ? 'REKOMENDASI TERBAIK' : null) : plan.badge;
 
   useEffect(() => {
     let mounted = true;
@@ -170,7 +180,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false }: Pri
           </button>
 
           <div className="flex-1">
-            <PlanCard plan={activePlan} onSelectPlan={onSelectPlan} />
+            <PlanCard plan={activePlan} onSelectPlan={onSelectPlan} highlighted={isHighlighted(activePlan)} badgeOverride={badgeFor(activePlan)} />
           </div>
 
           <button
@@ -204,7 +214,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false }: Pri
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {plans.map((plan) => (
-        <PlanCard key={plan.id} plan={plan} onSelectPlan={onSelectPlan} />
+        <PlanCard key={plan.id} plan={plan} onSelectPlan={onSelectPlan} highlighted={isHighlighted(plan)} badgeOverride={badgeFor(plan)} />
       ))}
     </div>
   );

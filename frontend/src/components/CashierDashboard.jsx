@@ -176,7 +176,7 @@ export default function CashierDashboard() {
       }
     };
     fetchRewards();
-  }, [user?.store_id]);
+  }, [user?.store_id, view]); // Reload when view changes, so owner-side reward changes show up without a full page reload
 
   // Function to refresh customers from API
   const refreshCustomers = async () => {
@@ -341,6 +341,7 @@ export default function CashierDashboard() {
               setCustomerToEdit(c);
               setEditModalOpen(true);
             }}
+            tieringUnlocked={Boolean(quotaBalance?.quota_plan) && quotaBalance.quota_plan !== 'pemikat'}
           />
         );
       case 'rules':
@@ -348,7 +349,7 @@ export default function CashierDashboard() {
       case 'rewards':
         return <CashierRewardsView rewards={rewards} />;
       case 'support':
-        return <CashierSupportView />;
+        return <CashierSupportView businessName={businessName} />;
       case 'account':
         return (
           <CashierAccountView

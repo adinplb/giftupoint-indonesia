@@ -1,14 +1,15 @@
 """
 Survey API — Pre-Registration Survey
-Public: POST /survey          — submit survey data
-Admin:  GET  /survey/admin    — list paginated responses
-Admin:  GET  /survey/admin/export — download CSV
+Public: POST   /survey             — submit survey data
+Admin:  GET    /survey/admin       — list paginated responses
+Admin:  GET    /survey/admin/export — download CSV
+Admin:  DELETE /survey/admin/{id}  — delete a response
 """
 
 import csv
 import io
 from datetime import datetime
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from typing import List
 from ..models.schemas import SurveyResponseCreate, SurveyResponseOut
@@ -34,7 +35,15 @@ async def list_survey_responses(
     page_size: int = Query(50, ge=1, le=100),
     current_user: dict = Depends(require_role(["admin"])),
 ):
-    """Admin — list semua survey responses (paginated, newest first)"""
+    """Admin — list semua survey responses (paginated, newest first).
+
+    For responses already linked to a completed registration (owner_id/store_id set —
+    see registration.py's post-registration link step), whatsapp_number and address are
+    overridden with LIVE data from users/stores instead of the frozen survey-submission
+    snapshot, so edits an owner makes later on their profile/store (PUT /auth/profile,
+    PUT /stores/{id}) are reflected here too. Responses not yet linked to an account keep
+    their original submission-time values.
+    """
     skip = (page - 1) * page_size
     responses = await db.query(
         "survey_responses",
@@ -43,6 +52,19 @@ async def list_survey_responses(
         limit=page_size,
         skip=skip,
     )
+
+    for r in responses:
+        owner_id = r.get("owner_id")
+        store_id = r.get("store_id")
+        if owner_id:
+            user = await db.get("users", owner_id)
+            if user and user.get("whatsapp_number"):
+                r["whatsapp_number"] = user["whatsapp_number"]
+        if store_id:
+            store = await db.get("stores", store_id)
+            if store:
+                r["address"] = store.get("address") or r.get("address")
+
     return [SurveyResponseOut(**r) for r in responses]
 
 
@@ -102,3 +124,15 @@ async def export_survey_csv(
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+@router.delete("/admin/{response_id}", status_code=status.HTTP_200_OK)
+async def delete_survey_response(
+    response_id: str,
+    current_user: dict = Depends(require_role(["admin"])),
+):
+    """Admin — delete a single survey response row."""
+    deleted = await db.delete("survey_responses", response_id)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Survey response not found")
+    return {"message": "Survey response deleted"}
