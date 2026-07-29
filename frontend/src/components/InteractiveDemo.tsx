@@ -384,10 +384,11 @@ export default function InteractiveDemo() {
                 </label>
                 <div className="flex items-center space-x-1">
                   <input
-                    type="number"
-                    value={custCount}
+                    type="text"
+                    inputMode="numeric"
+                    value={custCount.toLocaleString('id-ID')}
                     onChange={(e) => {
-                      setCustCount(Math.max(1, parseInt(e.target.value) || 0));
+                      setCustCount(Math.max(0, parseInt(e.target.value.replace(/\D/g, '')) || 0));
                       setManualOmset(null);
                     }}
                     className="w-24 border border-slate-200 rounded-lg px-2 py-1 text-right text-sm font-medium text-slate-800 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none"
@@ -423,10 +424,11 @@ export default function InteractiveDemo() {
                 <div className="flex items-center space-x-1">
                   <span className="text-slate-400 text-xs font-normal">Rp</span>
                   <input
-                    type="number"
-                    value={avgTx}
+                    type="text"
+                    inputMode="numeric"
+                    value={avgTx.toLocaleString('id-ID')}
                     onChange={(e) => {
-                      setAvgTx(Math.max(1, parseInt(e.target.value) || 0));
+                      setAvgTx(Math.max(0, parseInt(e.target.value.replace(/\D/g, '')) || 0));
                       setManualOmset(null);
                     }}
                     className="w-28 border border-slate-200 rounded-lg px-2 py-1 text-right text-sm font-medium text-slate-800 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none"
@@ -461,9 +463,10 @@ export default function InteractiveDemo() {
                 <div className="flex items-center space-x-1">
                   <span className="text-slate-400 text-xs font-normal">Rp</span>
                   <input
-                    type="number"
-                    value={tradCost}
-                    onChange={(e) => setTradCost(Math.max(0, parseInt(e.target.value) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={tradCost.toLocaleString('id-ID')}
+                    onChange={(e) => setTradCost(Math.max(0, parseInt(e.target.value.replace(/\D/g, '')) || 0))}
                     className="w-28 border border-slate-200 rounded-lg px-2 py-1 text-right text-sm font-medium text-slate-800 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none"
                   />
                 </div>
@@ -504,9 +507,10 @@ export default function InteractiveDemo() {
                 <div className="flex items-center space-x-1">
                   <span className="text-slate-400 text-xs font-normal">Rp</span>
                   <input
-                    type="number"
-                    value={revenueTanpa}
-                    onChange={(e) => setManualOmset(Math.max(0, parseInt(e.target.value) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={revenueTanpa.toLocaleString('id-ID')}
+                    onChange={(e) => setManualOmset(Math.max(0, parseInt(e.target.value.replace(/\D/g, '')) || 0))}
                     className="w-28 border border-slate-200 rounded-lg px-2 py-1 text-right text-sm font-medium text-slate-800 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none"
                   />
                 </div>
@@ -536,9 +540,10 @@ export default function InteractiveDemo() {
                 <div className="flex items-center space-x-1">
                   <span className="text-slate-400 text-xs font-normal">Rp</span>
                   <input
-                    type="number"
-                    value={targetOmset}
-                    onChange={(e) => setTargetOmset(Math.max(1, parseInt(e.target.value) || 0))}
+                    type="text"
+                    inputMode="numeric"
+                    value={targetOmset.toLocaleString('id-ID')}
+                    onChange={(e) => setTargetOmset(Math.max(0, parseInt(e.target.value.replace(/\D/g, '')) || 0))}
                     className="w-28 border border-slate-200 rounded-lg px-2 py-1 text-right text-sm font-medium text-slate-800 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none"
                   />
                 </div>

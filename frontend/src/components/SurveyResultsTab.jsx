@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../services/api';
-import { Download, Loader2, ClipboardList, TrendingUp, Users, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Download, Loader2, ClipboardList, TrendingUp, Users, MapPin, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import ConfirmationModal from './ConfirmationModal';
 
 const PAGE_SIZE = 50;
 
@@ -26,7 +27,7 @@ const COLUMNS = [
   'Tanggal', 'Nama Bisnis', 'WhatsApp', 'Email', 'Kategori', 'Usia Bisnis', 'Omzet/Bulan',
   'Rata-rata Transaksi', 'Jam Ramai', 'Segmen Pelanggan', 'Program Loyalitas Sebelumnya',
   'POS System', 'Aktivitas Promosi', 'Tujuan', 'Target Loyalitas',
-  'Ekspektasi Pendapatan', 'Sumber Info', 'Catatan',
+  'Ekspektasi Pendapatan', 'Sumber Info', 'Catatan', 'Aksi',
 ];
 
 function SkeletonRow() {
@@ -47,6 +48,8 @@ export default function SurveyResultsTab() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchResponses();
@@ -83,6 +86,20 @@ export default function SurveyResultsTab() {
       alert('Gagal export CSV. Coba lagi.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/survey/admin/${deleteTarget.id}`);
+      setResponses((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch {
+      alert('Gagal menghapus data survey. Coba lagi.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -237,6 +254,15 @@ export default function SurveyResultsTab() {
                     <td className="px-4 py-3 text-xs text-slate-500 max-w-[160px]">
                       <span className="line-clamp-2">{r.additional_notes || '—'}</span>
                     </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <button
+                        onClick={() => setDeleteTarget(r)}
+                        className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Hapus data ini"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -269,6 +295,18 @@ export default function SurveyResultsTab() {
           </div>
         )}
       </div>
+
+      <ConfirmationModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Hapus Data Survey?"
+        message={`Anda yakin ingin menghapus data survey dari "${deleteTarget?.business_name || 'bisnis ini'}"? Tindakan ini tidak dapat dibatalkan.`}
+        confirmText="Hapus"
+        cancelText="Batal"
+        type="danger"
+        isLoading={deleting}
+      />
     </div>
   );
 }

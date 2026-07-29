@@ -1,6 +1,36 @@
-import { MessageCircle, Mail, Phone, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { MessageCircle, Mail, ExternalLink, ChevronDown } from 'lucide-react';
 
-export default function CashierSupportView() {
+const FAQS = [
+  {
+    q: 'Bagaimana cara menambahkan member/pelanggan baru?',
+    a: 'Buka menu "Tambah Member" di dashboard kasir, isi nomor WhatsApp dan nama pelanggan, lalu simpan. Pelanggan otomatis terdaftar dan siap bertransaksi.',
+  },
+  {
+    q: 'Bagaimana cara customer mendapat poin?',
+    a: 'Setiap kali Anda mencatat transaksi untuk pelanggan, poin otomatis dihitung dan dikirim ke WhatsApp pelanggan secara real-time — tidak perlu input manual tambahan.',
+  },
+  {
+    q: 'Bagaimana cara customer redeem reward?',
+    a: 'Pelanggan bisa memilih reward langsung dari chat WhatsApp mereka, atau Anda bisa bantu proseskan penukaran reward manual lewat menu "Member List" di dashboard kasir.',
+  },
+  {
+    q: 'Kenapa reward yang dibuat owner tidak muncul di dashboard saya?',
+    a: 'Daftar reward otomatis diperbarui setiap kali Anda membuka tab "Rewards". Jika masih belum muncul, coba pindah ke tab lain lalu kembali, atau refresh halaman.',
+  },
+  {
+    q: 'Apa itu sistem Tiering (Bronze/Silver/Gold/Platinum)?',
+    a: 'Tiering menunjukkan level loyalitas pelanggan berdasarkan akumulasi poin mereka. Fitur ini hanya tersedia untuk toko dengan paket Penglaris ke atas.',
+  },
+];
+
+export default function CashierSupportView({ businessName = '' }) {
+  const [openFaq, setOpenFaq] = useState(null);
+
+  const waMessage = businessName
+    ? `Halo tim GiftuPoint, saya kasir dari toko ${businessName}, ingin bertanya...`
+    : 'Halo tim GiftuPoint, saya kasir dari salah satu merchant, ingin bertanya...';
+
   return (
     <div className="max-w-lg mx-auto animate-in fade-in duration-500">
       <div className="rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#1e1e1e] sm:shadow-[12px_12px_0_#1e1e1e] bg-white overflow-hidden">
@@ -17,7 +47,7 @@ export default function CashierSupportView() {
         <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
           {/* WhatsApp Support */}
           <a
-            href="https://wa.me/6281255411444"
+            href={`https://wa.me/6281255411444?text=${encodeURIComponent(waMessage)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 bg-green-500 rounded-xl sm:rounded-2xl border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[6px_6px_0_#1e1e1e] hover:shadow-[2px_2px_0_#1e1e1e] sm:hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
@@ -36,7 +66,7 @@ export default function CashierSupportView() {
 
           {/* Email Support */}
           <a
-            href="mailto:nexaops.app@gmail.com"
+            href="mailto:giftupoint@gmail.com"
             className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 bg-blue-500 rounded-xl sm:rounded-2xl border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[6px_6px_0_#1e1e1e] hover:shadow-[2px_2px_0_#1e1e1e] sm:hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
           >
             <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/20 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0">
@@ -44,35 +74,34 @@ export default function CashierSupportView() {
             </div>
             <div className="flex-1">
               <p className="font-black text-white uppercase text-sm sm:text-base">Email Support</p>
-              <p className="text-xs sm:text-sm text-blue-100 font-bold">nexaops.app@gmail.com</p>
-            </div>
-            <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 text-white/70 group-hover:text-white transition-colors" />
-          </a>
-
-          {/* Phone Support */}
-          <a
-            href="tel:+6281255411444"
-            className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5 bg-brand-purple rounded-xl sm:rounded-2xl border-4 border-slate-900 shadow-[4px_4px_0_#1e1e1e] sm:shadow-[6px_6px_0_#1e1e1e] hover:shadow-[2px_2px_0_#1e1e1e] sm:hover:shadow-[4px_4px_0_#1e1e1e] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
-          >
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/20 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0">
-              <Phone className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <p className="font-black text-white uppercase text-sm sm:text-base">Call Support</p>
-              <p className="text-xs sm:text-sm text-purple-100 font-bold">+62 812-5541-1444</p>
+              <p className="text-xs sm:text-sm text-blue-100 font-bold">giftupoint@gmail.com</p>
             </div>
             <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5 text-white/70 group-hover:text-white transition-colors" />
           </a>
         </div>
 
-        {/* FAQ Link */}
-        <div className="p-4 sm:p-6 bg-slate-50 border-t-4 border-slate-200">
-          <div className="text-center">
-            <p className="text-xs sm:text-sm text-slate-500 font-bold mb-2">Punya pertanyaan umum?</p>
-            <button className="text-brand-purple font-black text-xs sm:text-sm uppercase tracking-wide hover:text-brand-purple/80 transition-colors">
-              Lihat FAQ →
-            </button>
-          </div>
+        {/* FAQ Accordion */}
+        <div className="p-4 sm:p-6 bg-slate-50 border-t-4 border-slate-200 space-y-2 sm:space-y-3">
+          <p className="text-xs sm:text-sm text-slate-500 font-bold mb-1">Pertanyaan yang Sering Ditanyakan</p>
+          {FAQS.map((faq, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div key={idx} className="bg-white rounded-xl border-2 border-slate-200 overflow-hidden">
+                <button
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                  className="w-full flex items-center justify-between gap-3 p-3 sm:p-4 text-left"
+                >
+                  <span className="text-xs sm:text-sm font-bold text-slate-700">{faq.q}</span>
+                  <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isOpen && (
+                  <p className="px-3 sm:px-4 pb-3 sm:pb-4 text-xs sm:text-sm text-slate-500 leading-relaxed">
+                    {faq.a}
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

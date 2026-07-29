@@ -966,6 +966,12 @@ class SurveyResponseCreate(BaseModel):
 class SurveyResponseOut(SurveyResponseCreate):
     id: str
     created_at: datetime
+    owner_id: Optional[str] = None
+    store_id: Optional[str] = None
+    address: Optional[str] = None
+    # whatsapp_number/address above reflect LIVE users/stores data when owner_id/store_id are
+    # set (i.e. the survey was linked to a completed registration) — see GET /survey/admin.
+    # Falls back to the original survey-submission snapshot when not yet linked.
 
     class Config:
         from_attributes = True
