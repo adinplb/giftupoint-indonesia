@@ -310,7 +310,7 @@ export default function BillingView() {
       {/* Top-Up Modal */}
       {showTopupModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-8 p-6 sm:p-8 relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-8 p-6 sm:p-8 relative max-h-[95vh] overflow-y-auto">
             <button
               onClick={() => setShowTopupModal(false)}
               className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700"
