@@ -307,7 +307,19 @@ export default function PerformanceView({ stats, transactions = [], stores = [],
         </div>
       </div>
 
-      {/* Business Health Score — Primadona/Enterprise only */}
+      {/* Business Health Score — Primadona/Enterprise only; Pemikat/Penglaris see an upsell card instead */}
+      {!healthScoreUnlocked && (quotaBalance?.quota_plan === 'pemikat' || quotaBalance?.quota_plan === 'penglaris') && (
+        <div className="bg-gradient-to-br from-brand-purple/5 to-violet-50 p-4 sm:p-6 rounded-2xl border-2 border-dashed border-brand-purple/20 flex items-center gap-4">
+          <div className="flex-shrink-0 bg-brand-purple/10 rounded-xl p-3">
+            <ShieldCheck className="w-6 h-6 text-brand-purple" />
+          </div>
+          <div>
+            <h3 className="font-bold text-slate-800">Upgrade Ke Paket Primadona Untuk Melihat Skor Kesehatan Bisnis Anda</h3>
+            <p className="text-sm text-slate-500 mt-0.5">Pantau kesehatan bisnis Anda lewat 4 indikator kunci — konsistensi omset, repeat-order, retensi pelanggan, dan rekam jejak.</p>
+          </div>
+        </div>
+      )}
+
       {healthScoreUnlocked && (
         <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
           <div className="flex items-center gap-2 mb-4">

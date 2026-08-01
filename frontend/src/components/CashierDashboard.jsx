@@ -17,7 +17,7 @@ import NotificationModal from './cashier/NotificationModal';
 import CashierSupportView from './cashier/CashierSupportView';
 import CashierAccountView from './cashier/CashierAccountView';
 import CashierRewardsView from './cashier/CashierRewardsView';
-import { Gift, Clock, Smartphone, XCircle, Check } from 'lucide-react';
+import { Gift, Clock, Smartphone, XCircle, Check, ShieldCheck } from 'lucide-react';
 
 export default function CashierDashboard() {
   const user = useAuthStore((state) => state.user);
@@ -413,7 +413,20 @@ export default function CashierDashboard() {
               </div>
             </div>
           )}
-          
+
+          {(quotaBalance?.quota_plan === 'pemikat' || quotaBalance?.quota_plan === 'penglaris') && (
+            <div className="mb-4 rounded-xl bg-brand-purple/5 border-2 border-dashed border-brand-purple/20 p-3">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 bg-brand-purple/10 rounded-lg p-2">
+                  <ShieldCheck className="w-5 h-5 text-brand-purple" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-sm text-slate-800">Sampaikan ke Owner: Upgrade ke Paket Primadona untuk buka Skor Kesehatan Bisnis</h3>
+                </div>
+              </div>
+            </div>
+          )}
+
           {renderContent()}
         </main>
       </div>
