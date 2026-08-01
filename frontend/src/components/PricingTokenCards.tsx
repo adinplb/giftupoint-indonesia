@@ -47,7 +47,7 @@ function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: Qu
 
   return (
     <div
-      className={`relative flex flex-col p-6 bg-white border border-slate-200 rounded-3xl ${
+      className={`relative flex flex-col p-5 bg-white border border-slate-200 rounded-3xl ${
         highlighted ? `ring-2 ${accent.ring} shadow-lg` : 'shadow-sm'
       }`}
     >
@@ -59,9 +59,9 @@ function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: Qu
       )}
 
       <h3 className="font-poppins text-xl font-bold text-slate-900 mt-2">{plan.name}</h3>
-      <p className="text-sm text-slate-500 mt-2 leading-relaxed min-h-[3rem]">{plan.description}</p>
+      <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{plan.description}</p>
 
-      <div className="mt-5">
+      <div className="mt-4">
         {isEnterprise ? (
           <div className="font-poppins text-3xl font-black text-slate-900">Hubungi Kami</div>
         ) : (
@@ -83,7 +83,7 @@ function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: Qu
         )}
       </div>
 
-      <ul className="mt-6 space-y-3 flex-1">
+      <ul className="mt-4 space-y-2 flex-1">
         {plan.features.map((feature, i) => (
           <li key={i} className="flex items-start gap-2 text-sm text-slate-700">
             <Check className="w-4 h-4 text-brand-primary mt-0.5 shrink-0" />
@@ -101,7 +101,7 @@ function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: Qu
             window.location.href = `/survey?plan=${plan.id}`;
           }
         }}
-        className={`mt-6 w-full py-3 px-4 rounded-2xl text-sm font-bold transition-all ${
+        className={`mt-5 w-full py-3 px-4 rounded-2xl text-sm font-bold transition-all ${
           highlighted
             ? 'bg-brand-primary text-white hover:bg-brand-primary-hover shadow-md shadow-brand-primary/20'
             : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
@@ -217,7 +217,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false, highl
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {visiblePlans.map((plan) => (
         <PlanCard key={plan.id} plan={plan} onSelectPlan={onSelectPlan} highlighted={isHighlighted(plan)} badgeOverride={badgeFor(plan)} />
       ))}
