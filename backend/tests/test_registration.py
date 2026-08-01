@@ -4,7 +4,6 @@ Covers owner registration, cashier registration, and email verification.
 """
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
-from datetime import datetime, timedelta
 
 
 class TestOwnerRegistration:
@@ -33,33 +32,17 @@ class TestOwnerRegistration:
             # Create user
             user_id = await mock_db.create("users", {
                 "email": registration_data["email"],
-                "role": "owner",
-                "billing_status": "TRIAL"
+                "role": "owner"
             })
             assert user_id == "user_new123"
-            
+
             # Create store
             store_id = await mock_db.create("stores", {
                 "name": registration_data["business_name"],
                 "owner_id": user_id
             })
             assert store_id == "store_new123"
-    
-    @pytest.mark.asyncio
-    async def test_register_owner_creates_trial(self):
-        """Test new owner gets TRIAL billing status."""
-        with patch('app.services.mongodb.db') as mock_db:
-            mock_db.create = AsyncMock(return_value="user_123")
-            
-            new_user = {
-                "email": "trial@example.com",
-                "billing_status": "TRIAL",
-                "trial_ends_at": datetime.utcnow() + timedelta(days=14)
-            }
-            
-            assert new_user["billing_status"] == "TRIAL"
-            assert new_user["trial_ends_at"] > datetime.utcnow()
-    
+
     @pytest.mark.asyncio
     async def test_register_owner_duplicate_email(self, sample_user):
         """Test registration fails with existing email."""

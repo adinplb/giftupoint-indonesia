@@ -49,14 +49,13 @@ Platform loyalty **multi-tenant** berbasis WhatsApp untuk UMKM Indonesia (kafe, 
 giftupoint-loyalty/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            # 1 router per domain (customers.py, rewards.py, quota.py, dst)
+│   │   ├── api/            # 1 router per domain (customers.py, rewards.py, quota.py, merchants.py, dst)
 │   │   ├── core/            # config.py (Settings + PRICING_PLANS), security.py (JWT + gating)
 │   │   ├── models/
 │   │   │   └── schemas.py   # SEMUA Pydantic model — ini contract data layer, baca ini duluan
 │   │   ├── services/
 │   │   │   ├── mongodb.py         # satu-satunya lapisan akses database (lihat §6)
 │   │   │   ├── whatsapp_service.py # kirim pesan Twilio (lihat §8)
-│   │   │   ├── scheduler.py       # background job LEGACY, sudah tidak jalan (lihat §6)
 │   │   │   ├── email_service.py
 │   │   │   ├── ai_generator.py
 │   │   │   └── business_summary_export.py
@@ -102,12 +101,10 @@ Semua kontrak data (request/response API) didefinisikan sebagai Pydantic model d
 - **PointRule** — aturan konversi poin (misal "1 poin per Rp10.000"), platform-controlled, read-only dari sisi frontend.
 - **Reward** — katalog hadiah milik owner, bisa scoped ke satu toko (`store_id`) atau global (`store_id=null`).
 - **Redemption** — proses penukaran poin jadi reward, punya status (pending/approved/rejected/completed/expired) dan kode 6-digit + QR code untuk validasi di kasir.
-- **Quota/Billing** (model AKTIF, lihat §5): `quota_balances` (saldo token per owner), `quota_ledger` (log audit append-only setiap perubahan saldo), `quota_topups` (permintaan top-up dan status verifikasinya).
+- **Quota/Billing** (lihat §5): `quota_balances` (saldo token per owner), `quota_ledger` (log audit append-only setiap perubahan saldo), `quota_topups` (permintaan top-up dan status verifikasinya). Ini satu-satunya sistem billing yang ada di platform — model lama (trial 14 hari + biaya 5% per transaksi) sudah dihapus total dari codebase.
 - **SurveyResponse** — data profil bisnis dari form pra-registrasi, di-link ke `owner_id`/`store_id` setelah registrasi selesai.
 
-**⚠️ Penting — ada 2 sistem billing di codebase, cuma 1 yang aktif:**
-- `backend/app/api/billing.py` + `invoices.py` + field `BillingStatus`/`MonthlyInvoice` di schemas.py adalah **model LEGACY** (trial 14 hari + biaya 5% per transaksi). Route-nya masih terdaftar (supaya tidak 404 kalau ada pemanggil lama) tapi **tidak lagi ditegakkan** — jangan bangun fitur baru di atas ini.
-- `backend/app/api/quota.py` + `mongodb.py`'s quota methods adalah model **AKTIF** — sistem kuota/token yang sedang dipakai sekarang. Ini yang perlu kamu pahami.
+Operasi manajemen akun merchant (suspend/unsuspend/hapus permanen) ada di `backend/app/api/merchants.py` — murni operasional, tidak terkait sistem billing apapun, dipanggil dari tab "Merchants" di Admin Dashboard.
 
 ---
 
@@ -144,8 +141,6 @@ await db.query(collection, filters=[...], order_by=..., limit=..., skip=...)
 Tiap collection punya nama field ID sendiri (bukan selalu `_id`/`id`) — dipetakan di `_get_id_field()`, misal `users`→`user_id`, `stores`→`store_id`, `customers`→`customer_id`. Kalau kamu bikin collection baru, daftarkan juga di `_get_id_field()` dan `_get_prefix()`.
 
 Di luar generic CRUD, ada banyak method domain-spesifik langsung di class ini (quota, transaksi, WhatsApp logging, dll) — file ini besar (~2500 baris), cari lewat nama method, bukan dibaca dari atas ke bawah.
-
-**Background job (FYI, jangan bingung):** ada `backend/app/services/scheduler.py` (`BillingScheduler`) yang dulu jalan tiap jam mengecek trial expired — ini bagian dari sistem billing **legacy**, dan **sudah tidak di-start** di `main.py` (ada komentar eksplisit soal ini). Kalau kamu lihat referensinya di test (`test_scheduler.py`), itu cuma unit test terisolasi, bukan tanda fitur ini aktif di production.
 
 ---
 
@@ -263,7 +258,7 @@ Detail lengkap pipeline (`.gitlab-ci.yml`), setup server, dan cara rollback: `do
 4. Push branch, buka MR ke `development` (bukan langsung ke `master`).
 5. Setelah MR ke `development` di-merge dan sudah stabil di `dev.giftupoint.com`, baru buka MR terpisah dari `development` ke `master`, lalu **trigger manual deploy production** di GitLab.
 
-**Kalau kamu nemu 2 sistem yang kelihatannya melakukan hal serupa** (misal billing.py vs quota.py, atau CashierDashboard.jsx punya banyak modal inline vs komponen shared) — kemungkinan besar salah satunya legacy. Cek dulu apakah dipanggil dari route aktif (`App.jsx` untuk frontend, router registration di `main.py` untuk backend) sebelum asumsikan itu kode hidup.
+**Kalau kamu nemu 2 sistem yang kelihatannya melakukan hal serupa** (misal `CashierDashboard.jsx` punya banyak modal inline vs komponen shared) — kemungkinan besar salah satunya legacy/belum dimigrasikan. Cek dulu apakah dipanggil dari route aktif (`App.jsx` untuk frontend, router registration di `main.py` untuk backend) sebelum asumsikan itu kode hidup.
 
 ---
 
