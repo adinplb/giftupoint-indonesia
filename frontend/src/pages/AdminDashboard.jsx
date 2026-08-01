@@ -87,7 +87,7 @@ export default function AdminDashboard() {
     }
   };
 
-  // Merchant suspend/unsuspend handler — model-agnostic, unchanged endpoints
+  // Merchant suspend/unsuspend handler
   const openSuspendModal = (merchant) => {
     setSelectedMerchantForAction(merchant);
     setShowSuspendModal(true);
@@ -103,10 +103,10 @@ export default function AdminDashboard() {
       setSuspendingMerchant(ownerId);
       
       if (isSuspended) {
-        await api.post(`/billing/admin/merchant/${ownerId}/unsuspend`);
+        await api.post(`/merchants/${ownerId}/unsuspend`);
         alert('Merchant berhasil diaktifkan kembali!');
       } else {
-        await api.post(`/billing/admin/merchant/${ownerId}/suspend`);
+        await api.post(`/merchants/${ownerId}/suspend`);
         alert('Merchant berhasil di-suspend. Owner dan kasir tidak bisa login.');
       }
       setShowSuspendModal(false);
@@ -119,7 +119,7 @@ export default function AdminDashboard() {
     }
   };
 
-  // Merchant delete handler — model-agnostic, unchanged endpoint
+  // Merchant delete handler
   const openDeleteModal = (merchant) => {
     setSelectedMerchantForAction(merchant);
     setDeleteConfirmText('');
@@ -138,7 +138,7 @@ export default function AdminDashboard() {
     try {
       setDeletingMerchant(ownerId);
       
-      await api.delete(`/billing/admin/merchant/${ownerId}`);
+      await api.delete(`/merchants/${ownerId}`);
       alert('Merchant dan semua data terkait berhasil dihapus!');
       setShowDeleteModal(false);
       setSelectedMerchantForAction(null);

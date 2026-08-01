@@ -35,6 +35,9 @@ interface PricingTokenCardsProps {
    * is_popular flag — e.g. the dashboard top-up modal wants to steer existing merchants toward
    * Primadona while the public landing page keeps highlighting Penglaris (is_popular default). */
   highlightPlanId?: string;
+  /** Plan ids to hide entirely from this render — e.g. the dashboard top-up grid hides
+   * Enterprise (not self-service purchasable here) so 3 cards get more breathing room than 4. */
+  excludePlanIds?: string[];
 }
 
 function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: QuotaPlan; onSelectPlan?: (planId: string) => void; highlighted: boolean; badgeOverride?: string | null }) {
@@ -115,11 +118,13 @@ function PlanCard({ plan, onSelectPlan, highlighted, badgeOverride }: { plan: Qu
  * The public landing page uses components/Pricing.tsx instead, which matches the
  * references/ prototype's visual structure exactly.
  */
-export default function PricingTokenCards({ onSelectPlan, compact = false, highlightPlanId }: PricingTokenCardsProps) {
+export default function PricingTokenCards({ onSelectPlan, compact = false, highlightPlanId, excludePlanIds }: PricingTokenCardsProps) {
   const [plans, setPlans] = useState<QuotaPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const visiblePlans = excludePlanIds ? plans.filter((p) => !excludePlanIds.includes(p.id)) : plans;
 
   const isHighlighted = (plan: QuotaPlan) =>
     highlightPlanId ? plan.id === highlightPlanId : plan.is_popular;
@@ -163,7 +168,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false, highl
   }
 
   if (compact) {
-    const activePlan = plans[activeIndex];
+    const activePlan = visiblePlans[activeIndex];
     if (!activePlan) return null;
 
     return (
@@ -185,8 +190,8 @@ export default function PricingTokenCards({ onSelectPlan, compact = false, highl
 
           <button
             type="button"
-            onClick={() => setActiveIndex((i) => Math.min(plans.length - 1, i + 1))}
-            disabled={activeIndex === plans.length - 1}
+            onClick={() => setActiveIndex((i) => Math.min(visiblePlans.length - 1, i + 1))}
+            disabled={activeIndex === visiblePlans.length - 1}
             aria-label="Paket berikutnya"
             className="shrink-0 h-10 w-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
@@ -195,7 +200,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false, highl
         </div>
 
         <div className="flex items-center justify-center gap-1.5 mt-5">
-          {plans.map((plan, i) => (
+          {visiblePlans.map((plan, i) => (
             <button
               key={plan.id}
               type="button"
@@ -213,7 +218,7 @@ export default function PricingTokenCards({ onSelectPlan, compact = false, highl
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {plans.map((plan) => (
+      {visiblePlans.map((plan) => (
         <PlanCard key={plan.id} plan={plan} onSelectPlan={onSelectPlan} highlighted={isHighlighted(plan)} badgeOverride={badgeFor(plan)} />
       ))}
     </div>
