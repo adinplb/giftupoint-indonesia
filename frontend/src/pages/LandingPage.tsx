@@ -239,7 +239,7 @@ const LandingPage: React.FC = () => {
             <div className="flex space-x-4">
               <a href="https://instagram.com/giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Instagram className="w-4 h-4" /></a>
               <a href="https://linkedin.com/company/giftupoint" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Linkedin className="w-4 h-4" /></a>
-              <a href="https://www.youtube.com/watch?v=yTMuSJhr3Bg" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Youtube className="w-4 h-4" /></a>
+              <a href="https://youtu.be/FpmCbMMN2Eg" target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 transition-colors"><Youtube className="w-4 h-4" /></a>
             </div>
           </div>
         </div>

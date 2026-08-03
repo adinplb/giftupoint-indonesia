@@ -141,7 +141,7 @@ export default function InteractiveDemo() {
             <div className="max-w-4xl mx-auto mb-16">
               <div className="relative w-full rounded-2xl overflow-hidden shadow-lg border border-slate-100" style={{ paddingTop: '56.25%' }}>
                 <iframe
-                  src="https://www.youtube.com/embed/qmmdX2cwJB4"
+                  src="https://www.youtube.com/embed/FpmCbMMN2Eg"
                   title="Cara Kerja Giftupoint"
                   className="absolute inset-0 h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
