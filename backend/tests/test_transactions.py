@@ -88,6 +88,58 @@ class TestTransactionCreate:
             updated_customer = await mock_db.get("customers", sample_customer["id"])
             assert updated_customer["total_points"] == original_points + points_to_add
 
+    @pytest.mark.asyncio
+    async def test_create_transaction_response_has_no_legacy_fee_fields(self, sample_customer, sample_store):
+        """Regression guard: the legacy 5%-fee billing model was removed — a successful
+        transaction response must never again carry fee_amount/fee_percentage/billing_status,
+        which used to be injected by db.create_transaction_fee() on every transaction."""
+        from app.api.transactions import create_transaction
+        from app.models.schemas import TransactionCreate
+
+        owner_id = sample_store["owner_id"]
+        current_user = {"role": "owner", "user_id": owner_id}
+
+        transaction_data = TransactionCreate(
+            customer_id=sample_customer["id"],
+            store_id=sample_store["id"],
+            transaction_amount=50000,
+            description="Test purchase"
+        )
+
+        with patch('app.api.transactions.db') as mock_db, \
+             patch('app.api.transactions.resolve_owner_for_quota', new=AsyncMock(return_value=(owner_id, {"quota_balance": 100}))), \
+             patch('app.api.transactions.whatsapp_service') as mock_whatsapp, \
+             patch('app.api.transactions.get_customer_name_for_store', return_value=sample_customer["full_name"]):
+
+            mock_db.get = AsyncMock(side_effect=lambda collection, _id: {
+                "customers": sample_customer,
+                "stores": sample_store,
+            }.get(collection, sample_customer))
+            mock_db.calculate_tier = lambda points: "bronze"
+            mock_db.calculate_points_from_transaction = AsyncMock(return_value=(5, None))
+            mock_db.create_transaction = AsyncMock(return_value={
+                "id": "txn_new",
+                "transaction_id": "txn_new",
+                "customer_id": sample_customer["id"],
+                "store_id": sample_store["id"],
+                "transaction_amount": 50000,
+                "points_earned": 5,
+                "transaction_type": "earn",
+                "description": "Test purchase",
+                "applied_rule_id": None,
+                "created_by": owner_id,
+                "created_at": datetime.utcnow(),
+            })
+            mock_db.deduct_quota = AsyncMock(return_value={"quota_balance": 99})
+            mock_whatsapp.send_notification = AsyncMock(return_value=True)
+
+            result = await create_transaction(transaction_data, current_user=current_user)
+
+        assert not hasattr(result, "fee_amount")
+        assert not hasattr(result, "fee_percentage")
+        assert not hasattr(result, "billing_status")
+        mock_db.deduct_quota.assert_awaited_once()
+
 
 class TestTransactionList:
     """Test cases for GET /transactions endpoint."""

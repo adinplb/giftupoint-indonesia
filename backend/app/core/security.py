@@ -118,8 +118,7 @@ def require_quota_available(allowed_roles: list[str] = None):
     balance above zero AND the active period (quota_expires_at) not yet lapsed. Either leg
     alone is a hard-block — a merchant with tokens left but a lapsed active period, or an
     active period but zero tokens, must be blocked the same as a merchant with both gone.
-    Replaces require_active_billing/check_billing_active (legacy 5%-fee trial/suspension gate)
-    now that pricing is token/quota-based. Does not itself deduct — callers must call
+    Does not itself deduct — callers must call
     db.deduct_quota(...) after this passes, inside the same request, so the action that
     actually consumes the token (WA notification send, reward redemption) only happens once
     quota availability has been confirmed.
@@ -226,85 +225,3 @@ def require_plan_tier(min_plan: str, allowed_roles: list[str] = None):
         return current_user
     return tier_checker
 
-
-async def check_billing_active(current_user: dict) -> dict:
-    """
-    DEPRECATED: legacy 5%-fee trial/suspension gate, replaced by require_quota_available.
-    Kept only in case any old call site still imports it; no longer wired into active endpoints.
-
-    Check if the merchant's billing is active (not trial_expired or suspended).
-    
-    For owners: check their own billing_status
-    For cashiers: check their owner's billing_status
-    
-    Raises HTTPException if trial expired or suspended.
-    Returns the owner dict if billing is active/trial.
-    """
-    from ..services.mongodb import db
-    
-    user_role = current_user.get("role")
-    
-    if user_role == "owner":
-        owner = current_user
-    elif user_role == "cashier":
-        owner_id = current_user.get("owner_id")
-        if not owner_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cashier has no associated owner"
-            )
-        owner = await db.get("users", owner_id)
-        if not owner:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Owner not found"
-            )
-    else:
-        # Admin or other roles - no billing check needed
-        return current_user
-    
-    billing_status = owner.get("billing_status", "trial")
-    
-    if billing_status == "trial_expired":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Trial period has expired. Please contact admin to activate your account."
-        )
-    
-    if billing_status == "suspended":
-        suspension_reason = owner.get("suspension_reason", "Account suspended")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Account is suspended: {suspension_reason}. Please contact admin."
-        )
-    
-    return owner
-
-
-def require_active_billing(allowed_roles: list[str] = None):
-    """
-    DEPRECATED: legacy 5%-fee trial/suspension gate, replaced by require_quota_available above.
-    Kept only in case any old call site still imports it; no longer wired into active endpoints.
-
-    Decorator that checks both role AND billing status.
-    Use this for operations that should be blocked when trial expires.
-    
-    Usage:
-        @router.post("/customers")
-        async def create_customer(current_user: dict = Depends(require_active_billing(["owner", "cashier"]))):
-    """
-    async def billing_checker(current_user: dict = Depends(get_current_user)) -> dict:
-        # First check role if specified
-        if allowed_roles:
-            user_role = current_user.get("role")
-            if user_role not in allowed_roles:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Access denied. Required roles: {', '.join(allowed_roles)}"
-                )
-        
-        # Then check billing status
-        await check_billing_active(current_user)
-        
-        return current_user
-    return billing_checker

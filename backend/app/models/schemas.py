@@ -17,15 +17,6 @@ class TransactionType(str, Enum):
     ADJUST = "adjust"  # Manual adjustment by owner
 
 
-class BillingStatus(str, Enum):
-    """DEPRECATED: legacy 5%-fee billing model, replaced by the token/quota system (see QuotaPlanId below).
-    Kept only so old fields on existing documents don't break deserialization; no longer referenced by active endpoints."""
-    TRIAL = "trial"  # 14-day free trial, 0% fee
-    TRIAL_EXPIRED = "trial_expired"  # Trial ended, awaiting activation
-    SUSPENDED = "suspended"  # Account suspended (trial expired or manual)
-    ACTIVE = "active"  # Fully activated by admin, 5% fee applies
-
-
 class QuotaPlanId(str, Enum):
     PEMIKAT = "pemikat"        # 25 token / Rp35.000 / 28 hari
     PENGLARIS = "penglaris"    # 50 token / Rp55.000 / 30 hari
@@ -76,9 +67,6 @@ class UserResponse(UserBase):
     owner_id: Optional[str] = None
     store_id: Optional[str] = None
     business_name: Optional[str] = None
-    billing_status: Optional[str] = None  # trial, trial_expired, suspended, active
-    trial_expires_at: Optional[datetime] = None  # When trial ends
-    activated_at: Optional[datetime] = None  # When admin activated billing
     created_at: datetime
     updated_at: datetime
 
@@ -344,7 +332,6 @@ class TransactionResponse(TransactionBase):
     customer_whatsapp: Optional[str] = None
     store_id: str
     created_by: str  # User ID who created the transaction
-    fee_amount: Optional[int] = None  # 5% fee calculated (only for "earn" transactions)
     created_at: datetime
 
     class Config:
@@ -768,19 +755,6 @@ class StoreWithAccessCode(StoreResponse):
     access_code: str
 
 
-# ============= TRANSACTION FEE SCHEMAS =============
-
-class TransactionFee(BaseModel):
-    """5% fee calculation for each transaction"""
-    transaction_id: str
-    transaction_amount: int
-    fee_percentage: float = 5.0  # 5% fee
-    fee_amount: int  # Calculated: transaction_amount * 0.05
-    owner_id: str
-    store_id: str
-    created_at: datetime
-
-
 class PaymentProof(BaseModel):
     """Payment proof uploaded by merchant"""
     file_name: str
@@ -806,112 +780,10 @@ class RegistrationPaymentResponse(BaseModel):
         from_attributes = True
 
 
-class InvoiceStatus(str, Enum):
-    PENDING = "pending"
-    PAID = "paid"
-    VERIFIED = "verified"
-    REJECTED = "rejected"
-    OVERDUE = "overdue"
-
-
-class MonthlyInvoice(BaseModel):
-    """Monthly invoice for owner showing all fees"""
-    id: str
-    owner_id: str
-    owner_name: str
-    business_name: Optional[str] = None
-    store_ids: List[str]
-    month: int  # 1-12
-    year: int
-    total_transactions: int
-    total_transaction_amount: int  # Total IDR processed (gross revenue)
-    total_fee_amount: int  # Total 5% fee
-    unique_code: int = 0  # Unique payment code (1-999) for bank transfer identification
-    total_with_unique_code: int = 0  # Total fee + unique code (amount to transfer)
-    invoice_status: InvoiceStatus  # pending, paid, verified, rejected, overdue
-    system_status: str = "ACTIVE"
-    billing_period_start: datetime  # 1st of billing month
-    billing_period_end: datetime  # Last day of billing month
-    payment_available_date: datetime  # When payment can be made (1st of next month)
-    can_pay: bool = False  # True if current date >= payment_available_date
-    due_date: datetime  # Payment deadline (e.g., 10th of next month)
-    payment_proof: Optional[PaymentProof] = None
-    verified_at: Optional[datetime] = None
-    verified_by: Optional[str] = None  # Admin user ID who verified
-    rejected_at: Optional[datetime] = None
-    rejected_by: Optional[str] = None  # Admin user ID who rejected
-    rejection_reason: Optional[str] = None  # Reason for rejection
-    paid_at: Optional[datetime] = None
-    created_at: datetime
-
-
-class MonthlyInvoiceResponse(BaseModel):
-    """Monthly invoice with detailed breakdown"""
-    invoice: MonthlyInvoice
-    transactions_breakdown: List[TransactionFee]  # All transactions for this month
-
-
-class PaymentProofUpload(BaseModel):
-    """Upload payment proof for invoice"""
-    invoice_id: str
-    file_name: str
-    file_url: str  # URL where file is stored
-
-
-class InvoiceVerification(BaseModel):
-    """Admin verifies payment"""
-    invoice_id: str
-    verified: bool = True
-
-
-class InvoiceRejection(BaseModel):
-    """Admin rejects payment with reason"""
-    invoice_id: str
-    reason: str  # Reason for rejection
-
-
 # ============= ADMIN DASHBOARD SCHEMAS =============
 
-class MerchantBillingInfo(BaseModel):
-    """Merchant billing information for admin dashboard"""
-    merchant_id: str
-    merchant_name: str
-    business_name: Optional[str] = None
-    email: str
-    total_customers: int
-    total_stores: int
-    store_category: Optional[str] = None  # Primary store category
-    month_revenue: int  # Gross revenue for the month
-    month_fee_due: int  # 5% fee due
-    unique_code: int = 0  # Unique payment code for bank transfer identification
-    total_with_unique_code: int = 0  # Fee + unique code (what owner actually pays)
-    billing_status: str = "trial"  # trial, trial_expired, active, suspended
-    trial_expires_at: Optional[datetime] = None
-    trial_days_remaining: Optional[int] = None
-    activated_at: Optional[datetime] = None
-    invoice_status: InvoiceStatus
-    payment_proof: Optional[PaymentProof] = None
-    invoice_id: Optional[str] = None
-    rejection_reason: Optional[str] = None
-    is_suspended: bool = False
-    suspended_at: Optional[datetime] = None
-    created_at: Optional[datetime] = None
-
-
-class AdminDashboardSummary(BaseModel):
-    """Summary statistics for admin dashboard"""
-    total_active_merchants: int
-    total_revenue: int  # 5% of all merchant revenues
-    system_status: str = "ACTIVE"
-    current_month: int
-    current_year: int
-    merchants_paid: int
-    merchants_pending: int
-
-
 class MerchantQuotaInfo(BaseModel):
-    """Merchant quota/token information for admin dashboard — current-model replacement
-    for MerchantBillingInfo above (trial/5%-fee/monthly-invoice)."""
+    """Merchant quota/token information for admin dashboard."""
     merchant_id: str
     merchant_name: str
     business_name: Optional[str] = None
@@ -930,8 +802,8 @@ class MerchantQuotaInfo(BaseModel):
 
 
 class AdminDashboardQuotaSummary(BaseModel):
-    """Current-model replacement for AdminDashboardSummary — no monthly billing cycle,
-    revenue is total verified top-up/registration-payment income instead of a 5% cut."""
+    """Summary statistics for the admin dashboard. Revenue is total verified
+    top-up/registration-payment income (quota is a prepaid balance, not a billing cycle)."""
     total_active_merchants: int
     total_quota_revenue: int  # sum of verified registration_payments + quota_topups amounts
     merchants_aman: int
@@ -978,7 +850,6 @@ class SurveyResponseOut(SurveyResponseCreate):
 
 
 # ============= QUOTA / TOKEN BILLING SCHEMAS =============
-# Replaces the legacy 5%-fee model (BillingStatus, MonthlyInvoice, TransactionFee above).
 # 1 quota token = 1 successful transaction cycle (WA point notification OR reward redemption).
 
 class QuotaPlan(BaseModel):
