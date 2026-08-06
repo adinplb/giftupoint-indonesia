@@ -13,7 +13,6 @@ import ScannerView from './cashier/ScannerView';
 import SuccessView from './cashier/SuccessView';
 import FailureView from './cashier/FailureView';
 import DeactivateConfirmationModal from './cashier/DeactivateConfirmationModal';
-import NotificationModal from './cashier/NotificationModal';
 import CashierSupportView from './cashier/CashierSupportView';
 import CashierAccountView from './cashier/CashierAccountView';
 import CashierRewardsView from './cashier/CashierRewardsView';
@@ -48,12 +47,9 @@ export default function CashierDashboard() {
   const [isOfferModalOpen, setOfferModalOpen] = useState(false);
   const [customerForOffer, setCustomerForOffer] = useState(null);
   const [generatedMessage, setGeneratedMessage] = useState('');
-  const [isGeneratingMessage, setIsGeneratingMessage] = useState(false);
   const [isNewCustomerFlow, setIsNewCustomerFlow] = useState(false);
   const [isDeactivateModalOpen, setDeactivateModalOpen] = useState(false);
   const [customerToDeactivate, setCustomerToDeactivate] = useState(null);
-  const [isNotificationModalOpen, setNotificationModalOpen] = useState(false);
-  const [customerForNotification, setCustomerForNotification] = useState(null);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [customerToEdit, setCustomerToEdit] = useState(null);
 
@@ -329,10 +325,6 @@ export default function CashierDashboard() {
               setSelectedCustomer(c);
               setRedeemModalOpen(true);
             }}
-            onOpenNotificationModal={(c) => {
-              setCustomerForNotification(c);
-              setNotificationModalOpen(true);
-            }}
             onOpenDeactivateModal={(c) => {
               setCustomerToDeactivate(c);
               setDeactivateModalOpen(true);
@@ -509,17 +501,6 @@ export default function CashierDashboard() {
           onClose={() => {
             setDeactivateModalOpen(false);
             setCustomerToDeactivate(null);
-          }}
-        />
-      )}
-
-      {/* Send Notification/Promo Modal */}
-      {isNotificationModalOpen && (
-        <NotificationModal
-          customer={customerForNotification}
-          onClose={() => {
-            setNotificationModalOpen(false);
-            setCustomerForNotification(null);
           }}
         />
       )}

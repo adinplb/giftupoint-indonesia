@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Bell, Trash2, Search, Users, Crown, Award, Medal, Filter, Gem, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Check, MoreVertical, Edit3, Trash2, Search, Users, Crown, Award, Medal, Filter, Gem, Trophy } from 'lucide-react';
 import MetricTooltip from '../MetricTooltip';
 
 const ITEMS_PER_PAGE = 10;
@@ -24,8 +24,10 @@ const getTierBadge = (tier) => {
   }
 };
 
-// Dropdown Menu Component
-function ActionDropdown({ customer, onEdit, onNotification, onDeactivate, openUpward = false }) {
+// Dropdown Menu Component — single hamburger icon exposing all per-member actions,
+// replacing the previous mix of 2 standalone icon buttons (Plus/Check, which cashiers
+// found confusing) plus a separate dropdown for the remaining actions.
+function ActionDropdown({ customer, onInputPoints, onRedeem, onEdit, onDeactivate, openUpward = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -43,14 +45,28 @@ function ActionDropdown({ customer, onEdit, onNotification, onDeactivate, openUp
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-all"
-        title="More Actions"
+        className="p-3 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 transition-all"
+        title="Actions"
       >
         <MoreVertical className="w-4 h-4" />
       </button>
-      
+
       {isOpen && (
-        <div className={`absolute right-0 w-44 bg-white rounded-xl shadow-xl border-2 border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-200 ${openUpward ? 'bottom-full mb-2' : 'mt-2'}`}>
+        <div className={`absolute right-0 w-48 bg-white rounded-xl shadow-xl border-2 border-slate-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-200 ${openUpward ? 'bottom-full mb-2' : 'mt-2'}`}>
+          <button
+            onClick={() => { onInputPoints(customer); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
+          >
+            <Plus className="w-4 h-4 text-slate-500" />
+            Input Transaksi
+          </button>
+          <button
+            onClick={() => { onRedeem(customer); setIsOpen(false); }}
+            className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
+          >
+            <Check className="w-4 h-4 text-brand-purple" />
+            Redeem Reward
+          </button>
           <button
             onClick={() => { onEdit(customer); setIsOpen(false); }}
             className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
@@ -58,20 +74,13 @@ function ActionDropdown({ customer, onEdit, onNotification, onDeactivate, openUp
             <Edit3 className="w-4 h-4 text-slate-500" />
             Edit Customer
           </button>
-          <button
-            onClick={() => { onNotification(customer); setIsOpen(false); }}
-            className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
-          >
-            <Bell className="w-4 h-4 text-brand-purple" />
-            Kirim Promo
-          </button>
           <div className="border-t border-slate-100 my-1"></div>
           <button
             onClick={() => { onDeactivate(customer); setIsOpen(false); }}
             className="w-full px-4 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
-            Delete Member
+            Deactivate
           </button>
         </div>
       )}
@@ -83,7 +92,6 @@ export default function ManualRedeemView({
   customers,
   onOpenInputModal,
   onOpenRedeemModal,
-  onOpenNotificationModal,
   onOpenDeactivateModal,
   onOpenEditModal,
   tieringUnlocked = true
@@ -91,6 +99,8 @@ export default function ManualRedeemView({
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'bronze' | 'gold' | 'platinum'
+  const [tableCanScrollRight, setTableCanScrollRight] = useState(false);
+  const tableScrollRef = useRef(null);
 
   const filteredCustomers = useMemo(() => {
     return customers.filter(customer => {
@@ -115,6 +125,23 @@ export default function ManualRedeemView({
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     return filteredCustomers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
   }, [filteredCustomers, currentPage]);
+
+  // Table only scrolls horizontally on narrower desktop widths (e.g. tablet, md breakpoint);
+  // surface a fading edge hint so the Actions column being off-screen doesn't look broken.
+  useEffect(() => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    const updateScrollHint = () => {
+      setTableCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    };
+    updateScrollHint();
+    el.addEventListener('scroll', updateScrollHint);
+    window.addEventListener('resize', updateScrollHint);
+    return () => {
+      el.removeEventListener('scroll', updateScrollHint);
+      window.removeEventListener('resize', updateScrollHint);
+    };
+  }, [paginatedCustomers]);
 
   // Calculate tier statistics
   const tierStats = useMemo(() => {
@@ -308,7 +335,8 @@ export default function ManualRedeemView({
 
         {filteredCustomers.length > 0 ? (
           <>
-            <div style={{ overflowX: 'auto', overflowY: 'visible' }}>
+            <div className="relative">
+              <div ref={tableScrollRef} style={{ overflowX: 'auto', overflowY: 'visible' }}>
               <table className="w-full table-brutalist">
                 <thead>
                   <tr>
@@ -366,25 +394,12 @@ export default function ManualRedeemView({
                         <span className="text-sm font-medium text-slate-600">{customer.lastVisit.split(' ')[0]}</span>
                       </td>
                       <td className="px-6 py-5 whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => onOpenInputModal(customer)}
-                            className="p-2.5 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-all shadow-sm"
-                            title="Add Points"
-                          >
-                            <Plus className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => onOpenRedeemModal(customer)}
-                            className="p-2.5 bg-brand-purple text-white rounded-lg hover:bg-brand-purple/90 transition-all shadow-sm"
-                            title="Tukar Poin"
-                          >
-                            <Check className="w-5 h-5" />
-                          </button>
+                        <div className="flex items-center justify-center">
                           <ActionDropdown
                             customer={customer}
+                            onInputPoints={onOpenInputModal}
+                            onRedeem={onOpenRedeemModal}
                             onEdit={onOpenEditModal}
-                            onNotification={onOpenNotificationModal}
                             onDeactivate={onOpenDeactivateModal}
                             openUpward={openUpward}
                           />
@@ -399,6 +414,13 @@ export default function ManualRedeemView({
               {paginatedCustomers.length <= 3 && (
                 <div className="h-32"></div>
               )}
+              </div>
+              {/* Fading edge hint: on narrower desktop widths (e.g. tablet) the table
+                  scrolls horizontally to reach the Actions column; without this the
+                  cut-off column looks broken rather than scrollable. */}
+              {tableCanScrollRight && (
+                <div className="pointer-events-none absolute top-0 right-0 bottom-0 w-10 bg-gradient-to-l from-white to-transparent" />
+              )}
             </div>
 
             {/* Desktop Pagination */}
@@ -411,7 +433,7 @@ export default function ManualRedeemView({
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="p-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -433,7 +455,7 @@ export default function ManualRedeemView({
                   <button
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="p-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -508,25 +530,12 @@ export default function ManualRedeemView({
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onOpenInputModal(customer)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-all shadow-sm font-semibold"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Add Points
-                  </button>
-                  <button
-                    onClick={() => onOpenRedeemModal(customer)}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 bg-brand-purple text-white rounded-xl hover:bg-brand-purple/90 transition-all shadow-sm font-semibold"
-                  >
-                    <Check className="w-4 h-4" />
-                    Tukar Poin
-                  </button>
+                <div className="flex items-center justify-end">
                   <ActionDropdown
                     customer={customer}
+                    onInputPoints={onOpenInputModal}
+                    onRedeem={onOpenRedeemModal}
                     onEdit={onOpenEditModal}
-                    onNotification={onOpenNotificationModal}
                     onDeactivate={onOpenDeactivateModal}
                     openUpward={openUpward}
                   />
@@ -546,7 +555,7 @@ export default function ManualRedeemView({
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="p-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -556,7 +565,7 @@ export default function ManualRedeemView({
                   <button
                     onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="p-3 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

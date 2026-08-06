@@ -26,10 +26,15 @@ ADMIN_ACCESS_CODE = getattr(settings, 'ADMIN_ACCESS_CODE', 'GIFTU2024')
 
 
 async def generate_access_code(length: int = 8) -> str:
-    """Generate a unique access code for store/owner"""
+    """Generate a unique access code for store/owner.
+
+    This code is the SOLE credential for cashier login (no password) — must
+    be generated with `secrets`, not `random`, so it isn't predictable to an
+    attacker scripting an access-code brute-force attempt.
+    """
     while True:
         # Generate alphanumeric code (uppercase letters and digits)
-        code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
+        code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(length))
 
         # Check if code already exists in stores
         existing = await db.get_store_by_access_code(code)
@@ -39,7 +44,7 @@ async def generate_access_code(length: int = 8) -> str:
 
 def generate_default_password() -> str:
     """Generate a random default password"""
-    return ''.join(random.choices(string.ascii_letters + string.digits, k=12))
+    return ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
 
 
 @router.post("/owner", response_model=OwnerRegistrationResponse, status_code=status.HTTP_201_CREATED)

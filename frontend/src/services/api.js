@@ -139,13 +139,6 @@ export const redemptionsAPI = {
   updateStatus: (id, data) => api.put(`/rewards/redemptions/${id}`, data),
 };
 
-// WhatsApp API (UTILITY messages only)
-export const whatsappAPI = {
-  sendRewardToCustomer: (data) => api.post('/whatsapp/send-reward-to-customer', data),
-  sendMultiMerchant: (data) => api.post('/whatsapp/send-multi-merchant', data),
-  sendDeactivation: (data) => api.post('/whatsapp/send-deactivation', data),
-};
-
 // Survey API (Pre-registration survey)
 export const surveyAPI = {
   submit: (data) => api.post('/survey', data),
