@@ -43,7 +43,7 @@ services:
       
       # Twilio Webhook Security
       - TWILIO_VALIDATE_WEBHOOK=${TWILIO_VALIDATE_WEBHOOK:-true}
-      - TWILIO_STRICT_SIGNATURE=${TWILIO_STRICT_SIGNATURE:-false}
+      - TWILIO_STRICT_SIGNATURE=${TWILIO_STRICT_SIGNATURE:-true}
       - TWILIO_WEBHOOK_URL=${TWILIO_WEBHOOK_URL:-https://api.giftupoint.com}
       
       # AI (Optional)

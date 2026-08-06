@@ -31,6 +31,7 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   const [whatsapp, setWhatsapp] = useState(''); // Store WITHOUT 62 prefix
   const [transactionAmount, setTransactionAmount] = useState('');
   const [calculatedPoints, setCalculatedPoints] = useState(0);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const formRef = useRef(null);
 
   useEffect(() => {
@@ -43,22 +44,27 @@ export default function MainHub({ onAddCustomer, pointRules }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name.trim() || !whatsapp.trim()) return;
-    
+    setShowConfirmation(true);
+  };
+
+  const handleConfirm = () => {
     // Format phone number to 62XXXXXXXXXX
     const formattedPhone = formatPhoneNumber(whatsapp);
-    
-    onAddCustomer({ 
-      name, 
-      whatsapp: formattedPhone, 
+
+    onAddCustomer({
+      name,
+      whatsapp: formattedPhone,
       points: calculatedPoints,
       transactionAmount: Number(transactionAmount) || 0
     });
     setName('');
     setWhatsapp('');
     setTransactionAmount('');
+    setShowConfirmation(false);
   };
 
   return (
+    <>
     <div className="max-w-2xl mx-auto">
       {/* Hero Header - Smaller on tablets to save space */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] border-4 border-slate-900 shadow-[6px_6px_0_#5EEAD4] sm:shadow-[12px_12px_0_#5EEAD4] bg-gradient-to-r from-brand-teal via-teal-400 to-emerald-400 p-3 sm:p-4 md:p-8 mb-3 sm:mb-4 md:mb-8">
@@ -158,5 +164,62 @@ export default function MainHub({ onAddCustomer, pointRules }) {
         </button>
       </form>
     </div>
+
+    {showConfirmation && (
+      <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+        <div className="bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-in zoom-in duration-300">
+          <div className="p-8 border-b border-slate-100 bg-amber-50 flex justify-between items-center">
+            <h2 className="text-xl font-black text-slate-800 tracking-tight">Konfirmasi Data Member</h2>
+            <button onClick={() => setShowConfirmation(false)} className="text-slate-400 hover:text-slate-600 text-2xl leading-none">
+              &times;
+            </button>
+          </div>
+          <div className="p-8 space-y-6">
+            <p className="text-center text-slate-600 font-medium">
+              Pastikan data pelanggan sudah benar:
+            </p>
+
+            <div className="bg-slate-50 rounded-2xl p-6 space-y-4">
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-sm text-slate-500">Nama</span>
+                <span className="font-bold text-slate-800 text-right">{name}</span>
+              </div>
+              <div className="border-t border-slate-200"></div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-sm text-slate-500">Nomor WhatsApp</span>
+                <span className="font-bold text-slate-800">+62{whatsapp}</span>
+              </div>
+              <div className="border-t border-slate-200"></div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-sm text-slate-500">Total Transaksi</span>
+                <span className="font-bold text-slate-800 text-lg">Rp {new Intl.NumberFormat('id-ID').format(Number(transactionAmount) || 0)}</span>
+              </div>
+              <div className="border-t border-slate-200"></div>
+              <div className="flex justify-between items-center gap-4">
+                <span className="text-sm text-slate-500">Poin Yang Didapat</span>
+                <span className="font-bold text-emerald-600 text-lg">+{calculatedPoints} poin</span>
+              </div>
+            </div>
+          </div>
+          <div className="p-8 pt-0 grid grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => setShowConfirmation(false)}
+              className="py-4 bg-slate-100 text-slate-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-200 transition-all"
+            >
+              Kembali
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className="py-4 bg-emerald-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-emerald-700 active:scale-95 transition-all shadow-xl"
+            >
+              Ya, Daftarkan
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

@@ -348,7 +348,7 @@ export default function AdminDashboard() {
                     <button
                       onClick={() => openSuspendModal(merchant)}
                       disabled={suspendingMerchant === merchant.merchant_id}
-                      className={`btn-modern px-2.5 py-1.5 text-xs rounded-lg transition font-semibold ${
+                      className={`btn-modern px-3.5 py-2.5 text-xs rounded-lg transition font-semibold ${
                         merchant.is_suspended ? 'bg-green-50 text-green-700 hover:bg-green-100' : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
                       }`}
                     >
@@ -357,7 +357,7 @@ export default function AdminDashboard() {
                     <button
                       onClick={() => openDeleteModal(merchant)}
                       disabled={deletingMerchant === merchant.merchant_id}
-                      className="btn-modern px-2.5 py-1.5 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
+                      className="btn-modern px-3.5 py-2.5 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
                     >
                       {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                     </button>
@@ -433,7 +433,7 @@ export default function AdminDashboard() {
                           <button
                             onClick={() => openSuspendModal(merchant)}
                             disabled={suspendingMerchant === merchant.merchant_id}
-                            className={`btn-modern px-2.5 py-1 text-xs rounded-lg transition font-semibold ${
+                            className={`btn-modern px-3 py-2 text-xs rounded-lg transition font-semibold ${
                               merchant.is_suspended
                                 ? 'bg-green-50 text-green-700 hover:bg-green-100'
                                 : 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100'
@@ -447,7 +447,7 @@ export default function AdminDashboard() {
                           <button
                             onClick={() => openDeleteModal(merchant)}
                             disabled={deletingMerchant === merchant.merchant_id}
-                            className="btn-modern px-2.5 py-1 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
+                            className="btn-modern px-3 py-2 text-xs bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition disabled:opacity-50 font-semibold"
                             title="Hapus permanen"
                           >
                             {deletingMerchant === merchant.merchant_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
