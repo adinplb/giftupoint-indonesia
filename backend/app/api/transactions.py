@@ -4,7 +4,7 @@ from ..models.schemas import TransactionCreate, TransactionCreateManual, Transac
 from ..core.security import get_current_user, require_role, require_quota_available, resolve_owner_for_quota
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
-from .customers import get_customer_name_for_store
+from .customers import get_customer_name_for_store, get_caller_store_ids
 import logging
 
 logger = logging.getLogger(__name__)
@@ -375,7 +375,7 @@ async def get_customer_transaction_history(
     limit: int = Query(50, ge=1, le=200),
     current_user: dict = Depends(get_current_user)
 ):
-    """Get transaction history for a specific customer"""
+    """Get transaction history for a specific customer, scoped to the caller's own store(s)"""
 
     customer = await db.get("customers", customer_id)
     if not customer:
@@ -384,6 +384,36 @@ async def get_customer_transaction_history(
             detail="Customer not found"
         )
 
-    transactions = await db.get_customer_transactions(customer_id, store_id, limit)
+    caller_store_ids = await get_caller_store_ids(current_user)
+
+    if caller_store_ids is not None:
+        # Caller must have a membership with this customer at one of their own
+        # stores — otherwise 404 (not an empty list), so a 200-with-[] response
+        # can't be used to fingerprint whether a given customer_id exists at all.
+        customer_store_ids = [m.get("store_id") for m in customer.get("memberships", [])]
+        if not any(sid in caller_store_ids for sid in customer_store_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Customer not found"
+            )
+        if store_id is not None and store_id not in caller_store_ids:
+            # Caller explicitly asked for a store that isn't theirs — 404 rather
+            # than silently ignoring it, consistent with other IDOR fixes here.
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Customer not found"
+            )
+        if store_id is None:
+            # No store filter given (would otherwise return history across every
+            # merchant this customer has visited) — restrict to the caller's own
+            # store(s) so one merchant can't read another's transaction history.
+            all_transactions = []
+            for sid in caller_store_ids:
+                all_transactions.extend(await db.get_customer_transactions(customer_id, sid, limit))
+            transactions = all_transactions[:limit]
+        else:
+            transactions = await db.get_customer_transactions(customer_id, store_id, limit)
+    else:
+        transactions = await db.get_customer_transactions(customer_id, store_id, limit)
 
     return [TransactionResponse(**transaction) for transaction in transactions]

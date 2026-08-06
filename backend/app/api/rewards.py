@@ -15,7 +15,7 @@ from ..core.security import get_current_user, require_role, require_quota_availa
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 from ..utils.qrcode_generator import generate_qr_code_base64
-from .customers import get_customer_name_for_store
+from .customers import get_customer_name_for_store, get_caller_store_ids
 from datetime import datetime
 import logging
 
@@ -295,8 +295,8 @@ async def get_customer_redemptions(
     limit: int = Query(50, ge=1, le=200),
     current_user: dict = Depends(get_current_user)
 ):
-    """Get all redemptions for a specific customer"""
-    
+    """Get all redemptions for a specific customer, scoped to the caller's own store(s)"""
+
     # Verify customer exists
     customer = await db.get("customers", customer_id)
     if not customer:
@@ -304,14 +304,33 @@ async def get_customer_redemptions(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Customer not found"
         )
-    
+
+    caller_store_ids = await get_caller_store_ids(current_user)
+
+    if caller_store_ids is not None:
+        # Caller must have a membership with this customer at one of their own
+        # stores — otherwise 404, so a 200-with-[] response can't be used to
+        # fingerprint whether a given customer_id exists at all.
+        customer_store_ids = [m.get("store_id") for m in customer.get("memberships", [])]
+        if not any(sid in caller_store_ids for sid in customer_store_ids):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Customer not found"
+            )
+
     redemptions = await db.query(
         "redemptions",
         filters=[("customer_id", "==", customer_id)],
         order_by="-created_at",
         limit=limit
     )
-    
+
+    # Scope to the caller's own store(s) — a customer can redeem rewards at
+    # multiple merchants; one merchant must never see another's redemption
+    # history for the same shared customer record.
+    if caller_store_ids is not None:
+        redemptions = [r for r in redemptions if r.get("store_id") in caller_store_ids]
+
     # Enrich with reward info and QR codes
     for redemption in redemptions:
         redemption["qr_code_data_url"] = generate_qr_code_base64(
@@ -331,10 +350,19 @@ async def get_redemption(
     redemption_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    """Get redemption by ID"""
+    """Get redemption by ID, scoped to the caller's own store(s)"""
 
     redemption = await db.get("redemptions", redemption_id)
     if not redemption:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Redemption not found"
+        )
+
+    # 404 (not 403) if this redemption isn't at one of the caller's stores —
+    # avoids leaking "this ID is valid, just not yours" to someone enumerating IDs.
+    caller_store_ids = await get_caller_store_ids(current_user)
+    if caller_store_ids is not None and redemption.get("store_id") not in caller_store_ids:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Redemption not found"

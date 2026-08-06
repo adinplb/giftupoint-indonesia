@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from .core.config import settings
-from .api import auth, stores, customers, transactions, rewards, point_rules, ai_tools, registration, whatsapp, merchants, survey, quota, analytics
+from .api import auth, stores, customers, transactions, rewards, point_rules, registration, whatsapp, merchants, survey, quota, analytics
 from .services.mongodb import db
 
 # Create uploads directory for store images
@@ -49,7 +49,6 @@ app.include_router(customers.router, prefix=settings.API_V1_PREFIX)
 app.include_router(point_rules.router, prefix=settings.API_V1_PREFIX)  # Point rules
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(rewards.router, prefix=settings.API_V1_PREFIX)
-app.include_router(ai_tools.router, prefix=settings.API_V1_PREFIX)  # AI Tools
 app.include_router(whatsapp.router, prefix=settings.API_V1_PREFIX)  # WhatsApp Broadcast (Twilio)
 app.include_router(merchants.router, prefix=settings.API_V1_PREFIX)  # Admin merchant management (suspend/unsuspend/delete)
 app.include_router(survey.router, prefix=settings.API_V1_PREFIX)   # Survey pre-registrasi

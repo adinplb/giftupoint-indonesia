@@ -2,21 +2,17 @@
 WhatsApp API
 Handles sending WhatsApp notifications to customers
 
-Endpoints (UTILITY messages only):
-1. POST /send-reward-to-customer - Send reward promo to a single customer
-2. POST /send-multi-merchant - Send multi-merchant info to specific customer
-3. POST /send-deactivation - Send deactivation notice to specific customer
-4. POST /webhook - Handle Twilio webhook callbacks for button interactions
+Endpoints:
+1. POST /webhook - Handle Twilio webhook callbacks for button interactions
 """
 
-from fastapi import APIRouter, HTTPException, Depends, status, Form, Request
+from fastapi import APIRouter, HTTPException, Depends, status, Request
 import traceback
 import asyncio
 import os
-from pydantic import BaseModel
-from typing import List, Optional
 from datetime import datetime
 from ..core.security import get_current_user
+from ..core.logging_utils import redact_phone
 from ..services.mongodb import db
 from ..services.whatsapp_service import whatsapp_service
 import logging
@@ -24,290 +20,6 @@ import logging
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/whatsapp", tags=["WhatsApp"])
-
-
-class SendRewardToCustomerRequest(BaseModel):
-    """Request to send reward promo to a single customer"""
-    customer_id: str
-    store_id: str
-
-
-class SendMultiMerchantRequest(BaseModel):
-    customer_phone: str
-    customer_name: str
-
-
-class SendDeactivationRequest(BaseModel):
-    customer_phone: str
-    customer_name: str
-    business_name: str
-
-
-@router.post("/send-reward-to-customer", status_code=status.HTTP_200_OK)
-async def send_reward_to_customer(
-    request: SendRewardToCustomerRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """
-    Send rewards catalog to a single customer (Cashier clicks "Kirim Promo")
-    
-    This sends a WhatsApp message with the current ACTIVE rewards catalog
-    to a specific customer.
-    """
-    
-    # Verify access and get store info
-    store = await db.get("stores", request.store_id)
-    if not store:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Store not found"
-        )
-    
-    owner_id = None
-    if current_user["role"] == "owner":
-        if store.get("owner_id") != current_user["user_id"]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-        owner_id = current_user["user_id"]
-    elif current_user["role"] == "cashier":
-        user = await db.get("users", current_user["user_id"])
-        if not user or user.get("store_id") != request.store_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied"
-            )
-        owner_id = user.get("owner_id")
-    
-    # Get customer
-    customer = await db.get("customers", request.customer_id)
-    if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found"
-        )
-    
-    # Get customer's membership points for this store
-    memberships = customer.get("memberships", [])
-    membership = next((m for m in memberships if m.get("store_id") == request.store_id), None)
-    customer_points = membership.get("total_points", 0) if membership else 0
-    
-    # Get all active rewards for this store
-    all_rewards = await db.query("rewards", {})
-    now = datetime.utcnow()
-    
-    store_rewards = []
-    for r in all_rewards:
-        reward_store_id = r.get("store_id")
-        reward_owner_id = r.get("owner_id")
-        
-        if reward_store_id and reward_store_id != request.store_id:
-            continue
-        if not reward_store_id and reward_owner_id != owner_id:
-            continue
-        
-        if not r.get("is_active", True):
-            continue
-        
-        # Check date validity
-        valid_from = r.get("valid_from")
-        valid_until = r.get("valid_until")
-        
-        if valid_from:
-            if isinstance(valid_from, str):
-                try:
-                    valid_from = valid_from.replace('Z', '').replace('+00:00', '')
-                    if 'T' in valid_from:
-                        valid_from = datetime.fromisoformat(valid_from)
-                    else:
-                        valid_from = datetime.strptime(valid_from, '%Y-%m-%d')
-                except Exception:
-                    valid_from = None
-            elif not isinstance(valid_from, datetime):
-                valid_from = None
-        
-        if valid_until:
-            if isinstance(valid_until, str):
-                try:
-                    valid_until = valid_until.replace('Z', '').replace('+00:00', '')
-                    if 'T' in valid_until:
-                        valid_until = datetime.fromisoformat(valid_until)
-                    else:
-                        valid_until = datetime.strptime(valid_until, '%Y-%m-%d')
-                except Exception:
-                    valid_until = None
-            elif not isinstance(valid_until, datetime):
-                valid_until = None
-        
-        if valid_from and now < valid_from:
-            continue
-        
-        if valid_until:
-            end_of_day = valid_until.replace(hour=23, minute=59, second=59) if hasattr(valid_until, 'replace') else valid_until
-            if now > end_of_day:
-                continue
-        
-        store_rewards.append({
-            "name": r["name"],
-            "points_required": r["points_required"],
-            "description": r.get("description", "")
-        })
-    
-    if not store_rewards:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Tidak ada reward aktif saat ini"
-        )
-    
-    # Send WhatsApp message
-    result = await whatsapp_service.send_rewards_catalog(
-        customer_phone=customer["whatsapp_number"],
-        customer_name=customer["full_name"],
-        business_name=store["name"],
-        rewards=store_rewards,
-        customer_points=customer_points
-    )
-    
-    if result:
-        return {
-            "message": f"Promo berhasil dikirim ke {customer['full_name']}",
-            "success": True
-        }
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Gagal mengirim promo via WhatsApp"
-        )
-
-
-@router.post("/send-multi-merchant", status_code=status.HTTP_200_OK)
-async def send_multi_merchant_info(
-    request: SendMultiMerchantRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """
-    Send multi-merchant information using WhatsApp Interactive List (UTILITY message)
-
-    This shows the customer all their loyalty cards across different merchants,
-    similar to a digital wallet view.
-    """
-
-    # Get customer by phone number
-    all_customers = await db.query("customers", {})
-    customer = None
-
-    for c in all_customers:
-        if c.get("whatsapp_number") == request.customer_phone:
-            customer = c
-            break
-
-    if not customer:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Customer not found"
-        )
-
-    # Get all merchant cards for this customer
-    merchant_cards = []
-
-    for membership in customer.get("memberships", []):
-        store_id = membership.get("store_id")
-        store = await db.get("stores", store_id)
-
-        if not store:
-            continue
-
-        # Count active rewards for this store
-        all_rewards = await db.query("rewards", {})
-        rewards_count = len([
-            r for r in all_rewards
-            if r.get("store_id") == store_id and r.get("is_active", True)
-        ])
-
-        merchant_cards.append({
-            "business_name": store.get("name", "Unknown Store"),
-            "points": membership.get("total_points", 0),
-            "rewards_count": rewards_count,
-            "tier": membership.get("tier", "BRONZE")
-        })
-
-    if not merchant_cards:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No merchant memberships found for this customer"
-        )
-
-    # Send multi-merchant info (WhatsApp Interactive List)
-    try:
-        result = await whatsapp_service.send_multi_merchant_info(
-            customer_phone=request.customer_phone,
-            customer_name=request.customer_name,
-            merchant_cards=merchant_cards
-        )
-
-        if result:
-            return {
-                "message": f"Multi-merchant info sent to {request.customer_name}",
-                "success": True,
-                "total_merchants": len(merchant_cards)
-            }
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to send WhatsApp message"
-            )
-
-    except Exception as e:
-        logger.error(f"Failed to send multi-merchant info: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to send multi-merchant info: {str(e)}"
-        )
-
-
-@router.post("/send-deactivation", status_code=status.HTTP_200_OK)
-async def send_deactivation_notice(
-    request: SendDeactivationRequest,
-    current_user: dict = Depends(get_current_user)
-):
-    """
-    Send membership deactivation notice to customer (UTILITY message)
-
-    This informs the customer about the deactivation procedure and consequences.
-    """
-
-    # Only owner or cashier can send deactivation notice
-    if current_user["role"] not in ["owner", "cashier"]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
-        )
-
-    try:
-        result = await whatsapp_service.send_deactivation_notice(
-            customer_phone=request.customer_phone,
-            customer_name=request.customer_name,
-            business_name=request.business_name
-        )
-
-        if result:
-            return {
-                "message": f"Deactivation notice sent to {request.customer_name}",
-                "success": True
-            }
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to send WhatsApp message"
-            )
-
-    except Exception as e:
-        logger.error(f"Failed to send deactivation notice: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to send deactivation notice: {str(e)}"
-        )
 
 
 @router.post("/webhook", status_code=status.HTTP_200_OK)
@@ -362,6 +74,13 @@ async def handle_twilio_webhook(request: Request):
         # Check if signature validation is enabled (can be disabled for development)
         validate_signature = os.getenv("TWILIO_VALIDATE_WEBHOOK", "true").lower() == "true"
         
+        # Default to true: an unauthenticated caller can otherwise POST directly to
+        # this endpoint with a spoofed `From` number and trigger real point deductions
+        # (redemptions) or leak another customer's transaction history. Set
+        # TWILIO_STRICT_SIGNATURE=false only for local dev without a public HTTPS
+        # tunnel for Twilio to sign requests against.
+        strict_mode = os.getenv("TWILIO_STRICT_SIGNATURE", "true").lower() == "true"
+
         if validate_signature and twilio_signature:
             is_valid = whatsapp_service.validate_webhook_signature(
                 url=webhook_url,
@@ -371,27 +90,35 @@ async def handle_twilio_webhook(request: Request):
             if not is_valid:
                 logger.warning(f"Invalid Twilio signature from {request.client.host}")
                 logger.warning(f"URL used: {webhook_url}, Signature: {twilio_signature[:20]}...")
-                # Don't raise exception - log and continue (Twilio URL validation is tricky behind proxies)
-                # You can enable strict mode by setting TWILIO_STRICT_SIGNATURE=true
-                strict_mode = os.getenv("TWILIO_STRICT_SIGNATURE", "false").lower() == "true"
                 if strict_mode:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail="Invalid webhook signature"
-                    )
+                    # Return directly rather than raise: this whole handler's outer
+                    # except-block swallows all exceptions (including HTTPException)
+                    # and returns 200 to avoid Twilio retries, so raising here would
+                    # silently fall through and still process the spoofed request.
+                    return {"status": "error", "message": "Invalid webhook signature"}
                 else:
                     logger.warning("Continuing despite invalid signature (strict mode disabled)")
         elif validate_signature and not twilio_signature:
             logger.warning("Missing X-Twilio-Signature header")
-            # In production, you might want to reject requests without signature
-            # For now, we'll log a warning and continue
+            if strict_mode:
+                return {"status": "error", "message": "Missing webhook signature"}
+            else:
+                logger.warning("Continuing despite missing signature (strict mode disabled)")
         
-        logger.info(f"Raw form data: {form_data}")
-
         from_number = form_data.get("From", "")
         message_body = form_data.get("Body", "")
         button_payload = form_data.get("ButtonPayload", "")
         list_id = form_data.get("ListId", "")
+
+        # Log only the fields we actually act on, with the phone number redacted —
+        # dumping the raw form/dict would print the customer's WhatsApp number and
+        # message body unredacted, and would silently start logging any new PII
+        # field Twilio adds to the payload in the future without anyone noticing.
+        logger.info(
+            f"Webhook form received - From: {redact_phone(from_number)}, "
+            f"ButtonPayload: {button_payload}, ListId: {list_id}, "
+            f"BodyLength: {len(message_body)}"
+        )
 
         # Clean phone number (remove whatsapp: prefix)
         if from_number.startswith("whatsapp:"):
@@ -399,8 +126,6 @@ async def handle_twilio_webhook(request: Request):
 
         # Remove + prefix if present
         clean_phone = from_number.lstrip("+")
-
-        logger.info(f"Webhook received - From: {clean_phone}, Button: {button_payload}, List: {list_id}, Body: {message_body}")
 
         # Handle button payloads from carousels
         if button_payload:
@@ -564,7 +289,7 @@ async def handle_twilio_webhook(request: Request):
         if message_body:
             message_body_stripped = message_body.strip()
             message_body_lower = message_body_stripped.lower()
-            logger.info(f"Received text message from {clean_phone}: {message_body_stripped}")
+            logger.info(f"Received text message from {redact_phone(clean_phone)} (length={len(message_body_stripped)})")
             
             # Handle "Cek Poin" text (fallback for button)
             if message_body_lower in ["cek poin", "cek_poin", "cekpoin"]:
@@ -611,7 +336,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         # Get customer by phone number
         customer = await db.get_customer_by_whatsapp(phone_number)
         if not customer:
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
                 message="*Nomor Belum Terdaftar*\n\nNomor WhatsApp ini belum terdaftar sebagai member.\n\n*Cara Daftar:*\nKunjungi toko partner GiftuPoint dan minta kasir mendaftarkan Anda.\n\n_GiftuPoint_"
@@ -666,7 +391,7 @@ async def handle_cek_poin_all_merchants(phone_number: str):
         )
         
         if list_picker_success:
-            logger.info(f"Sent points list-picker to {phone_number}: {len(memberships)} merchants")
+            logger.info(f"Sent points list-picker to {redact_phone(phone_number)}: {len(memberships)} merchants")
             return
         
         # Fallback: Send plain text message
@@ -719,7 +444,7 @@ async def _send_cek_poin_text_fallback(
         message=message
     )
     
-    logger.info(f"Sent text fallback points summary to {phone_number}")
+    logger.info(f"Sent text fallback points summary to {redact_phone(phone_number)}")
 
 
 async def handle_show_store_points(phone_number: str, store_id: str):
@@ -741,7 +466,7 @@ async def handle_show_store_points(phone_number: str, store_id: str):
         # Get customer by phone number
         customer = await db.get_customer_by_whatsapp(phone_number)
         if not customer:
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
                 message="*Nomor Belum Terdaftar*\n\nNomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar.\n\n_GiftuPoint_"
@@ -826,7 +551,7 @@ _GiftuPoint_"""
                 message=message
             )
         
-        logger.info(f"Sent store points to {phone_number} for store {store_id}: {customer_points} points, is_member={is_member}")
+        logger.info(f"Sent store points to {redact_phone(phone_number)} for store {store_id}: {customer_points} points, is_member={is_member}")
         
     except Exception as e:
         logger.error(f"Error handling show_store_points: {str(e)}")
@@ -851,7 +576,7 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         # Get customer by phone number
         customer = await db.get_customer_by_whatsapp(phone_number)
         if not customer:
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
                 message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
@@ -915,11 +640,11 @@ async def handle_lihat_reward_all_merchants(phone_number: str):
         )
         
         if list_picker_success:
-            logger.info(f"Sent rewards merchant list-picker to {phone_number} with {len(memberships_data)} stores")
+            logger.info(f"Sent rewards merchant list-picker to {redact_phone(phone_number)} with {len(memberships_data)} stores")
             return
         
         # Fallback to text summary if list-picker fails
-        logger.warning(f"List-picker failed for {phone_number}, falling back to text")
+        logger.warning(f"List-picker failed for {redact_phone(phone_number)}, falling back to text")
         await _send_lihat_reward_text_fallback(phone_number, customer_name, memberships_data)
         
     except Exception as e:
@@ -968,7 +693,7 @@ async def _send_lihat_reward_text_fallback(phone_number: str, customer_name: str
         message=message
     )
     
-    logger.info(f"Sent lihat_reward text fallback to {phone_number}")
+    logger.info(f"Sent lihat_reward text fallback to {redact_phone(phone_number)}")
 
 
 async def handle_check_rewards(phone_number: str, store_id: str):
@@ -982,7 +707,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
         # Get customer by phone number
         customer = await db.get_customer_by_whatsapp(phone_number)
         if not customer:
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
                 message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
@@ -1028,7 +753,7 @@ async def handle_check_rewards(phone_number: str, store_id: str):
             store_id=store_id
         )
         
-        logger.info(f"Sent reward list picker to {phone_number} for store {store_id}")
+        logger.info(f"Sent reward list picker to {redact_phone(phone_number)} for store {store_id}")
         
     except Exception as e:
         logger.error(f"Error handling CHECK_REWARDS: {str(e)}")
@@ -1049,7 +774,7 @@ async def handle_view_history(phone_number: str, store_id: str):
         # Get customer by phone number
         customer = await db.get_customer_by_whatsapp(phone_number)
         if not customer:
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await whatsapp_service.send_text_message(
                 to=phone_number,
                 message="*Nomor Belum Terdaftar*\n\nMaaf, nomor WhatsApp ini belum terdaftar sebagai member.\n\nKunjungi toko untuk mendaftar!\n\n_GiftuPoint_"
@@ -1080,7 +805,7 @@ async def handle_view_history(phone_number: str, store_id: str):
             transactions=transactions
         )
         
-        logger.info(f"Sent transaction history to {phone_number} for store {store_id}")
+        logger.info(f"Sent transaction history to {redact_phone(phone_number)} for store {store_id}")
         
     except Exception as e:
         logger.error(f"Error handling VIEW_HISTORY: {str(e)}")
@@ -1200,7 +925,7 @@ _GiftuPoint_"""
             message=message
         )
         
-        logger.info(f"Sent reward info for {reward_id} to {phone_number}")
+        logger.info(f"Sent reward info for {reward_id} to {redact_phone(phone_number)}")
         
     except Exception as e:
         logger.error(f"Error handling REWARD selection: {str(e)}")
@@ -1368,7 +1093,7 @@ _GiftuPoint_"""
             message=message
         )
         
-        logger.info(f"Sent how_to_earn info to {phone_number}")
+        logger.info(f"Sent how_to_earn info to {redact_phone(phone_number)}")
         
     except Exception as e:
         logger.error(f"Error handling HOW_TO_EARN: {str(e)}")
@@ -1461,7 +1186,7 @@ async def handle_lihat_merchant_by_category(phone_number: str, category: str):
         
         if not customer:
             # Customer not registered at all - show discovery message
-            logger.warning(f"Customer not found for phone: {phone_number}")
+            logger.warning(f"Customer not found for phone: {redact_phone(phone_number)}")
             await _send_category_discovery_message(phone_number, category, category_label)
             return
         
@@ -1500,7 +1225,7 @@ async def handle_lihat_merchant_by_category(phone_number: str, category: str):
             # Option 1: Show all available merchants in this category with discovery mode
             await _send_category_discovery_with_stores(phone_number, customer_name, category, category_label)
         
-        logger.info(f"Processed LIHAT_MERCHANT_{category.upper()} for {phone_number}: {len(member_stores)} member stores")
+        logger.info(f"Processed LIHAT_MERCHANT_{category.upper()} for {redact_phone(phone_number)}: {len(member_stores)} member stores")
         
     except Exception as e:
         logger.error(f"Error handling LIHAT_MERCHANT_{category}: {str(e)}")
@@ -1543,7 +1268,7 @@ async def _send_member_category_stores(
     )
     
     if list_picker_success:
-        logger.info(f"Sent category stores list-picker to {phone_number}")
+        logger.info(f"Sent category stores list-picker to {redact_phone(phone_number)}")
         return
     
     # Fallback to text message with better formatting
@@ -1648,7 +1373,7 @@ async def _send_category_discovery_with_stores(
     )
     
     if list_picker_success:
-        logger.info(f"Sent category discovery list-picker to {phone_number}")
+        logger.info(f"Sent category discovery list-picker to {redact_phone(phone_number)}")
         return
     
     # Fallback to text message with better formatting
@@ -1720,7 +1445,7 @@ async def handle_show_all_categories(phone_number: str):
         )
         
         if list_picker_success:
-            logger.info(f"Sent all categories list-picker to {phone_number}")
+            logger.info(f"Sent all categories list-picker to {redact_phone(phone_number)}")
             return
         
         # Fallback to text message
@@ -1744,7 +1469,7 @@ Ketik nama kategori untuk lihat merchant.
 _GiftuPoint_"""
         
         await whatsapp_service.send_text_message(to=phone_number, message=message)
-        logger.info(f"Sent category selection fallback to {phone_number}")
+        logger.info(f"Sent category selection fallback to {redact_phone(phone_number)}")
         
     except Exception as e:
         logger.error(f"Error handling KATEGORI_LAINNYA: {str(e)}")
@@ -1774,7 +1499,7 @@ async def handle_merchant_category_carousel(phone_number: str):
         )
         
         if carousel_success:
-            logger.info(f"Sent category carousel to {phone_number}")
+            logger.info(f"Sent category carousel to {redact_phone(phone_number)}")
             return
         
         # Fallback to handle_show_all_categories if carousel fails

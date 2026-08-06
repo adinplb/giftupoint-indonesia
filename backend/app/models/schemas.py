@@ -193,7 +193,7 @@ class MerchantMembership(BaseModel):
     full_name: Optional[str] = None  # Customer name for THIS specific merchant (can differ per store)
     points: int = 0  # Points with this merchant (legacy)
     total_points: int = 0  # Total points with this merchant
-    tier: CustomerTier = CustomerTier.BRONZE
+    tier: Optional[CustomerTier] = None  # None when the owner's plan hasn't unlocked tiering (Pemikat)
     total_transactions: int = 0  # Number of transactions/visits at this store
     total_spent: int = 0
     joined_at: Optional[datetime] = None
@@ -238,7 +238,7 @@ class CustomerUpdate(BaseModel):
 class CustomerResponse(CustomerBase):
     id: str
     total_points: int = 0  # Total points across all stores
-    tier: CustomerTier = CustomerTier.BRONZE  # Auto-calculated based on points
+    tier: Optional[CustomerTier] = None  # None when the owner's plan hasn't unlocked tiering (Pemikat)
     total_visits: int = 0  # Total number of transactions
     total_spent: int = 0  # Total amount spent (IDR)
     last_visit: Optional[datetime] = None  # Last transaction date
@@ -478,22 +478,6 @@ class SmartConverterResponse(BaseModel):
 
 
 # ============= PERSONALIZED NOTIFICATION SCHEMAS =============
-
-class AIMessageGenerateRequest(BaseModel):
-    customer_id: str
-    context: str = Field(
-        "general",
-        description="Message context: general, birthday, milestone, promotion, thank_you"
-    )
-    additional_info: Optional[str] = None  # Extra context for AI
-
-
-class AIMessageGenerateResponse(BaseModel):
-    message: str
-    customer_name: str
-    customer_tier: str
-    ai_generated: bool
-
 
 class NotificationCreate(BaseModel):
     customer_id: str

@@ -8,6 +8,7 @@ from pymongo import MongoClient
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 import random
+import secrets
 import string
 
 from ..core.config import settings
@@ -331,7 +332,8 @@ class MongoDB:
         store_data['updated_at'] = datetime.utcnow()
         
         if 'access_code' not in store_data:
-            store_data['access_code'] = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
+            # secrets, not random — this code is the sole credential for cashier login.
+            store_data['access_code'] = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8))
         
         result = await self.db.stores.insert_one(store_data)
         store_data['_id'] = str(result.inserted_id)
@@ -1170,9 +1172,13 @@ class MongoDB:
     # ==================== REDEMPTIONS ====================
     
     def _generate_redemption_code(self, length: int = 6) -> str:
-        """Generate a unique alphanumeric redemption code"""
+        """Generate a unique alphanumeric redemption code.
+
+        secrets, not random — this code alone authorizes a cashier to fulfill
+        a customer's reward redemption, so it must not be guessable.
+        """
         characters = string.ascii_uppercase + string.digits
-        return ''.join(random.choices(characters, k=length))
+        return ''.join(secrets.choice(characters) for _ in range(length))
     
     async def create_redemption(self, redemption_data: Dict) -> Dict:
         """Create a new redemption"""

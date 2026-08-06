@@ -29,6 +29,20 @@ export default function Dashboard() {
   const accessCode = useAuthStore((state) => state.accessCode);
   const logout = useAuthStore((state) => state.logout);
 
+  // PWA manifest is scoped to the dashboard app only (owner + cashier) — inject it
+  // here rather than statically in index.html so the public landing page never
+  // offers an install prompt. Runs before the cashier early-return below so the
+  // hook order stays identical across both roles.
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest.webmanifest';
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, []);
+
   // If user is cashier, render Cashier Dashboard
   if (user?.role === 'cashier') {
     return <CashierDashboard />;
